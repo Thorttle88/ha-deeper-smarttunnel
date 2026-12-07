@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Deeper SmartTunnel Manager">
+<rect x="4" y="4" width="120" height="120" rx="25" fill="#0F172A"/>
+<g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M64 20 102 42 102 86 64 108 26 86 26 42Z" stroke="#38BDF8"/><path d="M64 20 26 42M102 42 102 86M64 108 26 86M26 42 64 64 102 86M64 20V108M26 86 64 64 102 42" stroke="#2DD4BF"/></g>
+<g fill="#F8FAFC"><circle cx="64" cy="20" r="5"/><circle cx="102" cy="42" r="5"/><circle cx="102" cy="86" r="5"/><circle cx="64" cy="108" r="5"/><circle cx="26" cy="86" r="5"/><circle cx="26" cy="42" r="5"/></g>
+<circle cx="64" cy="64" r="20" fill="#0F172A" stroke="#F8FAFC" stroke-width="3"/><g fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M49 58H54Q60 58 64 64T74 70H78M73 65 78 70 73 75" stroke="#2DD4BF"/><path d="M49 70H54Q60 70 64 64T74 58H78M73 53 78 58 73 63" stroke="#38BDF8"/></g></svg>
