@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect AtomOS",
-        "description": "Read only. HTTP exposes your password on the network. Use a local IP or .local name. Reconfiguration must keep the same device URL.",
+        "description": "Read only. HTTP exposes your password. Use a private IP, the standard AtomOS addresses 34.34.34.34 / 11.22.33.44, or a validated .local name. Reconfiguration must keep the same device URL.",
         "data": {
           "url": "Device URL (HTTP/HTTPS)",
           "username": "Username",
@@ -13,7 +13,7 @@
       },
       "reconfigure": {
         "title": "Connect AtomOS",
-        "description": "Read only. HTTP exposes your password on the network. Use a local IP or .local name. Reconfiguration must keep the same device URL.",
+        "description": "Read only. HTTP exposes your password. Use a private IP, the standard AtomOS addresses 34.34.34.34 / 11.22.33.44, or a validated .local name. Reconfiguration must keep the same device URL.",
         "data": {
           "url": "Device URL (HTTP/HTTPS)",
           "username": "Username",
@@ -22,7 +22,7 @@
       },
       "reauth_confirm": {
         "title": "Connect AtomOS",
-        "description": "Read only. HTTP exposes your password on the network. Use a local IP or .local name. Reconfiguration must keep the same device URL.",
+        "description": "Read only. HTTP exposes your password. Use a private IP, the standard AtomOS addresses 34.34.34.34 / 11.22.33.44, or a validated .local name. Reconfiguration must keep the same device URL.",
         "data": {
           "url": "Device URL (HTTP/HTTPS)",
           "username": "Username",
@@ -33,7 +33,17 @@
     "error": {
       "invalid_url": "Enter the original local device origin.",
       "invalid_auth": "Authentication rejected.",
-      "cannot_connect": "Cannot read complete inventory. Check the device and API schema."
+      "cannot_connect": "Cannot read complete inventory. Check the device and API schema.",
+      "device_unavailable": "The device is unavailable or returned an HTTP error.",
+      "authentication_error": "Authentication was rejected. Check your credentials.",
+      "session_expired": "The session expired and could not be restored. Reauthenticate.",
+      "unknown_response": "The response format is not supported. Download sanitized diagnostics.",
+      "missing_fields": "The response is missing required inventory fields.",
+      "pagination_error": "Inventory pagination is inconsistent, repeated or incomplete.",
+      "completeness_unproven": "Inventory completeness cannot be proved: no verified total is available. The list is not treated as empty.",
+      "tunnel_format": "The tunnel list has an unsupported format.",
+      "business_error": "AtomOS reported an application error. No configuration was changed.",
+      "unsafe_destination": "Unsafe destination or HTTP redirect rejected. No redirect is followed."
     },
     "abort": {
       "already_configured": "Device already configured.",
@@ -88,11 +98,38 @@
     "operation_failed": {
       "message": "Unable to produce verified preview or backup."
     },
-    "auth_required": {
-      "message": "Authentication required."
-    },
     "unavailable": {
       "message": "Device inventory unavailable."
+    },
+    "device_unavailable": {
+      "message": "The device is unavailable or returned an HTTP error."
+    },
+    "authentication_error": {
+      "message": "Authentication was rejected. Check your credentials."
+    },
+    "session_expired": {
+      "message": "The session expired and could not be restored. Reauthenticate."
+    },
+    "unknown_response": {
+      "message": "The response format is not supported. Download sanitized diagnostics."
+    },
+    "missing_fields": {
+      "message": "The response is missing required inventory fields."
+    },
+    "pagination_error": {
+      "message": "Inventory pagination is inconsistent, repeated or incomplete."
+    },
+    "completeness_unproven": {
+      "message": "Inventory completeness cannot be proved: no verified total is available. The list is not treated as empty."
+    },
+    "tunnel_format": {
+      "message": "The tunnel list has an unsupported format."
+    },
+    "business_error": {
+      "message": "AtomOS reported an application error. No configuration was changed."
+    },
+    "unsafe_destination": {
+      "message": "Unsafe destination or HTTP redirect rejected. No redirect is followed."
     }
   }
 }

@@ -1,20 +1,20 @@
-"""Home Assistant inventory polling."""
+"""Home Assistant inventory polling and per-device backup ownership."""
 
+import logging
 from datetime import timedelta
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import ApiError, AuthenticationError
+from .backup import BackupManager
 from .const import DOMAIN
 
 
 class InventoryCoordinator(DataUpdateCoordinator):
-    """Publish only fully verified snapshots."""
+    """Consume the verified login snapshot exactly once during first refresh."""
 
     def __init__(self, hass, entry, client):
-        import logging
-
         super().__init__(
             hass,
             logging.getLogger(__name__),
@@ -23,15 +23,28 @@ class InventoryCoordinator(DataUpdateCoordinator):
             update_interval=timedelta(minutes=5),
         )
         self.client = client
+        self.backups = BackupManager(hass, entry.entry_id)
+        self._initial_snapshot = None
+
+    async def _fetch(self, *, initial=False):
+        try:
+            return await (self.client.login() if initial else self.client.read())
+        except AuthenticationError as err:
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN,
+                translation_key=err.category,
+            ) from None
+        except ApiError as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key=err.category,
+            ) from None
+
+    async def _async_setup(self):
+        self._initial_snapshot = await self._fetch(initial=True)
 
     async def _async_update_data(self):
-        try:
-            return await self.client.read()
-        except AuthenticationError:
-            raise ConfigEntryAuthFailed(
-                translation_domain=DOMAIN, translation_key="auth_required"
-            ) from None
-        except ApiError:
-            raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="unavailable"
-            ) from None
+        if self._initial_snapshot is not None:
+            snapshot, self._initial_snapshot = self._initial_snapshot, None
+            return snapshot
+        return await self._fetch()

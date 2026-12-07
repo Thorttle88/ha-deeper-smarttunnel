@@ -1,22 +1,21 @@
 """Read-only Deeper SmartTunnel Manager."""
 
+import asyncio
 from dataclasses import asdict
 
 import voluptuous as vol
 from homeassistant.const import CONF_PASSWORD, CONF_URL, CONF_USERNAME, Platform
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import (
-    ConfigEntryAuthFailed,
-    ConfigEntryNotReady,
     HomeAssistantError,
     Unauthorized,
 )
 from homeassistant.helpers import config_validation as cv
 
 from .api import ApiError, AtomOSClient, AuthenticationError
-from .backup import save_backup
 from .const import DOMAIN
 from .coordinator import InventoryCoordinator
+from .diagnostics import save_failed_diagnostics
 from .planning import parse_csv, plan
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -45,10 +44,9 @@ async def async_setup(hass, config):
             )
         coordinator = entry.runtime_data
         try:
-            # Always re-read; never back up an unavailable cached snapshot.
-            snapshot = await coordinator.client.read()
             if call.service == "backup":
-                return await save_backup(hass, entry.entry_id, snapshot)
+                return await coordinator.backups.create(coordinator.client)
+            snapshot = await coordinator.client.read()
             preview = plan(
                 snapshot.routes,
                 parse_csv(call.data["csv"].encode()),
@@ -62,7 +60,16 @@ async def async_setup(hass, config):
                 "changes": [[asdict(a), asdict(b)] for a, b in preview.changes],
                 "target_count": len(preview.target),
             }
-        except (ApiError, ValueError, OSError):
+        except AuthenticationError as err:
+            entry.async_start_reauth(hass)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=err.category
+            ) from None
+        except ApiError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=err.category
+            ) from None
+        except (ValueError, OSError):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="operation_failed"
             ) from None
@@ -96,23 +103,20 @@ async def async_setup_entry(hass, entry):
         entry.data[CONF_URL], entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD]
     )
     try:
-        await client.login()
         coordinator = InventoryCoordinator(hass, entry, client)
         await coordinator.async_config_entry_first_refresh()
         entry.runtime_data = coordinator
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    except AuthenticationError:
+    except asyncio.CancelledError:
         await client.close()
-        raise ConfigEntryAuthFailed(
-            translation_domain=DOMAIN, translation_key="auth_required"
-        ) from None
-    except ApiError:
-        await client.close()
-        raise ConfigEntryNotReady(
-            translation_domain=DOMAIN, translation_key="unavailable"
-        ) from None
-    except BaseException:
-        await client.close()
+        raise
+    except Exception:
+        try:
+            await save_failed_diagnostics(hass, entry.entry_id, client)
+        except (OSError, HomeAssistantError):
+            pass  # Diagnostics must not mask the original setup failure.
+        finally:
+            await client.close()
         raise
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
@@ -124,6 +128,7 @@ async def _reload(hass, entry):
 
 async def async_unload_entry(hass, entry):
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        await entry.runtime_data.backups.close()
         await entry.runtime_data.client.close()
         entry.runtime_data = None
         return True

@@ -7,6 +7,10 @@ root = Path("custom_components/deeper_smarttunnel")
 for name in (
     "__init__.py",
     "api.py",
+    "errors.py",
+    "network.py",
+    "response.py",
+    "diagnostics.py",
     "models.py",
     "planning.py",
     "backup.py",

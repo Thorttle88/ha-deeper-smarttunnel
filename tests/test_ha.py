@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.deeper_smarttunnel.api import (
     ApiError,
+    AtomOSClient,
     AuthenticationError,
     Snapshot,
 )
@@ -24,7 +25,7 @@ SNAPSHOT = Snapshot((Route("example.com", "AMN", "US", "US"),), ("US",))
 
 
 def mock_client():
-    client = AsyncMock()
+    client = AsyncMock(spec=AtomOSClient)
     client.login.return_value = SNAPSHOT
     client.read.return_value = SNAPSHOT
     return client
