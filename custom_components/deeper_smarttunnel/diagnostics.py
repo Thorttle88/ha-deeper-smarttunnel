@@ -49,6 +49,17 @@ def sanitize_diagnostics(data):
         "tunnel_format",
         "business_error",
         "unsafe_destination",
+        "dns_error",
+        "unsafe_dns_address",
+        "dns_address_changed",
+        "tls_error",
+        "certificate_verification_error",
+        "untrusted_certificate",
+        "certificate_name_mismatch",
+        "certificate_expired",
+        "certificate_fingerprint_mismatch",
+        "invalid_certificate_fingerprint",
+        "invalid_tls_settings",
     }
     types = {"object", "array", "null", "number", "boolean", "string", "non_json"}
 

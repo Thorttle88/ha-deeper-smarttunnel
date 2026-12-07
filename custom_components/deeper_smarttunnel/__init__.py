@@ -13,7 +13,7 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import config_validation as cv
 
 from .api import ApiError, AtomOSClient, AuthenticationError
-from .const import DOMAIN
+from .const import CONF_CERTIFICATE_FINGERPRINT, CONF_TLS_MODE, DOMAIN, TLS_STRICT
 from .coordinator import InventoryCoordinator
 from .diagnostics import save_failed_diagnostics
 from .planning import parse_csv, plan
@@ -100,7 +100,11 @@ async def async_setup(hass, config):
 
 async def async_setup_entry(hass, entry):
     client = AtomOSClient(
-        entry.data[CONF_URL], entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD]
+        entry.data[CONF_URL],
+        entry.data[CONF_USERNAME],
+        entry.data[CONF_PASSWORD],
+        tls_mode=entry.data.get(CONF_TLS_MODE, TLS_STRICT),
+        certificate_fingerprint=entry.data.get(CONF_CERTIFICATE_FINGERPRINT),
     )
     try:
         coordinator = InventoryCoordinator(hass, entry, client)

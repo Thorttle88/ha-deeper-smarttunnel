@@ -8,6 +8,7 @@ from aiohttp.abc import AbstractResolver
 from yarl import URL
 
 # Deeper's official AtomOS FAQ; not a general public-IP exception.
+ATOMOS_HOSTNAMES = frozenset({"local.deeper.network"})
 ATOMOS_ADDRESSES = frozenset({"34.34.34.34", "11.22.33.44"})
 LOCAL_NETWORKS = tuple(
     ipaddress.ip_network(value)
@@ -49,7 +50,7 @@ def validate_url(value: str) -> str:
             or not 1 <= url.port <= 65535
         ):
             raise ValueError
-        if not allowed_address(host):
+        if not allowed_address(host) and host not in ATOMOS_HOSTNAMES:
             if not host.endswith(".local") or len(host) > 253:
                 raise ValueError
             # A .local name is only a candidate, not proof of a safe destination.
@@ -78,14 +79,14 @@ class DeviceResolver(AbstractResolver):
         self._pinned = {}
 
     async def resolve(self, host, port=0, family=socket.AF_INET):
-        from .errors import UnsafeDestination
+        from .errors import DnsAddressChanged, UnsafeDnsAddress
 
         records = await self._resolver.resolve(host, port, family)
         if not records or any(not allowed_address(r["host"]) for r in records):
-            raise UnsafeDestination("Unsafe device destination")
+            raise UnsafeDnsAddress("Unsafe device destination")
         addresses = frozenset(r["host"] for r in records)
         if host in self._pinned and not addresses <= self._pinned[host]:
-            raise UnsafeDestination("Device DNS destination changed; reload required")
+            raise DnsAddressChanged("Device DNS destination changed; reload required")
         self._pinned.setdefault(host, addresses)
         return records
 

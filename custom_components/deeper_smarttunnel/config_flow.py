@@ -1,79 +1,211 @@
-"""Device setup, reconfiguration and supported reauthentication."""
+"""Native staged setup: credentials, optional certificate pin/consent, validation."""
+
+import json
+import logging
 
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD, CONF_URL, CONF_USERNAME
 from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
 )
 
 from .api import ApiError, AtomOSClient, AuthenticationError, validate_url
-from .const import DOMAIN
-
-SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_URL): str,
-        vol.Required(CONF_USERNAME, default="admin"): str,
-        vol.Required(CONF_PASSWORD): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.PASSWORD)
-        ),
-    }
+from .const import (
+    CONF_CERTIFICATE_FINGERPRINT,
+    CONF_TLS_MODE,
+    DEFAULT_URL,
+    DOMAIN,
+    TLS_FINGERPRINT,
+    TLS_INSECURE,
+    TLS_STRICT,
 )
+from .diagnostics import sanitize_diagnostics
+from .errors import InvalidCertificateFingerprint
+from .tls import TlsSettings, normalize_certificate_fingerprint
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def main_schema(mode=TLS_STRICT):
+    """No saved password defaults or fingerprint field outside its dedicated step."""
+    return vol.Schema(
+        {
+            vol.Required(CONF_URL, default=DEFAULT_URL): str,
+            vol.Required(CONF_USERNAME, default="admin"): str,
+            vol.Required(CONF_PASSWORD): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.PASSWORD)
+            ),
+            vol.Optional(CONF_TLS_MODE, default=mode): SelectSelector(
+                SelectSelectorConfig(
+                    options=[TLS_STRICT, TLS_FINGERPRINT, TLS_INSECURE],
+                    mode=SelectSelectorMode.DROPDOWN,
+                    translation_key="tls_mode",
+                )
+            ),
+        }
+    )
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """One config entry per normalized device origin."""
+    """One origin per entry, immutable identity across credentials/TLS changes."""
 
     VERSION = 1
 
-    async def _configure(self, step, user_input):
-        errors = {}
-        suggestions = {}
-        entry = None
-        if step != "user":
-            entry = (
-                self._get_reauth_entry()
-                if step == "reauth_confirm"
-                else self._get_reconfigure_entry()
-            )
-            suggestions = {k: entry.data[k] for k in (CONF_URL, CONF_USERNAME)}
-        if user_input is not None:
-            client = None
-            try:
-                url = validate_url(user_input[CONF_URL])
-                if entry is not None and url != entry.unique_id:
-                    raise ValueError
-                client = AtomOSClient(
-                    url, user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
-                )
-                await client.login()
-            except ValueError:
-                errors["base"] = "invalid_url"
-            except AuthenticationError:
-                errors["base"] = "invalid_auth"
-            except ApiError as err:
-                errors["base"] = (
-                    "cannot_connect" if type(err) is ApiError else err.category
-                )
-            finally:
-                if client:
-                    await client.close()
-            if not errors:
-                data = {**user_input, CONF_URL: url}
-                if entry is not None:
-                    return self.async_update_reload_and_abort(entry, data_updates=data)
-                await self.async_set_unique_id(url)
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(title="Deeper SmartTunnel", data=data)
-        if user_input is not None:
-            suggestions.update({k: user_input[k] for k in (CONF_URL, CONF_USERNAME)})
-        return self.async_show_form(
-            step_id=step,
-            data_schema=self.add_suggested_values_to_schema(SCHEMA, suggestions),
-            errors=errors,
+    def __init__(self):
+        self._pending = None
+        self._origin_step = "user"
+        self._entry = None
+        self._last_diagnostic = None
+
+    def _log_failure(self, error, client=None):
+        # Before an entry exists HA cannot offer its diagnostics download. Emit
+        # one bounded, allowlisted structure per distinct failure, no exc_info.
+        evidence = sanitize_diagnostics(client.diagnostics()) if client else {}
+        diagnostic = json.dumps(
+            {"category": error, "structure": evidence}, sort_keys=True
         )
+        if diagnostic != self._last_diagnostic:
+            _LOGGER.warning("Initial connection diagnostic: %s", diagnostic)
+            self._last_diagnostic = diagnostic
+
+    def _main_form(self, errors=None, suggestions=None):
+        values = {
+            CONF_URL: DEFAULT_URL,
+            CONF_USERNAME: "admin",
+            CONF_TLS_MODE: TLS_STRICT,
+        }
+        if self._entry is not None:
+            values.update({k: self._entry.data[k] for k in (CONF_URL, CONF_USERNAME)})
+            values[CONF_TLS_MODE] = self._entry.data.get(CONF_TLS_MODE, TLS_STRICT)
+        if suggestions:
+            values.update({k: suggestions[k] for k in values if k in suggestions})
+        return self.async_show_form(
+            step_id=self._origin_step,
+            description_placeholders={"recommended_url": DEFAULT_URL},
+            data_schema=self.add_suggested_values_to_schema(
+                main_schema(values[CONF_TLS_MODE]), values
+            ),
+            errors=errors or {},
+        )
+
+    async def _configure(self, step, user_input):
+        self._origin_step = step
+        self._entry = (
+            self._get_reauth_entry()
+            if step == "reauth_confirm"
+            else self._get_reconfigure_entry()
+            if step == "reconfigure"
+            else None
+        )
+        if user_input is None:
+            return self._main_form()
+        try:
+            url = validate_url(user_input[CONF_URL])
+            if self._entry is not None and url != self._entry.unique_id:
+                raise ValueError
+        except ValueError:
+            return self._main_form({"base": "invalid_url"}, user_input)
+        previous_mode = (
+            self._entry.data.get(CONF_TLS_MODE, TLS_STRICT)
+            if self._entry
+            else TLS_STRICT
+        )
+        mode = user_input.get(CONF_TLS_MODE, previous_mode)
+        self._pending = {
+            CONF_URL: url,
+            CONF_USERNAME: user_input[CONF_USERNAME],
+            CONF_PASSWORD: user_input[CONF_PASSWORD],
+            CONF_TLS_MODE: mode,
+        }
+        # Reauth uses the exact existing TLS policy unless explicitly changed.
+        same_reauth = step == "reauth_confirm" and mode == previous_mode
+        if mode == TLS_FINGERPRINT and url.startswith("https://"):
+            if same_reauth and self._entry.data.get(CONF_CERTIFICATE_FINGERPRINT):
+                self._pending[CONF_CERTIFICATE_FINGERPRINT] = self._entry.data[
+                    CONF_CERTIFICATE_FINGERPRINT
+                ]
+            else:
+                return await self.async_step_certificate()
+        elif mode == TLS_INSECURE and url.startswith("https://") and not same_reauth:
+            return await self.async_step_confirm_insecure()
+        return await self._connect()
+
+    async def async_step_certificate(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            try:
+                self._pending[CONF_CERTIFICATE_FINGERPRINT] = (
+                    normalize_certificate_fingerprint(
+                        user_input.get(CONF_CERTIFICATE_FINGERPRINT)
+                    )
+                )
+            except InvalidCertificateFingerprint as err:
+                errors["base"] = err.category
+                self._log_failure(err.category)
+            else:
+                return await self._connect()
+        return self.async_show_form(
+            step_id="certificate",
+            errors=errors,
+            data_schema=vol.Schema({vol.Required(CONF_CERTIFICATE_FINGERPRINT): str}),
+        )
+
+    async def async_step_confirm_insecure(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            if user_input.get("confirm_insecure") is True:
+                return await self._connect()
+            errors["base"] = "insecure_confirmation_required"
+        return self.async_show_form(
+            step_id="confirm_insecure",
+            errors=errors,
+            data_schema=vol.Schema(
+                {vol.Required("confirm_insecure", default=False): bool}
+            ),
+        )
+
+    async def _connect(self):
+        client = None
+        try:
+            settings = TlsSettings.for_url(
+                self._pending[CONF_URL],
+                self._pending[CONF_TLS_MODE],
+                self._pending.get(CONF_CERTIFICATE_FINGERPRINT),
+            )
+            client = AtomOSClient(
+                self._pending[CONF_URL],
+                self._pending[CONF_USERNAME],
+                self._pending[CONF_PASSWORD],
+                tls_mode=settings.mode,
+                certificate_fingerprint=settings.certificate_fingerprint,
+            )
+            await client.login()
+        except ApiError as err:
+            error = (
+                "invalid_auth"
+                if isinstance(err, AuthenticationError)
+                else ("cannot_connect" if type(err) is ApiError else err.category)
+            )
+            self._log_failure(err.category, client)
+            return self._main_form({"base": error}, self._pending)
+        finally:
+            if client:
+                await client.close()
+        data, self._pending = self._pending, None
+        if self._entry is not None:
+            updated = {**self._entry.data, **data}
+            if data[CONF_TLS_MODE] != TLS_FINGERPRINT:
+                updated.pop(CONF_CERTIFICATE_FINGERPRINT, None)
+            return self.async_update_reload_and_abort(self._entry, data=updated)
+        await self.async_set_unique_id(data[CONF_URL])
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title="Deeper SmartTunnel", data=data)
 
     async def async_step_user(self, user_input=None):
         return await self._configure("user", user_input)

@@ -17,7 +17,7 @@ python3.14 -m venv .venv
 docker run --rm -v "$PWD:/github/workspace" ghcr.io/home-assistant/hassfest
 ```
 
-GitHub Actions runs Ruff lint/format, pytest, runtime distribution checks, official Hassfest and HACS validation on push/PR. The HACS action also validates repository metadata and branding; a check failure must be investigated, not suppressed. Runtime distribution follows HACS's default `custom_components/deeper_smarttunnel` layout; no release ZIP or stable release is required or produced. Tests mock all device transport and never access hardware.
+GitHub Actions runs Ruff lint/format, pytest, runtime distribution checks, official Hassfest and HACS validation on push/PR. The HACS action also validates repository metadata and branding; a check failure must be investigated, not suppressed. Runtime distribution follows HACS's default `custom_components/deeper_smarttunnel` layout; no release ZIP or stable release is required or produced. Tests mock device APIs or use isolated loopback HTTPS with ephemeral synthetic certificates; they never access hardware.
 
 ## Architecture and acceptance
 
@@ -40,14 +40,14 @@ Checked 2026-12-07:
 
 Do not infer AtomOS success codes, firmware versions or device capacity from these sources. Extend schemas only with sanitized evidence and regression tests. Before hardware validation, compare the documented expected response shape with actual firmware. All hardware mutations require explicit maintainer approval; v0.1 cannot perform them. See READMEs for the HAOS installation/checklist and ROADMAP for later phases.
 
-For `.local` connections the first validated DNS address set is pinned for the lifetime of that client. New addresses, even another private address, are rejected before sending credentials. If the device legitimately changes its address (e.g. DHCP), reload the entry to create a new verified session. This cannot authenticate the first DNS answer or replace trusted HTTPS.
+For allowed hostname connections the first validated DNS address set is pinned for the lifetime of that client. New addresses, even another private address, are rejected before sending credentials. If the device legitimately changes its address (e.g. DHCP), reload the entry to create a new verified session. This cannot authenticate the first DNS answer or replace trusted HTTPS.
 
 ## Review acceptance and invariants
 
 The owner has supplied GitHub Topics; the previous metadata prerequisite is resolved. HACS validation remains fully enabled (no ignored checks). See the current PR runs for actual validation results.
 
-- `network.py`: explicit RFC1918/ULA plus the two official AtomOS aliases; `.local` answers checked inside aiohttp's resolver, no DNS cache, no second name lookup after validation, no environment proxy or redirects. Network routing and local DNS/device trust remain the user's responsibility.
-- `response.py` / `errors.py`: known field types, checked pagination echoes and category-specific failures. `list` is required. Upstream synthesizes `total`, so absent totals fail as `completeness_unproven`; short-page heuristics are not claimed to prove firmware behavior. Unknown status-code success semantics are never invented.
+- `network.py`: exact `local.deeper.network`, RFC1918/ULA and the two official AtomOS aliases; allowed hostname answers checked inside aiohttp's resolver, no DNS cache, no second name lookup after validation, no environment proxy or redirects. Network routing and local DNS/device trust remain the user's responsibility.
+- `response.py` / `errors.py`: known field types, checked pagination echoes and category-specific failures. `list` is required. Upstream can synthesize `total`; the owner now observed it without confirmed interceptor isolation. Absent totals fail as `completeness_unproven`; short-page heuristics are not claimed to prove firmware behavior. Unknown status-code success semantics are never invented.
 - API operation lock serializes complete reads and the sole automatic login recovery. Helpers never reacquire it. Rejected credentials are latched until explicit login/new session; network/format failures do not falsely demand a new password. Recovery discards partial inventory and restarts from page 1. Login POST timeouts are not retried.
 - Coordinator `_async_setup` obtains the login snapshot and the first `_async_update_data` consumes it once. Startup with 1053 records uses 14 transport requests (1 login, 12 whitelist pages including sentinel, 1 tunnels), without the former duplicate inventory pass.
 - `BackupManager` owns a second per-entry lock, acquired before the API lock. It spans re-read, persistence and verification; unload drains it. Cancellation waits for executor persistence before releasing ownership. The latest-only format-1 backup gains an additive random `operation_id`, so an unchanged previous file cannot falsely verify a new write. The existing fields, key, fingerprint and action response stay compatible; no migration is needed. History is mandatory before v0.2 writes (ROADMAP).
@@ -55,3 +55,16 @@ The owner has supplied GitHub Topics; the previous metadata prerequisite is reso
 - Config Flow uses `TextSelectorType.PASSWORD`; only URL/username suggestions are populated. Reauth and reconfigure retain entry/entity IDs and never suggest the saved password.
 
 All original 54 tests remain; the HA mock helper now uses `spec=AtomOSClient` to model synchronous diagnostics alongside asynchronous network methods. New tests exercise actual connector DNS rejection before any TCP connection, rebinding, one login under concurrency, rejected credentials, cancellation, optional metadata, distinct error categories, native masking/ID stability, startup request counts, backup false-success prevention and diagnostics redaction. Tests never access hardware.
+
+
+## TLS/DNS alpha completion
+
+- `tls.py`: validated per-client immutable strict/fingerprint/insecure settings; no global SSL context or CA modifications. Optional entry fields default to strict; no migration is needed. HTTP rejects nonneutral TLS modes/pins. Certificate SHA-256 normalization is bounded and separate from planning.fingerprint.
+- `config_flow.py`: native main form defaults to https://local.deeper.network/admin/strict. A separate certificate step is shown only for fingerprint; insecure uses an unchecked consent form. Reauth preserves its entry's TLS policy/pin; reconfigure replaces/removes pins while keeping entry/entity IDs. Existing credential masking and origin restrictions remain.
+- Initial connection failure before entry creation shows localized errors and emits `Initial connection diagnostic` with only sanitized structure/category, no raw exception or network/secrets. No persistent pre-entry diagnostics cache or fake entry exists. Existing-entry failure diagnostics remains available through its private HA Store.
+- Error categories distinguish DNS failure, unsafe answer, pinned-address change, generic TLS error, certificate verification, supported trust/name/expiry reasons, pin mismatch and invalid pin/settings. Verification codes are used only when the library supplies them; no speculative parsing of exception text.
+- All requests inherit the same connector policy, including login/session recovery/backup/preview. No extra TLS discovery/probe or automatic fallback is made. The 1053-record startup remains 14 requests.
+- `tests/test_tls_transport.py` generates a complete ephemeral test CA and signed leaf certificates with cryptography (already supplied by the pinned HA test environment). Its HTTPS server is isolated in a test thread. Only test transport substitutes DNS with loopback and trusts its synthetic CA for strict tests; production URL/DNS/SSL policies and HA trust stores stay unchanged. Real TLS tests assert successful strict/pinning, chain/name/expiry rejection and **zero HTTP handler requests on pin mismatch**. TLS server/client threads/sessions are drained at teardown; no checks are disabled to hide expected handshake failures.
+- Owner observations are classified in ATOMOS_API.md: total/pagination/tunnels/401/DNS/TCP/browser certificate state are level-2 reports; interceptor-free and HA Core validation remain pending. No UI semantics are invented for extra tunnel fields.
+
+Official TLS reference checked: [aiohttp SSL control and certificate fingerprints](https://docs.aiohttp.org/en/stable/client_advanced.html#ssl-control-for-tcp-sockets), including connector-level SSL policy, DER-certificate fingerprints and exception classes. Native staged HA config flows/selectors and current HACS integration validation remain in use. No new runtime or development dependencies were required.

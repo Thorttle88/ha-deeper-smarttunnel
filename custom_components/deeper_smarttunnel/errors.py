@@ -48,3 +48,47 @@ class BusinessError(ApiError):
 
 class UnsafeDestination(ApiError):
     category = "unsafe_destination"
+
+
+class DnsError(DeviceUnavailable):
+    category = "dns_error"
+
+
+class UnsafeDnsAddress(UnsafeDestination):
+    category = "unsafe_dns_address"
+
+
+class DnsAddressChanged(UnsafeDestination):
+    category = "dns_address_changed"
+
+
+class TlsError(ApiError):
+    category = "tls_error"
+
+
+class CertificateVerificationError(TlsError):
+    category = "certificate_verification_error"
+
+
+class UntrustedCertificate(CertificateVerificationError):
+    category = "untrusted_certificate"
+
+
+class CertificateNameMismatch(CertificateVerificationError):
+    category = "certificate_name_mismatch"
+
+
+class CertificateExpired(CertificateVerificationError):
+    category = "certificate_expired"
+
+
+class CertificateFingerprintMismatch(TlsError):
+    category = "certificate_fingerprint_mismatch"
+
+
+class InvalidCertificateFingerprint(ApiError):
+    category = "invalid_certificate_fingerprint"
+
+
+class InvalidTlsSettings(ApiError):
+    category = "invalid_tls_settings"

@@ -2,16 +2,19 @@
 
 import asyncio
 import json
+import ssl
 from dataclasses import dataclass
 
 import aiohttp
 
+from .const import TLS_STRICT
 from .errors import (
     ApiError,
     AuthenticationError,
     BusinessError,
     CompletenessError,
     DeviceUnavailable,
+    DnsError,
     MissingFields,
     PaginationError,
     SessionExpired,
@@ -22,6 +25,7 @@ from .errors import (
 from .models import Route, code
 from .network import DeviceResolver, validate_url
 from .response import check_business_error, response_shape, whitelist_page
+from .tls import TlsSettings, classify_tls_error
 
 # Re-exported for existing alpha callers.
 __all__ = [
@@ -54,14 +58,25 @@ class AtomOSClient:
     Only explicit login (or a new config entry session) clears this latch.
     """
 
-    def __init__(self, url, username, password):
+    def __init__(
+        self,
+        url,
+        username,
+        password,
+        *,
+        tls_mode=TLS_STRICT,
+        certificate_fingerprint=None,
+    ):
         self.url = validate_url(url)
+        self.tls = TlsSettings.for_url(self.url, tls_mode, certificate_fingerprint)
         self.username, self.password = username, password
         self._resolver = DeviceResolver()
         self.session = aiohttp.ClientSession(
             trust_env=False,
             connector=aiohttp.TCPConnector(
-                resolver=self._resolver, use_dns_cache=False
+                resolver=self._resolver,
+                use_dns_cache=False,
+                ssl=self.tls.connector_ssl(),
             ),
             cookie_jar=aiohttp.CookieJar(unsafe=True),
             timeout=aiohttp.ClientTimeout(total=15),
@@ -99,6 +114,12 @@ class AtomOSClient:
                 method, self.url + path, allow_redirects=False, **kwargs
             ) as response:
                 if response.status in {401, 403}:
+                    # No body is needed for auth semantics. Read a bounded sample
+                    # only for structural evidence; malformed bodies stay 401/403.
+                    try:
+                        await self._read_json(response, operation, limit=4096)
+                    except (ApiError, aiohttp.ClientError, TimeoutError):
+                        pass  # The HTTP status alone retains auth semantics.
                     if path == LOGIN:
                         raise AuthenticationError()
                     raise SessionExpired()
@@ -106,19 +127,7 @@ class AtomOSClient:
                     raise UnsafeDestination("Device redirect rejected")
                 if response.status != 200:
                     raise DeviceUnavailable("Unexpected HTTP status")
-                if response.content_length and response.content_length > 2_000_000:
-                    raise UnknownResponse("Response too large")
-                raw = bytearray()
-                async for chunk in response.content.iter_chunked(64 * 1024):
-                    raw.extend(chunk)
-                    if len(raw) > 2_000_000:
-                        raise UnknownResponse("Response too large")
-                try:
-                    data = json.loads(raw)
-                except (ValueError, UnicodeError, RecursionError):
-                    self.response_shapes[operation] = {"type": "non_json"}
-                    raise UnknownResponse("Expected JSON response") from None
-                self.response_shapes[operation] = response_shape(data)
+                data = await self._read_json(response, operation)
                 if (
                     isinstance(data, dict)
                     and data.get("error") == "DPN.CustomDomain.reachedMax"
@@ -126,8 +135,34 @@ class AtomOSClient:
                     self.business_error_code = "DPN.CustomDomain.reachedMax"
                 check_business_error(data)
                 return data
+        except (
+            aiohttp.ClientConnectorCertificateError,
+            aiohttp.ServerFingerprintMismatch,
+            aiohttp.ClientSSLError,
+            ssl.SSLError,
+        ) as err:
+            raise classify_tls_error(err) from None
+        except aiohttp.ClientConnectorDNSError:
+            raise DnsError() from None
         except (aiohttp.ClientError, TimeoutError):
             raise DeviceUnavailable("Device connection failed") from None
+
+    async def _read_json(self, response, operation, *, limit=2_000_000):
+        """Bounded stream parsing; diagnostics records types, never values."""
+        if response.content_length and response.content_length > limit:
+            raise UnknownResponse("Response too large")
+        raw = bytearray()
+        async for chunk in response.content.iter_chunked(min(64 * 1024, limit + 1)):
+            raw.extend(chunk)
+            if len(raw) > limit:
+                raise UnknownResponse("Response too large")
+        try:
+            data = json.loads(raw)
+        except (ValueError, UnicodeError, RecursionError):
+            self.response_shapes[operation] = {"type": "non_json"}
+            raise UnknownResponse("Expected JSON response") from None
+        self.response_shapes[operation] = response_shape(data)
+        return data
 
     async def _login_and_read(self):
         """Login is validated exclusively by a subsequent protected inventory."""

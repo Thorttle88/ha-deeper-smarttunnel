@@ -9,6 +9,7 @@ for name in (
     "api.py",
     "errors.py",
     "network.py",
+    "tls.py",
     "response.py",
     "diagnostics.py",
     "models.py",

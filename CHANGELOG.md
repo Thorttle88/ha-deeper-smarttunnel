@@ -2,6 +2,15 @@
 
 ## 0.1.0-alpha (proposed; unreleased)
 
+### TLS, DNS and owner-observation completion
+
+- Added the exact AtomOS hostname local.deeper.network and made https://local.deeper.network / strict the new-entry defaults; retained address filtering, per-device DNS pinning, SNI/Host, redirects/proxy rejection and short-TTL compatibility.
+- Added per-entry strict, SHA-256 leaf-certificate fingerprint and explicitly confirmed insecure modes without global trust changes or automatic downgrade. Added safe TLS/DNS error categories and certificate renewal guidance.
+- Added native conditional certificate/consent steps, TLS-preserving reauth/reconfigure and backward-compatible defaults for old entries; entry/entity IDs and CSV/backup/configuration-fingerprint contracts are unchanged.
+- Added safe structural logging for failed initial setup before an entry exists, plus extra observed field types without values; no persistent pre-entry cache or fake entry.
+- Recorded owner-reported whitelist/tunnels/401/DNS/TCP/certificate observations with separate evidence levels; interceptor isolation and HA Core hardware validation remain unconfirmed.
+- Added real local HTTPS tests with ephemeral synthetic CA/certificates, including verification that pin mismatch sends no HTTP request with credentials. Existing regression guarantees remain intact.
+
 ### Independent-review fixes
 
 - Allowlisted the two official AtomOS management aliases; filtered every `.local` DNS answer at connection time, rejected mixed/unsafe destinations and kept redirects/proxies disabled.
