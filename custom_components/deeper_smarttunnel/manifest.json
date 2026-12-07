@@ -1,7 +1,12 @@
 {
   "domain": "deeper_smarttunnel",
   "name": "Deeper SmartTunnel Manager",
-  "codeowners": ["@Thorttle88"],
+  "categories": [
+    "computers_network.routers_network"
+  ],
+  "codeowners": [
+    "@Thorttle88"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/Thorttle88/ha-deeper-smarttunnel",
   "integration_type": "hub",

@@ -39,3 +39,7 @@ Checked 2026-12-07:
 - [HA test plugin metadata](https://pypi.org/project/pytest-homeassistant-custom-component/0.13.375/): requires Python ≥3.14 and pins HA 2026.10.4.
 
 Do not infer AtomOS success codes, firmware versions or device capacity from these sources. Extend schemas only with sanitized evidence and regression tests. Before hardware validation, compare the documented expected response shape with actual firmware. All hardware mutations require explicit maintainer approval; v0.1 cannot perform them. See READMEs for the HAOS installation/checklist and ROADMAP for later phases.
+
+## Repository metadata prerequisite
+
+HACS also checks GitHub repository topics. The initial validation passed 9/10 checks and failed only because this repository had no topics. Adding topics via the task's GitHub credential returned HTTP 403 (`Resource not accessible by integration`); the owner must set a topic such as `home-assistant` in GitHub **About → Topics**, then rerun the HACS job. This is repository metadata, not a runtime or test failure. No checks are ignored. The manifest category is `computers_network.routers_network`, following the current official category reference.

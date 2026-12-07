@@ -188,3 +188,28 @@ async def test_timeout_not_retried():
             assert request.call_count == 1
     finally:
         await client.close()
+
+
+@pytest.mark.parametrize(
+    "tunnels",
+    [None, {}, [{"tunnelCode": "!"}], [{"tunnelCode": "US"}, {"tunnelCode": "US"}]],
+)
+async def test_bad_tunnels(tunnels):
+    client = AtomOSClient("http://device.local", "a", "b")
+    client._request = AsyncMock(side_effect=[{"list": [], "total": 0}, tunnels])
+    try:
+        with pytest.raises(ApiError):
+            await client.read()
+    finally:
+        await client.close()
+
+
+async def test_pagination_bound():
+    client = AtomOSClient("http://device.local", "a", "b")
+    client._request = AsyncMock(return_value={"list": [], "total": 100001})
+    try:
+        with pytest.raises(ApiError):
+            await client.read()
+        assert client._request.call_count == 1
+    finally:
+        await client.close()
