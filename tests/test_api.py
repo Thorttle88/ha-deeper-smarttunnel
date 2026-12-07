@@ -1,6 +1,6 @@
 """Mock transport, completeness, redaction and session isolation."""
 
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -107,7 +107,11 @@ async def test_http_errors(status, body, error):
     response = AsyncMock()
     response.status = status
     response.content_length = len(body)
-    response.content.read.return_value = body.encode()
+
+    async def chunks():
+        yield body.encode()
+
+    response.content.iter_chunked = MagicMock(return_value=chunks())
     context = AsyncMock()
     context.__aenter__.return_value = response
     from unittest.mock import patch
@@ -211,5 +215,37 @@ async def test_pagination_bound():
         with pytest.raises(ApiError):
             await client.read()
         assert client._request.call_count == 1
+    finally:
+        await client.close()
+
+
+async def test_streamed_json_and_size_bound():
+    from unittest.mock import patch
+
+    client = AtomOSClient("http://device.local", "a", "b")
+    response = AsyncMock()
+    response.status = 200
+    response.content_length = None
+    context = AsyncMock()
+    context.__aenter__.return_value = response
+
+    async def chunks(parts):
+        for part in parts:
+            yield part
+
+    try:
+        with patch.object(client.session, "request", return_value=context):
+            response.content.iter_chunked = MagicMock(
+                return_value=chunks([b'{"li', b'st": [', b'], "total": 0}'])
+            )
+            assert await client._request("GET", "/protected") == {
+                "list": [],
+                "total": 0,
+            }
+            response.content.iter_chunked = MagicMock(
+                return_value=chunks([b" " * 1_000_001, b" " * 1_000_000])
+            )
+            with pytest.raises(ApiError, match="too large"):
+                await client._request("GET", "/protected")
     finally:
         await client.close()

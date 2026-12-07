@@ -2,6 +2,7 @@
 
 import asyncio
 import ipaddress
+import json
 from dataclasses import dataclass
 
 import aiohttp
@@ -86,11 +87,11 @@ class AtomOSClient:
                     raise ApiError("Unexpected HTTP status")
                 if response.content_length and response.content_length > 2_000_000:
                     raise ApiError("Response too large")
-                raw = await response.content.read(2_000_001)
-                if len(raw) > 2_000_000:
-                    raise ApiError("Response too large")
-                import json
-
+                raw = bytearray()
+                async for chunk in response.content.iter_chunked(64 * 1024):
+                    raw.extend(chunk)
+                    if len(raw) > 2_000_000:
+                        raise ApiError("Response too large")
                 try:
                     return json.loads(raw)
                 except (ValueError, UnicodeError):
