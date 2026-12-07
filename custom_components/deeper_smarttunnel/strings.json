@@ -1,0 +1,98 @@
+{
+  "title": "Deeper SmartTunnel Manager",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect AtomOS",
+        "description": "Read only. HTTP exposes your password on the network. Use a local IP or .local name. Reconfiguration must keep the same device URL.",
+        "data": {
+          "url": "Device URL (HTTP/HTTPS)",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Connect AtomOS",
+        "description": "Read only. HTTP exposes your password on the network. Use a local IP or .local name. Reconfiguration must keep the same device URL.",
+        "data": {
+          "url": "Device URL (HTTP/HTTPS)",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Connect AtomOS",
+        "description": "Read only. HTTP exposes your password on the network. Use a local IP or .local name. Reconfiguration must keep the same device URL.",
+        "data": {
+          "url": "Device URL (HTTP/HTTPS)",
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Enter the original local device origin.",
+      "invalid_auth": "Authentication rejected.",
+      "cannot_connect": "Cannot read complete inventory. Check the device and API schema."
+    },
+    "abort": {
+      "already_configured": "Device already configured.",
+      "reauth_successful": "Authentication updated.",
+      "reconfigure_successful": "Configuration updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "domains": {
+        "name": "Domains"
+      },
+      "tunnels": {
+        "name": "Tunnels"
+      }
+    }
+  },
+  "services": {
+    "preview": {
+      "name": "Preview CSV",
+      "description": "Administrator only. Does not change routing.",
+      "fields": {
+        "entry_id": {
+          "name": "Entry ID",
+          "description": "Configured device entry ID."
+        },
+        "csv": {
+          "name": "CSV",
+          "description": "Four columns, no header; UTF-8."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "merge preserves existing entries; exact previews replacement."
+        }
+      }
+    },
+    "backup": {
+      "name": "Local backup",
+      "description": "Administrator only. Does not change routing.",
+      "fields": {
+        "entry_id": {
+          "name": "Entry ID",
+          "description": "Configured device entry ID."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Device is not loaded."
+    },
+    "operation_failed": {
+      "message": "Unable to produce verified preview or backup."
+    },
+    "auth_required": {
+      "message": "Authentication required."
+    },
+    "unavailable": {
+      "message": "Device inventory unavailable."
+    }
+  }
+}
