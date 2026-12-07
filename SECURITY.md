@@ -1,0 +1,3 @@
+# Security
+
+Do not submit credentials, session cookies, real domain exports, logs or private network details in public issues. Report sensitive vulnerabilities privately to the maintainer using GitHub private vulnerability reporting if enabled; otherwise request a private reporting channel without disclosing details publicly. The project is pre-alpha and has no supported releases. Local HTTP may expose credentials on the network; use verified HTTPS if supported. No telemetry or automatic destructive operations.
