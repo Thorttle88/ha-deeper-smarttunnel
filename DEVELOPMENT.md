@@ -121,3 +121,18 @@ and saving on cancellation. Decoders reject checksums/completeness contradiction
 Unknown/unavailable categories yield a partial snapshot, not an empty full backup.
 Only latest v2 storage exists; retained backup history is still a v0.2 prerequisite.
 CI retains both full HA baselines, Ruff, distribution, Hassfest and HACS checks.
+
+
+### Deterministic pytest plugin initialization
+
+Run `.venv/bin/python scripts/run_tests.py -q` (or the HA 2026.12 venv equivalent).
+The launcher explicitly loads the official HA bootstrap with pytest's supported
+`-p pytest_homeassistant` option before other plugin discovery, after pytest has
+installed its assertion-rewriting hook. Core 2026.12
+installs httpx2/probatio compatibility aliases in its package initializer; loading
+respx before that initializer imports legacy httpx and raises RuntimeError. The
+first push CI exposed this while another runner's different plugin order passed.
+The launcher fixes import order without disabling plugin autoload, fixtures,
+assertions or either HA job. The explicit `-p respx` test run verifies the formerly
+problematic plugin can load first after HA initialization. Direct `pytest -q`
+may remain installation-order dependent on 2026.12.

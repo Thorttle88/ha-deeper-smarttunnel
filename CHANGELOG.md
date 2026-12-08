@@ -7,6 +7,7 @@
 - Preserved existing Route, entry/entity identifiers, four-column Smart Domain CSV and default Preview Merge/Exact behavior. Added category-scoped previews and administrator-only local CSV export; unavailable sections fail closed. Native AtomOS import/export formats remain unconfirmed.
 - Added three count sensors with unavailable states, safe structural diagnostics and full English/Russian labels/errors.
 - Added verified Backup v2, category checksums/overall fingerprint and explicit partial/complete state, with v1 reading and non-destructive copy migration under the per-device backup lock. No restore.
+- Loaded the official HA pytest bootstrap before other plugins in CI to establish Core 2026.12 httpx2/probatio aliases regardless of plugin installation order; no plugins or checks disabled.
 - Retained RSA/Cookie authentication, serialized session recovery, DNS/TLS protections and read-only device behavior. New functionality is tested with synthetic data; Direct/IP hardware compatibility is not claimed.
 
 ## 0.1.1-alpha (proposed; unreleased)
