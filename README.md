@@ -122,3 +122,5 @@ Thanks to [lReDragol](https://github.com/lReDragol) for [Deeper Tools v4.1](http
 Branding: [verified native image endpoints and legacy HACS CDN limitation](docs/BRANDING.md). A local file alone does not prove a legacy Marketplace card renders it. External Brands draft submission is authorized but currently blocked by GitHub fork permissions; a ready patch is supplied in the task report.
 
 Additional protocol research: [eneasz/ha-deeper-connect](https://github.com/eneasz/ha-deeper-connect) (MIT). Its insecure transport and write methods are not used; see [third-party notices](THIRD_PARTY_NOTICES.md).
+
+PR #5 reliability model and recovery/retention behavior: [Backup history recovery](docs/BACKUP_HISTORY_RECOVERY.md). The panel checks the backend cache every 15 seconds, without triggering AtomOS reads. Retention setting changes apply after the next verified backup.

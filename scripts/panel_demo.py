@@ -42,7 +42,12 @@ async def main(port, records, state_file):
 
     loader.async_setup(hass)
 
+    network_calls = 0
+    originals = {}
+
     async def request(self, method, path, **kwargs):
+        nonlocal network_calls
+        network_calls += 1
         assert method == "GET" or (method == "POST" and path == LOGIN)
         if path == LOGIN:
             return {"success": True}
@@ -100,6 +105,46 @@ async def main(port, records, state_file):
         async def get(self, request):
             return web.Response(status=200 if self.ready else 503)
 
+    class CoordinatorView(HomeAssistantView):
+        # Development-only, admin authenticated and never part of distribution.
+        url = "/deeper-test-coordinator"
+        name = "deeper-test-coordinator"
+        requires_auth = True
+
+        async def post(self, request):
+            from dataclasses import replace
+
+            from homeassistant.components.http.const import KEY_HASS_USER
+            from homeassistant.helpers.update_coordinator import UpdateFailed
+            from homeassistant.util import dt as dt_util
+
+            if not request[KEY_HASS_USER].is_admin:
+                raise web.HTTPForbidden
+            data = await request.json()
+            entry = hass.config_entries.async_get_entry(data["entry_id"])
+            if entry is None or entry.domain != "deeper_smarttunnel":
+                raise web.HTTPBadRequest
+            coordinator = entry.runtime_data
+            originals.setdefault(entry.entry_id, coordinator.data)
+            if data.get("state") == "unavailable":
+                coordinator.async_set_update_error(
+                    UpdateFailed(
+                        translation_domain="deeper_smarttunnel",
+                        translation_key="cannot_connect",
+                    )
+                )
+            elif data.get("state") in {"available", "restore"}:
+                original = originals[entry.entry_id]
+                snapshot = (
+                    original
+                    if data["state"] == "restore"
+                    else replace(original, routes=original.routes[:7])
+                )
+                coordinator.last_success = dt_util.utcnow()
+                coordinator.async_set_updated_data(snapshot)
+            return web.json_response({"network_calls": network_calls})
+
+    hass.http.register_view(CoordinatorView())
     ready_view = ReadyView()
     hass.http.register_view(ready_view)
     user = await hass.auth.async_create_user(

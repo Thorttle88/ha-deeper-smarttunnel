@@ -359,3 +359,376 @@ test("Settings, real clipboard and CSV drop remain usable", async ({
     .dispatchEvent("drop", { dataTransfer: transfer });
   await expect(panel.locator("textarea")).toHaveValue("dropped.example\n");
 });
+
+async function coordinator(page, panel, state) {
+  const session = JSON.parse(
+    readFileSync("/tmp/deeper-panel-session.json", "utf8"),
+  );
+  const entry_id = await panel.evaluate((e) => e.entry);
+  const response = await page.request.post("/deeper-test-coordinator", {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+    data: { entry_id, state },
+  });
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()).network_calls;
+}
+
+test("Coordinator cache changes propagate automatically without device reads or lost inputs", async ({
+  page,
+}) => {
+  const panel = await open(page, "en");
+  await panel.evaluate((e) => {
+    e.pollDelay = 100;
+    e.schedulePoll(0);
+  });
+  const before = await panel.evaluate((e) => e.data.last_success);
+  const calls = await coordinator(page, panel, "unavailable");
+  await expect(panel.locator("header")).toContainText("Unavailable");
+  await expect(panel.locator("main")).toContainText("Stale data");
+  await coordinator(page, panel, "available");
+  await expect
+    .poll(() => panel.evaluate((e) => e.data.counts.smart_domain))
+    .toBe(7);
+  expect(await panel.evaluate((e) => e.data.last_success)).not.toBe(before);
+  await panel
+    .locator("nav")
+    .getByRole("button", { name: "Import and export", exact: true })
+    .click();
+  await expect(
+    panel.getByRole("button", { name: "Refresh", exact: true }),
+  ).toBeEnabled();
+  const csv = panel.locator("textarea");
+  await csv.fill("keep.example,EUN,LV,LV\n");
+  await panel.evaluate((e) =>
+    e.dialog(document.createTextNode("synthetic-dialog")),
+  );
+  await coordinator(page, panel, "restore");
+  await expect
+    .poll(() => panel.evaluate((e) => e.data.counts.smart_domain))
+    .toBe(RECORDS);
+  await expect(csv).toHaveValue("keep.example,EUN,LV,LV\n");
+  await expect(panel.locator("dialog[open]")).toContainText("synthetic-dialog");
+  expect(await coordinator(page, panel, "restore")).toBe(calls);
+  await panel
+    .locator("dialog")
+    .getByRole("button", { name: "Cancel", exact: true })
+    .click();
+  await panel
+    .locator("nav")
+    .getByRole("button", { name: "Routing", exact: true })
+    .click();
+  await expect(
+    panel.getByRole("button", { name: "Refresh", exact: true }),
+  ).toBeEnabled();
+  await panel.evaluate((e) => {
+    e.search = "service";
+    e.sort = "domain";
+    e.descending = true;
+    e.page = 2;
+  });
+  await expect
+    .poll(() => panel.evaluate((e) => e.data.rows[0]?.domain))
+    .toBe(`service${String(RECORDS - 51).padStart(5, "0")}.example`);
+  expect(
+    await panel.evaluate((e) => [e.search, e.sort, e.descending, e.page]),
+  ).toEqual(["service", "domain", true, 2]);
+  await panel.evaluate((e) => {
+    e.disconnectedCallback();
+    e.connectedCallback();
+    e.connectedCallback();
+  });
+  expect(await panel.evaluate((e) => !!e.pollTimer)).toBeTruthy();
+  await expect.poll(() => panel.evaluate((e) => e.haConnected)).toBeTruthy();
+});
+
+async function holdResponse(panel, action) {
+  await panel.evaluate((e, action) => {
+    const original = e._hass.callWS.bind(e._hass);
+    e.releaseResponse = null;
+    e._hass = {
+      ...e._hass,
+      callWS: async (msg) => {
+        const response = await original(msg);
+        if (msg.action === action)
+          await new Promise((resolve) => {
+            e.releaseResponse = resolve;
+          });
+        return response;
+      },
+    };
+  }, action);
+}
+
+test("Late Preview, file reads and comparison responses cannot overwrite changed contexts", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await nav(panel, "Импорт и экспорт");
+  await category(panel, "Домены напрямую");
+  await panel.locator("textarea").fill("old.example\n");
+  await holdResponse(panel, "preview");
+  await panel
+    .getByRole("button", { name: "Рассчитать изменения", exact: true })
+    .click();
+  await expect
+    .poll(() => panel.evaluate((e) => typeof e.releaseResponse))
+    .toBe("function");
+  await panel.locator("textarea").fill("newer.example\n");
+  await panel.evaluate((e) => e.releaseResponse());
+  await expect(
+    panel.getByRole("button", { name: "Рассчитать изменения", exact: true }),
+  ).toBeEnabled();
+  await expect(panel.locator("[data-preview]")).toHaveCount(0);
+  await panel.evaluate((e) => {
+    e.file({
+      size: 4,
+      arrayBuffer: () =>
+        new Promise((resolve) => {
+          e.releaseFile = () =>
+            resolve(new TextEncoder().encode("late.example\n").buffer);
+        }),
+    });
+    e.csv = "newest.example\n";
+    e.invalidate();
+    e.releaseFile();
+  });
+  await expect(panel.locator("textarea")).toHaveValue("newer.example\n");
+  expect(await panel.evaluate((e) => e.csv)).toBe("newest.example\n");
+  await panel.evaluate(async (e) => {
+    const task = e.file({
+      size: 4,
+      arrayBuffer: () =>
+        new Promise((resolve) => {
+          e.releaseFile = () =>
+            resolve(new TextEncoder().encode("late.example\n").buffer);
+        }),
+    });
+    e.disconnectedCallback();
+    e.releaseFile();
+    await task;
+    e.connectedCallback();
+  });
+  expect(await panel.evaluate((e) => e.csv)).toBe("newest.example\n");
+  await nav(panel, "Резервные копии");
+  await panel
+    .getByRole("button", { name: "Создать копию", exact: true })
+    .click();
+  await expect(panel.locator("tbody tr")).not.toHaveCount(0);
+  await panel
+    .getByRole("button", { name: "Сравнить", exact: true })
+    .first()
+    .click();
+  await holdResponse(panel, "compare");
+  await panel
+    .getByRole("button", { name: "Сравнить", exact: true })
+    .last()
+    .click();
+  await expect
+    .poll(() => panel.evaluate((e) => typeof e.releaseResponse))
+    .toBe("function");
+  await panel.evaluate((e) => {
+    e.category = "direct_ip";
+    e.invalidate();
+    e.releaseResponse();
+  });
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  expect(await panel.evaluate((e) => e.comparison)).toBeNull();
+});
+
+test("HA transport failure marks retained data stale and reconnect restores cache", async ({
+  page,
+}) => {
+  const panel = await open(page, "en");
+  await panel.evaluate(async (e) => {
+    e.originalCallWS = e._hass.callWS;
+    e._hass = {
+      ...e._hass,
+      callWS: async () => {
+        throw { code: "connection_lost" };
+      },
+    };
+    await e.pollCache();
+  });
+  await expect(panel.locator("header")).toContainText(
+    "Home Assistant connection unavailable",
+  );
+  await expect(panel.locator("main")).toContainText("Stale data");
+  expect(await panel.evaluate((e) => e.data.counts.smart_domain)).toBe(RECORDS);
+  await panel.evaluate((e) => {
+    e._hass = { ...e._hass, callWS: e.originalCallWS };
+    e.connection.socket.close();
+  });
+  await expect
+    .poll(() => panel.evaluate((e) => e.haConnected), { timeout: 30000 })
+    .toBe(true);
+  await expect(panel.locator("header")).toContainText("Connected");
+  await panel.evaluate((e) => {
+    e.disconnectedCallback();
+  });
+  expect(await panel.evaluate((e) => e.pollTimer)).toBeNull();
+});
+
+for (const change of ["mode", "entry", "disconnect"]) {
+  test(`Pending Preview is ignored after ${change} changes`, async ({
+    page,
+  }) => {
+    const panel = await open(page);
+    await nav(panel, "Импорт и экспорт");
+    await category(panel, "Домены напрямую");
+    await panel.locator("textarea").fill("context.example\n");
+    await holdResponse(panel, "preview");
+    await panel
+      .getByRole("button", { name: "Рассчитать изменения", exact: true })
+      .click();
+    await expect
+      .poll(() => panel.evaluate((e) => typeof e.releaseResponse))
+      .toBe("function");
+    await panel.evaluate((e, change) => {
+      if (change === "mode") e.mode = "exact";
+      if (change === "entry")
+        e.entry = e.devices.find((d) => d.entry_id !== e.entry).entry_id;
+      if (change === "disconnect") {
+        const parent = e.parentNode;
+        e.remove();
+        e.releaseResponse();
+        parent.append(e);
+        return;
+      }
+      e.invalidate();
+      e.releaseResponse();
+    }, change);
+    await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+    expect(await panel.evaluate((e) => e.preview)).toBeNull();
+  });
+}
+
+test("Delayed drag-and-drop file cannot cross device boundaries", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await nav(panel, "Импорт и экспорт");
+  const other = await panel.evaluate(
+    (e) => e.devices.find((d) => d.entry_id !== e.entry).entry_id,
+  );
+  await panel.evaluate((e) => {
+    e.originalReader = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      if (this.name !== "delayed.csv") return e.originalReader.call(this);
+      return new Promise((resolve) => {
+        e.releaseDrop = () =>
+          resolve(new TextEncoder().encode("late.example\n").buffer);
+      });
+    };
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["late.example\n"], "delayed.csv"));
+    e.shadowRoot.querySelector(".file").dispatchEvent(
+      new DragEvent("drop", {
+        dataTransfer: transfer,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect
+    .poll(() => panel.evaluate((e) => typeof e.releaseDrop))
+    .toBe("function");
+  await panel
+    .getByRole("combobox", { name: "Устройство", exact: true })
+    .selectOption(other);
+  await panel.evaluate((e) => {
+    e.releaseDrop();
+    File.prototype.arrayBuffer = e.originalReader;
+  });
+  await expect(panel.locator("textarea")).toHaveValue("");
+  expect(await panel.evaluate((e) => e.entry)).toBe(other);
+});
+
+test("Newer Preview request ID supersedes an older request with identical inputs", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await panel.evaluate(async (e) => {
+    e.category = "direct_domain";
+    e.csv = "request.example\n";
+    const original = e._hass.callWS.bind(e._hass);
+    e.responses = [];
+    e._hass = {
+      ...e._hass,
+      callWS: async (msg) => {
+        const response = await original(msg);
+        if (msg.action === "preview")
+          await new Promise((resolve) => e.responses.push(resolve));
+        return response;
+      },
+    };
+    e.first = e.request("preview", { csv: e.csv, mode: e.mode }).then(
+      () => "accepted",
+      (error) => (error.stale ? "stale" : "error"),
+    );
+    e.second = e.request("preview", { csv: e.csv, mode: e.mode }).then(
+      () => "accepted",
+      () => "error",
+    );
+  });
+  await expect.poll(() => panel.evaluate((e) => e.responses.length)).toBe(2);
+  const results = await panel.evaluate(async (e) => {
+    e.responses.forEach((resolve) => resolve());
+    return Promise.all([e.first, e.second]);
+  });
+  expect(results).toEqual(["stale", "accepted"]);
+});
+
+test("AtomOS read failure stays stale until a newer successful read, not a cache response", async ({
+  page,
+}) => {
+  const panel = await open(page, "en");
+  await panel.evaluate(async (e) => {
+    const original = e._hass.callWS.bind(e._hass);
+    e._hass = {
+      ...e._hass,
+      callWS: async (msg) => {
+        if (msg.action === "preview")
+          throw { code: "device_unavailable", message: "device_read_failed" };
+        return original(msg);
+      },
+    };
+    await e
+      .request("preview", { csv: "test.example,EUN,LV,LV" })
+      .catch((error) => e.fail(error));
+    await e.pollCache();
+  });
+  await expect(panel.locator("header")).toContainText("Unavailable");
+  expect(await panel.evaluate((e) => e.haConnected)).toBe(true);
+  await expect(panel.locator("main")).toContainText("Stale data");
+  await coordinator(page, panel, "restore");
+  await panel.evaluate((e) => e.pollCache());
+  await expect(panel.locator("header")).toContainText("Connected");
+  expect(await panel.evaluate((e) => e.data.stale)).toBe(false);
+});
+
+test("Filtered download cannot complete into a changed filter context", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await holdResponse(panel, "export");
+  await panel.evaluate((e) => {
+    e.savedDownloads = 0;
+    e.save = () => {
+      e.savedDownloads++;
+    };
+    e.pendingDownload = e.download("export", { filtered: true }).then(
+      () => "saved",
+      (error) => (error.stale ? "stale" : "error"),
+    );
+  });
+  await expect
+    .poll(() => panel.evaluate((e) => typeof e.releaseResponse))
+    .toBe("function");
+  const result = await panel.evaluate(async (e) => {
+    e.search = "changed-filter";
+    e.releaseResponse();
+    return e.pendingDownload;
+  });
+  expect(result).toBe("stale");
+  expect(await panel.evaluate((e) => e.savedDownloads)).toBe(0);
+});

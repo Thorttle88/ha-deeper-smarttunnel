@@ -134,6 +134,6 @@ class PreviewValidationError(ValueError):
 class HistoryError(ValueError):
     """Actionable local-storage codes without filesystem paths or content."""
 
-    def __init__(self, category):
+    def __init__(self, category, message=None):
         self.category = category
-        super().__init__(category)
+        super().__init__(message or category)

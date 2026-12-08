@@ -21,6 +21,7 @@ from .history import (
     delete_history,
     history_limit,
     history_payload,
+    history_summary,
     list_history,
     preserve_legacy,
     set_history_limit,
@@ -37,6 +38,9 @@ COMMAND = f"{DOMAIN}/panel"
 async def setup_panel(hass):
     install_panel_privacy()
     state = hass.data.setdefault(DOMAIN, {})
+    state.setdefault("panel_entries", set())
+    state.setdefault("panel_registered", False)
+    state["panel_ready"] = False
     state["version"] = (await async_get_integration(hass, DOMAIN)).manifest["version"]
     websocket_api.async_register_command(hass, panel_command)
     await hass.http.async_register_static_paths(
@@ -53,9 +57,12 @@ async def setup_panel(hass):
     )
     hass.data.setdefault(DOMAIN, {})["panel_entries"] = set()
     hass.data[DOMAIN]["panel_registered"] = False
+    state["panel_ready"] = True
 
 
 async def add_panel_entry(hass, entry_id):
+    if not hass.data[DOMAIN].get("panel_ready"):
+        return
     entries = hass.data[DOMAIN]["panel_entries"]
     if not entries:
         await panel_custom.async_register_panel(
@@ -126,6 +133,7 @@ SCHEMA = {
     vol.Optional("region", default=""): vol.All(str, vol.Length(max=64)),
     vol.Optional("country", default=""): vol.All(str, vol.Length(max=64)),
     vol.Optional("filtered", default=False): bool,
+    vol.Optional("summary", default=False): bool,
     vol.Optional("limit"): vol.All(strict_integer, vol.Range(min=2, max=200)),
     vol.Optional("confirm", default=False): bool,
     vol.Optional("other_id"): vol.All(str, vol.Match(r"^[a-f0-9]{32}$")),
@@ -191,7 +199,12 @@ async def panel_command(hass, connection, msg):
                     # Copy legacy files through the same cancellation-safe lock.
                     await drain(preserve_legacy(hass, entry.entry_id))
                     result = {
-                        "items": await list_history(hass, entry.entry_id),
+                        "items": await (
+                            history_summary(hass, entry.entry_id)
+                            if msg["summary"]
+                            else list_history(hass, entry.entry_id)
+                        ),
+                        "summary": msg["summary"],
                         "limit": await history_limit(hass, entry.entry_id),
                     }
                 elif action == "settings":
@@ -206,12 +219,16 @@ async def panel_command(hass, connection, msg):
                     await drain(delete_history(hass, entry.entry_id, msg["backup_id"]))
                     result = {"deleted": True}
                 elif action == "compare":
-                    before = decode_backup(
-                        await history_payload(hass, entry.entry_id, msg["backup_id"])
+                    before = await hass.async_add_executor_job(
+                        decode_backup,
+                        await history_payload(hass, entry.entry_id, msg["backup_id"]),
                     )
                     after = (
-                        decode_backup(
-                            await history_payload(hass, entry.entry_id, msg["other_id"])
+                        await hass.async_add_executor_job(
+                            decode_backup,
+                            await history_payload(
+                                hass, entry.entry_id, msg["other_id"]
+                            ),
                         )
                         if "other_id" in msg
                         else coordinator.data
@@ -226,15 +243,18 @@ async def panel_command(hass, connection, msg):
                         hass, entry.entry_id, msg["backup_id"]
                     )
                     if msg["format"] == "csv":
-                        section = decode_backup(payload).section(
-                            Category(msg["category"])
+                        decoded = await hass.async_add_executor_job(
+                            decode_backup, payload
                         )
+                        section = decoded.section(Category(msg["category"]))
                         content = await hass.async_add_executor_job(
                             export_category_csv, section
                         )
                         mime = "text/csv;charset=utf-8"
                     else:
-                        content = json.dumps(payload, ensure_ascii=False, indent=2)
+                        content = await hass.async_add_executor_job(
+                            lambda: json.dumps(payload, ensure_ascii=False, indent=2)
+                        )
                         mime = "application/json"
                     result = {
                         "filename": f"deeper-backup-{msg['backup_id']}.{msg['format']}",
@@ -301,18 +321,21 @@ async def panel_command(hass, connection, msg):
                 if msg["filtered"]:
                     from .inventory import Section
 
-                    keys = {
-                        tuple(row.items()) for row in filtered_records(section, msg)
-                    }
-                    section = Section(
-                        category,
-                        "available",
-                        tuple(
-                            r
-                            for r in section.records
-                            if tuple(asdict(r).items()) in keys
-                        ),
-                    )
+                    def filtered_section():
+                        keys = {
+                            tuple(row.items()) for row in filtered_records(section, msg)
+                        }
+                        return Section(
+                            category,
+                            "available",
+                            tuple(
+                                r
+                                for r in section.records
+                                if tuple(asdict(r).items()) in keys
+                            ),
+                        )
+
+                    section = await hass.async_add_executor_job(filtered_section)
                 if msg["format"] == "csv":
                     content = await hass.async_add_executor_job(
                         export_category_csv, section
@@ -394,6 +417,7 @@ def metadata(coordinator):
         "firmware": coordinator.data.firmware,
         "last_success": last.isoformat() if last else None,
         "available": coordinator.last_update_success,
+        "last_error": getattr(coordinator.last_exception, "translation_key", None),
         "stale": not coordinator.last_update_success
         or last is None
         or (dt_util.utcnow() - last).total_seconds() > 600,

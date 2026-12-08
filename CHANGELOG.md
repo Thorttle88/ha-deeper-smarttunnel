@@ -2,6 +2,10 @@
 
 ## 0.1.3-alpha (proposed; unreleased)
 
+- PR #5 review: tolerate corrupt legacy originals, revalidate retention protection, reconcile history with independent deletion-intent journal and prevent compatibility-copy duplication/resurrection.
+- PR #5 review: lifecycle-owned backend-cache polling, HA/AtomOS/stale status separation and context/request-ID guards for Preview, comparisons, file/drop/download operations.
+- PR #5 review: executor-backed large snapshot computations, signature-validated metadata cache, real-file crash regressions, delayed-response browser tests and reproducible 20/200-copy heartbeat benchmarks. Retention settings explicitly defer cleanup until the next verified backup.
+
 - Added a bundled, native HA admin management panel with six sections, four equal routing categories, cached search/sort/filter/pagination, dynamic tunnel statistics, safe CSV/JSON downloads, graphical Merge/Exact preview and detailed localized errors. No Apply or device mutations.
 - Added independent backup history, verified non-destructive v1/v2 migration, configurable retention (default 20), last-complete protection, content/category export, two-snapshot/current comparison and confirmed local deletion. Existing v1/v2 compatibility files remain intact.
 - Preserved all five sensors/identifiers, config entry/TLS/credentials and native service contracts; handled multi-entry sidebar registration/unload and stale data explicitly. Version comes from manifest.

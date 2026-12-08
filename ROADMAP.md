@@ -12,3 +12,4 @@
 - v1.0: verified hardware compatibility, regression testing and stable release.
 
 Each phase requires passing applicable tests and explicit maintainer approval for hardware writes and releases.
+PR #5 review gate for v0.2 writes: independently journal deletion intent; reconcile/verify history after crashes, validate protected full payloads, complete the new hardware recovery/cache/async acceptance cases. v0.1.3 remains read-only; passing synthetic tests does not authorize writes.

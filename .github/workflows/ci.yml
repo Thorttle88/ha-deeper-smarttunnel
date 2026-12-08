@@ -18,6 +18,15 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: python scripts/run_tests.py -q
+      - name: Measure real-storage history cache and event-loop heartbeat
+        run: |
+          python scripts/benchmark_history.py > history-performance.jsonl
+          cat history-performance.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history-performance-${{ matrix.requirements }}
+          path: history-performance.jsonl
+          if-no-files-found: error
       - name: Verify installable runtime inventory
         run: python scripts/check_distribution.py
       - name: Package installable integration

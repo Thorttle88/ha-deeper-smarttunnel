@@ -137,7 +137,14 @@ async def async_setup(hass, config):
         ),
         supports_response=SupportsResponse.ONLY,
     )
-    await setup_panel(hass)
+    hass.data.setdefault(DOMAIN, {}).setdefault("panel_entries", set())
+    hass.data[DOMAIN].setdefault("panel_registered", False)
+    try:
+        await setup_panel(hass)
+    except (ValueError, HomeAssistantError, OSError):
+        logging.getLogger(__name__).error(
+            "Panel setup failed; sensors and actions remain available"
+        )
     return True
 
 

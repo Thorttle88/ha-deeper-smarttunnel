@@ -48,3 +48,8 @@ The v0.1.3 native panel covers views/analysis/local export/history/preview only.
 Existing modules for other sections remain research-only; no empty future controls
 are shown. See MANAGEMENT_PANEL.md and HARDWARE_ACCEPTANCE_0.1.3.md for the exact
 owner evidence boundary and outstanding acceptance items.
+
+PR #5 reliability review adds only HA-local history recovery/deletion intent,
+cache summaries and frontend lifecycle/context guards. No AtomOS endpoint, write,
+firmware capability claim or wire format was added. Owner hardware evidence and
+pending Direct/native-format/session-expiry acceptance remain unchanged.

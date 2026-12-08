@@ -129,7 +129,9 @@ history item, falling back to legacy files only when no history item exists.
 History uses private HA Store files:
 
 - `deeper_smarttunnel.<entry_id>.history.index`: storage version 1, payload format 1,
-  ordered metadata items and tombstones for explicitly deleted migrated entries.
+  ordered metadata items and tombstones for all deliberately deleted history entries.
+- `deeper_smarttunnel.<entry_id>.history.journal`: independent authoritative registry
+  and durable deletion intent, verified before index removal or unlink.
 - `deeper_smarttunnel.<entry_id>.history.<32hexid>`: independent, immutable payload
   in the original backup format (1 or 2), not a lossy reconstruction.
 - `deeper_smarttunnel.<entry_id>.history_settings`: local retention limit.
@@ -154,7 +156,8 @@ The backup lock covers fresh device read, migration, payload/index verification
 and retention. Cancellation and unload drain executor-backed work before releasing
 ownership. Index files use HA atomic storage; a failure before index commit may
 leave an unindexed private payload. It is retained, never falsely reported as a
-successful indexed save; automatic orphan discovery is not implemented. Filesystem
+successful indexed save. Unindexed payloads are reconciled under the device lock;
+see [recovery model](BACKUP_HISTORY_RECOVERY.md). Filesystem
 failures are reported without paths. Protect HA storage and downloaded files:
 backups contain private routes, not an encrypted vault or a cryptographic signature.
 
@@ -190,7 +193,7 @@ partial handling is independently tested with real WebSocket clients.
 
 Remaining limits: no native AtomOS file-format guarantee, CIDR/ranges, universal
 firmware claim, tunnel geography/health guesses, batch CSV error collection,
-streaming downloads above 8 MB, indexed recovery of orphan files, arbitrary backup
+streaming downloads above 8 MB, arbitrary backup
 restore or route mutations. User hardware acceptance of this panel is still pending.
 
 
@@ -214,3 +217,29 @@ not HA Store envelope overhead. Clipboard denial/HTTP browser restrictions open
 a selectable manual-copy dialog; no false clipboard success is reported. The
 panel currently requires a loaded config entry (including a loaded stale entry);
 if startup fails entirely, use native HA configuration/retry before opening its data.
+
+
+## PR #5 reliability and frontend lifecycle
+
+[Failure model and recovery](BACKUP_HISTORY_RECOVERY.md) describes the journal,
+verified recovery, deletion ordering, corruption and metadata cache. Changes to
+retention save only the setting; cleanup waits for the next verified backup.
+
+The panel owns one self-rescheduling 15-second timer that requests **inventory
+from the existing backend cache**, never `refresh`/AtomOS reads. HA WebSocket
+ready/disconnected listeners resume polling and mark retained data stale. Timers,
+search debounce and listeners are released on disconnect. Background polling
+retains filters/sort/page, CSV and dialogs. Last successful data, HA transport,
+AtomOS availability/error and category availability are distinct states.
+
+Every dependent WebSocket result is checked against entry/category/mode/CSV,
+comparison selection, lifecycle epoch and a per-action request sequence. File/drop
+reads have a separate sequence. Delayed results/errors after source edits, device
+changes or unload are ignored. Backend is still the only diff/validation engine.
+
+Overview requests `backups` with optional `summary:true`: only indexed count/IDs
+and explicitly unknown integrity are returned, without decoding every payload.
+Detailed History uses the unchanged default (`summary:false`) and checks verified
+metadata against filesystem signatures. A failed AtomOS read remains stale even
+when the next HA cache request succeeds; it clears only after a newer successful
+coordinator read for that device.

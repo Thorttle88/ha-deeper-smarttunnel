@@ -54,3 +54,21 @@ nonempty Direct lists/other firmware behavior. They are not panel hardware tests
 Record firmware/HA/integration version, pass/fail and anonymized error structures.
 Do not publish actual lists, backups, pins, tokens, cookies, MACs, client IPs, serials
 or HARs. Outstanding tests move here; they are not claimed passed by mocks/screenshots.
+
+## PR #5 reliability acceptance additions
+
+- Keep private originals v1/v2. In an isolated test HA (never the production
+  copies), exercise invalid JSON/checksum, a missing history payload and a corrupt
+  index. Verify corrupt/missing status, new valid backup creation and no restoration
+  of deliberately deleted copies after restart. See BACKUP_HISTORY_RECOVERY.md.
+- Test A valid/full, B newer/full then damaged, C/D partial at a small retention:
+  A must survive. Simulate filesystem failures only in an isolated test instance.
+- Change retention: confirm the explanatory deferred-cleanup message and no
+  immediate deletion. Create/verify a new backup before retention runs.
+- Leave the panel open across a normal five-minute coordinator read. Counters,
+  last-success time and availability must update within the 15-second frontend
+  cache cadence without extra AtomOS reads per filter/view. Preserve CSV, sort,
+  page and an open dialog. Test HA WebSocket reconnect and a second device.
+- Under a deliberately delayed test response, change CSV/mode/category/device,
+  drop another file, leave/reopen the panel and change comparison selection.
+  Old results must never appear in the new context. No Apply or device writes.

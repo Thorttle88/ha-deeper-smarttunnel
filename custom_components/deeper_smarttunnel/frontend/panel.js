@@ -60,12 +60,158 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.data = null;
     this.history = [];
     this.limit = 20;
+    this.epoch = 0;
+    this.serial = 0;
+    this.pending = {};
+    this.deviceFailures = {};
+    this.haConnected = true;
+    this.pollDelay = 15000;
+  }
+  connectedCallback() {
+    this.bindConnection();
+    if (this._hass?.user?.is_admin && !this.initialized) {
+      this.initialized = true;
+      this.initialize();
+    }
+    this.schedulePoll();
+  }
+  disconnectedCallback() {
+    clearTimeout(this.searchTimer);
+    clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    this.epoch++;
+    this.generation++;
+    this.initialized = false;
+    this.busy = false;
+    this.unbindConnection();
+  }
+  context() {
+    return [
+      this.entry,
+      this.category,
+      this.mode,
+      this.csv,
+      this.compareId,
+      this.compareOther,
+      this.epoch,
+      this.view,
+      this.search,
+      this.sort,
+      this.tunnel,
+      this.region,
+      this.country,
+      this.page,
+      this.size,
+      this.descending,
+      this.limit,
+    ];
+  }
+  matches(context) {
+    return this.isConnected && context.every((v, i) => v === this.context()[i]);
+  }
+  invalidate() {
+    this.epoch++;
+    this.preview = null;
+    this.comparison = null;
+  }
+  unbindConnection() {
+    this.connection?.removeEventListener?.("ready", this.onReady);
+    this.connection?.removeEventListener?.("disconnected", this.onDisconnected);
+    this.connection = null;
+  }
+  bindConnection() {
+    if (!this.isConnected || this.connection === this._hass?.connection) return;
+    this.unbindConnection();
+    this.connection = this._hass?.connection;
+    this.onReady = () => {
+      this.haConnected = true;
+      if (!this.entry) this.initialize();
+      this.schedulePoll(0);
+    };
+    this.onDisconnected = () => {
+      this.haConnected = false;
+      this.epoch++;
+      if (this.data || this.lastSnapshot)
+        this.data = { ...(this.data || this.lastSnapshot), stale: true };
+      this.render();
+    };
+    this.connection?.addEventListener?.("ready", this.onReady);
+    this.connection?.addEventListener?.("disconnected", this.onDisconnected);
+  }
+  schedulePoll(delay = this.pollDelay) {
+    clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    if (!this.isConnected) return;
+    this.pollTimer = setTimeout(() => this.pollCache(), delay);
+  }
+  acceptInventory(data) {
+    const failure = this.deviceFailures[this.entry];
+    if (failure) {
+      if (failure.baseline === undefined) failure.baseline = data.last_success;
+      if (
+        data.last_success &&
+        data.last_success !== failure.baseline &&
+        (!failure.baseline ||
+          Date.parse(data.last_success) > Date.parse(failure.baseline))
+      ) {
+        delete this.deviceFailures[this.entry];
+      } else {
+        return {
+          ...data,
+          available: false,
+          stale: true,
+          last_error: failure.code,
+        };
+      }
+    }
+    return data;
+  }
+  options() {
+    return {
+      page: this.page,
+      size: this.size,
+      search: this.search,
+      tunnel: this.tunnel,
+      region: this.region,
+      country: this.country,
+      sort: this.sort,
+      descending: !!this.descending,
+    };
+  }
+  async pollCache() {
+    clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    try {
+      if (!this.isConnected || !this.entry || this.busy || !this.initialized)
+        return;
+      const data = await this.request("inventory", this.options());
+      this.data = this.acceptInventory(data);
+      if (this.data.available && !this.data.stale)
+        this.lastSnapshot = this.data;
+      this.haConnected = true;
+      this.cacheError = "";
+      this.render();
+    } catch (e) {
+      if (!e?.stale) {
+        if (this.data || this.lastSnapshot)
+          this.data = { ...(this.data || this.lastSnapshot), stale: true };
+        if (!e?.code || ["connection_lost", "not_connected"].includes(e.code))
+          this.haConnected = false;
+        this.cacheError = this.t(
+          this.haConnected ? "cache_refresh_error" : "ha_transport_error",
+        );
+        this.render();
+      }
+    } finally {
+      this.schedulePoll();
+    }
   }
   set hass(value) {
     const language = value.language?.startsWith("ru") ? "ru" : "en";
     const first = !this._hass;
     const changed = language !== this.lang;
     this._hass = value;
+    this.bindConnection();
     this.lang = language;
     if (first || changed) this.render();
     if (value.user?.is_admin && !this.initialized) {
@@ -88,14 +234,22 @@ class DeeperSmartTunnelPanel extends HTMLElement {
   }
   async initialize() {
     try {
+      const epoch = this.epoch;
       const result = await this._hass.callWS({
         type: "deeper_smarttunnel/panel",
         action: "devices",
       });
+      if (!this.isConnected || epoch !== this.epoch) return;
       this.devices = result.devices;
       this.version = result.version;
-      if (!this.devices.some((d) => d.entry_id === this.entry))
+      if (!this.devices.some((d) => d.entry_id === this.entry)) {
+        this.invalidate();
         this.entry = this.devices[0]?.entry_id;
+        this.data = null;
+        this.lastSnapshot = null;
+        this.history = [];
+        this.csv = "";
+      }
       if (this.entry) await this.load();
       else this.render();
     } catch (e) {
@@ -103,6 +257,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   fail(e) {
+    if (e?.stale || !this.isConnected) return;
     const dictionary = translations[this.lang || "ru"].errors;
     const code = Object.hasOwn(dictionary, e?.code)
       ? e.code
@@ -117,13 +272,48 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.render();
   }
   async request(action, extra = {}) {
-    return this._hass.callWS({
-      type: "deeper_smarttunnel/panel",
-      action,
-      entry_id: this.entry,
-      category: this.category,
-      ...extra,
-    });
+    const context = this.context();
+    const serial = ++this.serial;
+    this.pending[action] = serial;
+    let result;
+    try {
+      result = await this._hass.callWS({
+        type: "deeper_smarttunnel/panel",
+        action,
+        entry_id: this.entry,
+        category: this.category,
+        ...extra,
+      });
+    } catch (e) {
+      if (!this.matches(context) || this.pending[action] !== serial)
+        throw { stale: true };
+      if (
+        ["device_read_failed", "authentication_failed"].includes(e?.message)
+      ) {
+        this.deviceFailures[context[0]] = {
+          baseline: this.data?.last_success,
+          code: e.code,
+        };
+        if (this.data)
+          this.data = {
+            ...this.data,
+            available: false,
+            stale: true,
+            last_error: e.code,
+          };
+      } else if (
+        !e?.code ||
+        ["connection_lost", "not_connected"].includes(e.code)
+      ) {
+        this.haConnected = false;
+        if (this.data || this.lastSnapshot)
+          this.data = { ...(this.data || this.lastSnapshot), stale: true };
+      }
+      throw e;
+    }
+    if (!this.matches(context) || this.pending[action] !== serial)
+      throw { stale: true };
+    return result;
   }
   async load(action = "inventory") {
     const generation = ++this.generation;
@@ -143,11 +333,18 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       };
       const data = await this.request(action, options);
       if (generation !== this.generation || !this.isConnected) return;
-      this.data = data;
+      this.data = this.acceptInventory(data);
+      if (this.data.available && !this.data.stale)
+        this.lastSnapshot = this.data;
+      this.haConnected = true;
+      this.cacheError = "";
       if (this.view === "backups" || this.view === "overview") {
-        const h = await this.request("backups");
+        const h = await this.request("backups", {
+          summary: this.view === "overview",
+        });
         if (generation !== this.generation) return;
         this.history = h.items;
+        this.historyUnverified = h.summary;
         this.limit = h.limit;
       }
       if (this.view === "settings") {
@@ -157,7 +354,16 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.limit = settings.limit;
       }
     } catch (e) {
-      if (generation === this.generation) this.fail(e);
+      if (generation === this.generation && !e?.stale) {
+        if (this.data || this.lastSnapshot)
+          this.data = { ...(this.data || this.lastSnapshot), stale: true };
+        if (!e?.code || ["connection_lost", "not_connected"].includes(e.code))
+          this.haConnected = false;
+        this.cacheError = this.t(
+          this.haConnected ? "cache_refresh_error" : "ha_transport_error",
+        );
+        this.fail(e);
+      }
     } finally {
       if (generation === this.generation) {
         this.busy = false;
@@ -166,6 +372,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   navigate(view, category) {
+    this.invalidate();
     this.view = view;
     if (category) this.category = category;
     this.page = 1;
@@ -180,14 +387,20 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     if (this.busy) return;
     this.busy = true;
     this.error = "";
+    const context = this.context();
     this.render();
     try {
       await fn();
     } catch (e) {
       this.fail(e);
     } finally {
-      this.busy = false;
-      this.render();
+      if (this.matches(context)) {
+        this.busy = false;
+        this.render();
+      } else if (this.isConnected) {
+        this.busy = false;
+        this.render();
+      }
     }
   }
   save(content, name, mime = "application/json") {
@@ -244,17 +457,22 @@ class DeeperSmartTunnelPanel extends HTMLElement {
   }
   async file(file) {
     if (!file) return;
+    this.invalidate();
+    const context = this.context();
+    const serial = ++this.serial;
+    this.pending.file = serial;
     if (file.size > 2_000_000) {
       this.fail({ code: "csv_too_large" });
       return;
     }
     try {
-      this.csv = new TextDecoder("utf-8", { fatal: true }).decode(
-        await file.arrayBuffer(),
-      );
+      const bytes = await file.arrayBuffer();
+      if (!this.matches(context) || this.pending.file !== serial) return;
+      this.csv = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       this.preview = null;
       this.render();
     } catch {
+      if (!this.matches(context) || this.pending.file !== serial) return;
       this.fail({ code: "csv_invalid_encoding_or_csv" });
     }
   }
@@ -359,9 +577,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
               "device",
               this.devices.map((d) => [d.entry_id, d.title]),
               (value) => {
+                this.invalidate();
                 this.entry = value;
                 this.preview = null;
                 this.data = null;
+                this.lastSnapshot = null;
                 this.history = [];
                 this.compareId = null;
                 this.comparison = null;
@@ -375,7 +595,13 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         el(
           "span",
           { class: "status" },
-          this.t(data?.available ? "available" : "unavailable"),
+          this.t(
+            !this.haConnected
+              ? "ha_transport_error"
+              : data?.available
+                ? "available"
+                : "unavailable",
+          ),
         ),
         this.button("refresh", () => this.load("refresh")),
       ),
@@ -405,6 +631,18 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         `${this.t("last_success")}: ${data?.last_success ? new Date(data.last_success).toLocaleString(this.lang) : "—"}`,
       ),
     );
+    if (this.cacheError)
+      main.append(
+        el("div", { class: "notice", role: "status" }, this.cacheError),
+      );
+    if (data?.last_error)
+      main.append(
+        el(
+          "div",
+          { class: "notice" },
+          `${this.t("atomos_error")}: ${translations[this.lang].errors[data.last_error] || this.t("unavailable")}`,
+        ),
+      );
     if (data?.stale)
       main.append(
         el("div", { class: "notice", role: "status" }, this.t("stale")),
@@ -487,6 +725,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         ),
       ),
     );
+    if (this.historyUnverified && this.history.length)
+      main.append(el("p", { class: "muted" }, this.t("history_check_on_open")));
     main.append(el("h3", {}, this.t("distribution")));
     this.tunnelsView(main);
   }
@@ -499,6 +739,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           this.button(
             c,
             () => {
+              this.invalidate();
               this.category = c;
               this.page = 1;
               this.tunnel = "";
@@ -737,6 +978,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           value: this.csv,
           "data-focus": "csv",
           oninput: (e) => {
+            this.invalidate();
             this.csv = e.target.value;
             this.preview = null;
             this.shadowRoot.querySelector("[data-preview]")?.remove();
@@ -753,6 +995,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             ["exact", this.t("exact")],
           ],
           (v) => {
+            this.invalidate();
             this.mode = v;
             this.preview = null;
             this.render();
@@ -977,6 +1220,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             ),
           ),
           this.button("compare", () => {
+            this.invalidate();
             this.compareId = row.id;
             this.comparison = null;
             this.render();
@@ -1002,7 +1246,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
                   `${r.created || "—"} · ${r.id.slice(0, 8)}`,
                 ]),
             ],
-            (v) => (this.compareOther = v),
+            (v) => {
+              this.invalidate();
+              this.compareOther = v;
+              this.render();
+            },
             this.compareOther || "",
           ),
           this.button("compare", () =>
@@ -1046,6 +1294,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   settingsView(main) {
+    main.append(el("p", { class: "notice" }, this.t("retention_deferred")));
     main.append(
       el(
         "div",
@@ -1151,10 +1400,6 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         });
       }),
     );
-  }
-  disconnectedCallback() {
-    this.generation++;
-    clearTimeout(this.searchTimer);
   }
 }
 if (!customElements.get("deeper-smarttunnel-panel"))

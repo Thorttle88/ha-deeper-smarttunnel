@@ -16,6 +16,14 @@ export const translations = {
     available: "Connected",
     unavailable: "Unavailable",
     stale: "Stale data",
+    ha_transport_error: "Home Assistant connection unavailable · cached data",
+    atomos_error: "AtomOS error",
+    cache_refresh_error: "Cached snapshot could not be refreshed",
+    retention_deferred:
+      "A new limit takes effect after the next verified backup. Changing it does not delete files now.",
+    missing: "Missing backup file",
+    history_check_on_open:
+      "Backup count is indexed; integrity is checked when opening backup history.",
     unknown: "Unknown",
     last_success: "Last successful read",
     firmware: "AtomOS firmware",
@@ -183,6 +191,9 @@ export const translations = {
       backup_storage_error:
         "Local storage failed. Check free disk space and HA storage access. No device change was made.",
       csv_unknown_tunnel: "CSV error at line {line}: unknown tunnel code.",
+      backup_index_corrupt:
+        "Backup history index/journal could not be safely reconciled. Files were preserved.",
+      backup_missing: "The indexed backup file is missing.",
     },
     sort: "Sort",
     sort_direction: "Sort direction",
@@ -217,6 +228,14 @@ export const translations = {
     available: "Подключено",
     unavailable: "Недоступно",
     stale: "Устаревшие данные",
+    ha_transport_error: "Нет связи с Home Assistant · данные из кеша",
+    atomos_error: "Ошибка AtomOS",
+    cache_refresh_error: "Не удалось обновить кешированный снимок",
+    retention_deferred:
+      "Новый лимит применяется после следующей проверенной копии. Изменение настройки сейчас не удаляет файлы.",
+    missing: "Файл копии отсутствует",
+    history_check_on_open:
+      "Показано количество копий в индексе; целостность проверяется при открытии истории.",
     unknown: "Неизвестно",
     last_success: "Последнее успешное чтение",
     firmware: "Прошивка AtomOS",
@@ -387,6 +406,9 @@ export const translations = {
         "Ошибка локального хранилища. Проверьте свободное место и доступ к хранилищу HA. Устройство не изменялось.",
       csv_unknown_tunnel:
         "Ошибка CSV в строке {line}: неизвестный код туннеля.",
+      backup_index_corrupt:
+        "Не удалось безопасно восстановить индекс/журнал истории. Файлы сохранены.",
+      backup_missing: "Файл резервной копии отсутствует.",
     },
     sort: "Сортировка",
     sort_direction: "Порядок сортировки",

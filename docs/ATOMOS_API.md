@@ -287,3 +287,8 @@ preview/export, safe diagnostics and local history operations. Every action is
 admin-checked and entry-scoped, with bounded schema/response sizes. It is not an
 AtomOS proxy. Exact schemas, storage/migration/retention, corruption handling and
 known limits are documented in [panel architecture](MANAGEMENT_PANEL.md).
+
+PR #5 reliability review adds only HA-local history recovery/deletion intent,
+cache summaries and frontend lifecycle/context guards. No AtomOS endpoint, write,
+firmware capability claim or wire format was added. Owner hardware evidence and
+pending Direct/native-format/session-expiry acceptance remain unchanged.

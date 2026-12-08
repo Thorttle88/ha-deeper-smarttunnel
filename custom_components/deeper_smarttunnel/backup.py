@@ -7,6 +7,7 @@ from uuid import uuid4
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .errors import HistoryError
 from .planning import fingerprint
 
 
@@ -19,11 +20,17 @@ async def save_backup(hass, entry_id, snapshot):
     from .history import append_history, preserve_legacy
 
     await preserve_legacy(hass, entry_id)
-    payload = encode_backup(snapshot)
+    payload = await hass.async_add_executor_job(encode_backup, snapshot)
     # Keep the compatibility file only if absent. Existing v1/v2 files stay intact;
     # every new backup is stored as a separate verified history item instead.
     legacy = Store(hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True)
-    if await legacy.async_load() is None:
+    from .history import safe_load
+
+    try:
+        existing = await safe_load(hass, legacy)
+    except HistoryError:
+        existing = True  # Corrupt original stays untouched, already listed above.
+    if existing is None:
         await legacy.async_save(payload)
         if (
             await Store(
@@ -32,7 +39,7 @@ async def save_backup(hass, entry_id, snapshot):
             != payload
         ):
             raise ValueError("Backup verification failed")
-    await append_history(hass, entry_id, payload)
+    await append_history(hass, entry_id, payload, backup_id=payload["operation_id"])
     if hass.state in {CoreState.stopping, CoreState.final_write, CoreState.stopped}:
         raise ValueError("Backup unavailable during shutdown")
     return {
@@ -196,7 +203,9 @@ async def load_backup(hass, entry_id):
 
     items = await history_index(hass, entry_id)
     if items:
-        return decode_backup(await history_payload(hass, entry_id, items[-1]["id"]))
+        return await hass.async_add_executor_job(
+            decode_backup, await history_payload(hass, entry_id, items[-1]["id"])
+        )
     payload = await Store(
         hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True
     ).async_load()
@@ -204,22 +213,37 @@ async def load_backup(hass, entry_id):
         payload = await Store(
             hass, 1, f"{DOMAIN}.{entry_id}.backup", private=True
         ).async_load()
-    return decode_backup(payload) if payload is not None else None
+    return (
+        await hass.async_add_executor_job(decode_backup, payload)
+        if payload is not None
+        else None
+    )
 
 
 async def migrate_backup(hass, entry_id):
     """Copy v1 into verified partial v2; leave the legacy file intact."""
-    existing = await Store(
-        hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True
-    ).async_load()
-    if existing is not None:
-        return decode_backup(existing)
-    legacy = await Store(
-        hass, 1, f"{DOMAIN}.{entry_id}.backup", private=True
-    ).async_load()
-    if legacy is None:
+    from .history import preserve_legacy, safe_load
+
+    for version, key in ((2, "backup_v2"), (1, "backup")):
+        try:
+            payload = await safe_load(
+                hass, Store(hass, version, f"{DOMAIN}.{entry_id}.{key}", private=True)
+            )
+        except HistoryError:
+            await preserve_legacy(hass, entry_id)
+            continue
+        if payload is None:
+            continue
+        try:
+            snapshot = await hass.async_add_executor_job(decode_backup, payload)
+        except (ValueError, KeyError, TypeError):
+            await preserve_legacy(hass, entry_id)
+            continue
+        if version == 2:
+            return snapshot
+        break
+    else:
         return None
-    snapshot = decode_backup(legacy)
     await save_backup(hass, entry_id, snapshot)
     return snapshot
 

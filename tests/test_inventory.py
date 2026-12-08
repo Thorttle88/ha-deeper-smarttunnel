@@ -59,6 +59,17 @@ ROWS = {
 }
 
 
+@pytest.fixture
+def hass_storage():
+    """Backup durability uses real HA Store files, not virtual persistence."""
+    yield {}
+
+
+@pytest.fixture(autouse=True)
+def private_storage_path(hass, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+
+
 def full_snapshot():
     return Snapshot(
         (RECORDS[Category.SMART_DOMAIN],),

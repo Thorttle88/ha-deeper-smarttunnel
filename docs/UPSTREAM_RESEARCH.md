@@ -132,3 +132,10 @@ preserved. Counts and file sizes/permissions are observations, not constants.
 Nonempty Direct, native file formats, CIDR/ranges, priorities, firmware boundaries
 and real session expiry recovery are still unverified. v0.1.3 panel hardware tests
 remain pending in HARDWARE_ACCEPTANCE_0.1.3.md; screenshots use synthetic data.
+
+PR #5 reliability review is a correction of the same v0.1.3 panel iteration,
+not a new AtomOS feature. The pinned upstream/API audit above remains the evidence
+baseline; these changes introduce no additional inferred device behavior. Native
+HA Store corruption handling (including automatic rename), executor semantics,
+coordinator cache metadata and HA frontend WebSocket ready/disconnected lifecycle
+were inspected for the storage/reconnect fixes.

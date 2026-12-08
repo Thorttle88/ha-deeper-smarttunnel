@@ -32,6 +32,17 @@ from custom_components.deeper_smarttunnel.panel_data import compare_snapshots
 
 
 @pytest.fixture
+def hass_storage():
+    """History durability/retention assertions exercise real HA Store files."""
+    yield {}
+
+
+@pytest.fixture(autouse=True)
+def private_storage_path(hass, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+
+
+@pytest.fixture
 async def panel_entry(hass):
     entry = MockConfigEntry(domain=DOMAIN, title="Synthetic device", data=DATA)
     entry.add_to_hass(hass)
@@ -237,6 +248,9 @@ async def test_history_preserves_original_v2_and_reads_latest(hass):
 
 
 async def test_history_retention_keeps_last_full_and_legacy(hass):
+    await Store(hass, 2, f"{DOMAIN}.synthetic.backup_v2", private=True).async_save(
+        encode_backup(full_snapshot())
+    )
     await set_history_limit(hass, "synthetic", 2)
     await save_backup(hass, "synthetic", full_snapshot())
     for _ in range(4):
@@ -263,7 +277,7 @@ async def test_history_index_write_failure_not_reported_success(hass):
     original = Store.async_save
 
     async def save(self, data):
-        if "items" in data:
+        if self.key.endswith(".history.index"):
             return
         return await original(self, data)
 
@@ -331,6 +345,9 @@ async def test_deleted_legacy_history_does_not_reappear(hass):
         preserve_legacy,
     )
 
+    await Store(hass, 2, f"{DOMAIN}.synthetic.backup_v2", private=True).async_save(
+        encode_backup(full_snapshot())
+    )
     await save_backup(hass, "synthetic", full_snapshot())
     await preserve_legacy(hass, "synthetic")
     legacy = next(
@@ -429,8 +446,9 @@ async def test_history_index_extra_secret_is_not_serialized(hass):
     index = await history_store(hass, "synthetic").async_load()
     index["items"][0]["password"] = "synthetic-secret"
     await history_store(hass, "synthetic").async_save(index)
-    with pytest.raises(ValueError):
-        await list_history(hass, "synthetic")
+    recovered = await list_history(hass, "synthetic")
+    assert recovered and "synthetic-secret" not in str(recovered)
+    assert all("password" not in row for row in recovered)
 
 
 @pytest.mark.parametrize(
@@ -486,3 +504,30 @@ async def test_successful_ws_frames_are_redacted_but_unrelated_logs_remain(
     assert "unrelated-visible" in caplog.text
     install_panel_privacy()
     assert len([item for item in logger.filters if item.name == PRIVACY_FILTER]) == 1
+
+
+@pytest.mark.parametrize("failure", ["setup", "registration"])
+async def test_panel_failure_preserves_sensors_and_actions(hass, failure):
+    entry = MockConfigEntry(domain=DOMAIN, title="Synthetic device", data=DATA)
+    entry.add_to_hass(hass)
+    client = mock_client()
+    client.login.return_value = client.read.return_value = full_snapshot()
+    target = (
+        "custom_components.deeper_smarttunnel.setup_panel"
+        if failure == "setup"
+        else (
+            "custom_components.deeper_smarttunnel.panel."
+            "panel_custom.async_register_panel"
+        )
+    )
+    with (
+        patch("custom_components.deeper_smarttunnel.AtomOSClient", return_value=client),
+        patch(target, side_effect=OSError("synthetic panel fault")),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        assert len(hass.states.async_all("sensor")) == 5
+        assert all(
+            hass.services.has_service(DOMAIN, service)
+            for service in ("preview", "export", "backup")
+        )
+        assert await hass.config_entries.async_unload(entry.entry_id)

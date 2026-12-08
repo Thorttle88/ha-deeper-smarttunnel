@@ -299,6 +299,12 @@
     },
     "csv_unknown_tunnel": {
       "message": "CSV error at line {line}: unknown tunnel code."
+    },
+    "backup_index_corrupt": {
+      "message": "Backup history index/journal could not be safely reconciled. Files were preserved."
+    },
+    "backup_missing": {
+      "message": "The indexed backup file is missing."
     }
   },
   "selector": {

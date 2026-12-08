@@ -30,3 +30,5 @@ DEVELOPMENT.md. No session tokens, cookies or real configuration are shown.
 The stale/device-unavailable and category-unavailable captures are explicit synthetic presentation states; backend behavior for
 failed refresh/partial snapshots is covered separately by authenticated WS tests.
 No production device was contacted to obtain these screenshots.
+
+PR #5 review refresh: history/compare captures show the first new backup only once; settings explicitly explain deferred retention. Captures remain synthetic real-browser HA output.
