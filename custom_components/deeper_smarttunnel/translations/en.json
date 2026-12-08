@@ -92,6 +92,15 @@
       },
       "tunnels": {
         "name": "Tunnels"
+      },
+      "direct_domain": {
+        "name": "Direct domains"
+      },
+      "smart_ip": {
+        "name": "Smart IP rules"
+      },
+      "direct_ip": {
+        "name": "Direct IP rules"
       }
     }
   },
@@ -111,6 +120,10 @@
         "mode": {
           "name": "Mode",
           "description": "merge preserves existing entries; exact previews replacement."
+        },
+        "category": {
+          "name": "List category",
+          "description": "Exact affects only the selected category."
         }
       }
     },
@@ -121,6 +134,20 @@
         "entry_id": {
           "name": "Entry ID",
           "description": "Configured device entry ID."
+        }
+      }
+    },
+    "export": {
+      "name": "Export CSV",
+      "description": "Local project format; does not call AtomOS export endpoints.",
+      "fields": {
+        "entry_id": {
+          "name": "Entry ID",
+          "description": "Configured device entry ID."
+        },
+        "category": {
+          "name": "List category",
+          "description": "Exact affects only the selected category."
         }
       }
     }
@@ -212,6 +239,36 @@
     },
     "login_response_error": {
       "message": "The login response has no supported boolean success result. Authentication was not accepted; no protected snapshot is assumed."
+    },
+    "csv_too_large": {
+      "message": "CSV error at line {line}: file is too large."
+    },
+    "csv_column_count": {
+      "message": "CSV error at line {line}: incorrect column count."
+    },
+    "csv_invalid_record": {
+      "message": "CSV error at line {line}: invalid record."
+    },
+    "csv_conflicting_duplicate": {
+      "message": "CSV error at line {line}: conflicting duplicate."
+    },
+    "csv_invalid_encoding_or_csv": {
+      "message": "CSV error at line {line}: invalid UTF-8 or CSV syntax."
+    },
+    "csv_invalid_domain": {
+      "message": "CSV error at line {line}: invalid domain name."
+    },
+    "csv_invalid_ip": {
+      "message": "CSV error at line {line}: invalid IP address."
+    },
+    "csv_invalid_tunnel": {
+      "message": "CSV error at line {line}: invalid tunnel code."
+    },
+    "csv_invalid_region": {
+      "message": "CSV error at line {line}: invalid region code."
+    },
+    "csv_invalid_country": {
+      "message": "CSV error at line {line}: invalid country code."
     }
   },
   "selector": {
@@ -226,6 +283,14 @@
       "options": {
         "merge": "Merge",
         "exact": "Exact match (preview)"
+      }
+    },
+    "routing_category": {
+      "options": {
+        "smart_domain": "Smart domains",
+        "direct_domain": "Direct domains",
+        "smart_ip": "Smart IP",
+        "direct_ip": "Direct IP"
       }
     }
   }

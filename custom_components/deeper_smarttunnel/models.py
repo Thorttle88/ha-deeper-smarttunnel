@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from functools import partial
 
 
 def normalize_domain(value: str) -> str:
@@ -31,6 +32,21 @@ def code(value: str, *, optional: bool = False) -> str:
     return value
 
 
+class RecordValidationError(ValueError):
+    """Safe field identifier, never the rejected user value."""
+
+    def __init__(self, field):
+        self.field = field
+        super().__init__(f"Invalid {field}")
+
+
+def validated_field(field, validator, value):
+    try:
+        return validator(value)
+    except (ValueError, TypeError, AttributeError):
+        raise RecordValidationError(field) from None
+
+
 @dataclass(frozen=True, order=True)
 class Route:
     """One exact domain route."""
@@ -45,10 +61,10 @@ class Route:
         """Validate all four fields."""
         domain, region, country, tunnel = values
         return cls(
-            normalize_domain(domain),
-            code(region, optional=True),
-            code(country, optional=True),
-            code(tunnel),
+            validated_field("domain", normalize_domain, domain),
+            validated_field("region", partial(code, optional=True), region),
+            validated_field("country", partial(code, optional=True), country),
+            validated_field("tunnel", code, tunnel),
         )
 
 

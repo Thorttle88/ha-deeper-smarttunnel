@@ -10,6 +10,7 @@ KNOWN_FIELDS = frozenset(
         "pageNo",
         "pageSize",
         "domainName",
+        "ip",
         "regionCode",
         "countryCode",
         "tunnelCode",

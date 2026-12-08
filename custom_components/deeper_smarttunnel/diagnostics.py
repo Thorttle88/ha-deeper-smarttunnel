@@ -13,9 +13,21 @@ async def async_get_config_entry_diagnostics(hass, entry):
             hass, 1, f"{DOMAIN}.{entry.entry_id}.diagnostics", private=True
         ).async_load()
         return {"format": 1, "loaded": False, **sanitize_diagnostics(data)}
+    from .inventory import Category, firmware_version
+
     return {
         "format": 1,
         "loaded": True,
+        "firmware": firmware_version(coordinator.data.firmware),
+        "routing_sections": {
+            c.value: {
+                "state": coordinator.data.section(c).status,
+                "error": sanitize_diagnostics(
+                    {"last_error": coordinator.data.section(c).error}
+                )["last_error"],
+            }
+            for c in Category
+        },
         **sanitize_diagnostics(coordinator.client.diagnostics()),
     }
 
@@ -92,7 +104,17 @@ def sanitize_diagnostics(data):
     return {
         "last_error": enum(data.get("last_error"), categories),
         "last_operation": enum(
-            data.get("last_operation"), {"dns", "login", "whitelist", "tunnels"}
+            data.get("last_operation"),
+            {
+                "dns",
+                "login",
+                "whitelist",
+                "tunnels",
+                "direct_domain",
+                "smart_ip",
+                "direct_ip",
+                "firmware",
+            },
         ),
         "http_status": data.get("http_status")
         if type(data.get("http_status")) is int and 100 <= data["http_status"] <= 599
@@ -111,7 +133,15 @@ def sanitize_diagnostics(data):
         ),
         "response_shapes": {
             key: shape(shapes[key])
-            for key in ("whitelist", "tunnels", "login")
+            for key in (
+                "whitelist",
+                "tunnels",
+                "login",
+                "direct_domain",
+                "smart_ip",
+                "direct_ip",
+                "firmware",
+            )
             if isinstance(shapes, dict) and key in shapes
         },
     }

@@ -112,3 +112,11 @@ class LoginRequestError(AuthenticationError):
 
 class LoginResponseError(AuthenticationError):
     category = "login_response_error"
+
+
+class CsvValidationError(ValueError):
+    """Safe structured reason without the rejected record's contents."""
+
+    def __init__(self, line, reason):
+        self.line, self.reason = line, reason
+        super().__init__(f"CSV line {line}: {reason}")

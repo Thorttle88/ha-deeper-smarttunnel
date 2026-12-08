@@ -13,10 +13,12 @@ from homeassistant.exceptions import (
 from homeassistant.helpers import config_validation as cv
 
 from .api import ApiError, AtomOSClient, AuthenticationError
+from .category_csv import export_category_csv, parse_category_csv, plan_category
 from .const import CONF_CERTIFICATE_FINGERPRINT, CONF_TLS_MODE, DOMAIN, TLS_STRICT
 from .coordinator import InventoryCoordinator
 from .diagnostics import save_failed_diagnostics
-from .planning import parse_csv, plan
+from .errors import CsvValidationError
+from .inventory import Category
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
@@ -47,13 +49,20 @@ async def async_setup(hass, config):
             if call.service == "backup":
                 return await coordinator.backups.create(coordinator.client)
             snapshot = await coordinator.client.read()
-            preview = plan(
-                snapshot.routes,
-                parse_csv(call.data["csv"].encode()),
-                snapshot.tunnels,
+            category = Category(call.data["category"])
+            if call.service == "export":
+                return {
+                    "category": category.value,
+                    "csv": export_category_csv(snapshot.section(category)),
+                }
+            preview = plan_category(
+                snapshot,
+                parse_category_csv(call.data["csv"].encode(), category),
+                category,
                 mode=call.data["mode"],
             )
             return {
+                "category": category.value,
                 "fingerprint": preview.fingerprint,
                 "additions": [asdict(r) for r in preview.additions],
                 "deletions": [asdict(r) for r in preview.deletions],
@@ -68,6 +77,12 @@ async def async_setup(hass, config):
         except ApiError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.category
+            ) from None
+        except CsvValidationError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key=f"csv_{err.reason}",
+                translation_placeholders={"line": str(err.line)},
             ) from None
         except (ValueError, OSError):
             raise HomeAssistantError(
@@ -84,12 +99,29 @@ async def async_setup(hass, config):
     )
     hass.services.async_register(
         DOMAIN,
+        "export",
+        handle,
+        schema=vol.Schema(
+            {
+                **common,
+                vol.Optional("category", default="smart_domain"): vol.In(
+                    [c.value for c in Category]
+                ),
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
         "preview",
         handle,
         schema=vol.Schema(
             {
                 **common,
                 vol.Required("csv"): vol.All(cv.string, vol.Length(max=2_000_000)),
+                vol.Optional("category", default="smart_domain"): vol.In(
+                    [c.value for c in Category]
+                ),
                 vol.Optional("mode", default="merge"): vol.In(["merge", "exact"]),
             }
         ),
@@ -103,6 +135,7 @@ async def async_setup_entry(hass, entry):
         entry.data[CONF_URL],
         entry.data[CONF_USERNAME],
         entry.data[CONF_PASSWORD],
+        expanded_inventory=True,
         tls_mode=entry.data.get(CONF_TLS_MODE, TLS_STRICT),
         certificate_fingerprint=entry.data.get(CONF_CERTIFICATE_FINGERPRINT),
     )

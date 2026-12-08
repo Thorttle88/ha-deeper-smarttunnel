@@ -1,0 +1,44 @@
+# AtomOS feature matrix
+
+Audit: 2026-12-08; proposed v0.1.2-alpha. Evidence codes and per-method details:
+[API inventory](ATOMOS_API.md), [upstream review](UPSTREAM_RESEARCH.md).
+DOC, SRC and JS are discoveries, TEST means synthetic tests, HW-upstream is an
+upstream author's observation, and HW-owner is the maintainer's earlier evidence.
+None establishes hardware certification for this integration version.
+
+| # | Section | Evidence and API finding | HA prospect / module boundary | This alpha / uncertainty |
+| --- | --- | --- | --- | --- |
+| 1 | Smart Domain List | DOC, JS `getRoutingWhitelist/domain`; TEST; earlier HW-owner | Shared paged transport + existing Route/planner; existing count sensor | Implemented; preserves IDs, CSV, merge/exact; no writes |
+| 2 | Direct Domain List | DOC, JS `getRoutingBlacklist/domain`; TEST | Separate DirectDomain with no tunnel; count/preview/export | Implemented strict read candidate; needs successful device capture; blacklist here means direct routing |
+| 3 | Smart IP List | DOC, JS `getRoutingWhitelist/ip`; TEST | Separate SmartIP model with tunnel; count/preview/export | Implemented literal IP read candidate; hardware syntax/IPv6/CIDR not established |
+| 4 | Direct IP List | DOC, JS `getRoutingBlacklist/ip`; TEST | Separate DirectIP model without tunnel | Implemented literal IP read candidate; hardware validation pending |
+| 5 | Default Route | DOC DPN modes; JS `getDpnMode` | Separate routing-policy module; distinguish global/per-client defaults | Research only; no independent universal default-route endpoint/precedence proved |
+| 6 | Routing Query | DOC Query page, no authenticated query method established in inspected catalog | Separate on-demand diagnostic module; never infer country of website origin | Research only; UI says country/tunnel lookup, not route precedence proof |
+| 7 | App Relocator | DOC, SRC/JS `apps`, `appsData`, `addApp`, `delApp`; upstream samples | Separate app rules module and planner category | Research only; no writes; not part of routing snapshot completeness |
+| 8 | Access Control | DOC, SRC/JS `accessControl/list`, `switch`, `setOne`, `delete` | Separate client policy module; admin-only sensitive identities | Research only; online/offline clients and per-client routing cannot be flattened into domain rules |
+| 9 | DPN Mode | DOC Smart/Full/Disabled; SRC/JS `getDpnMode` / `setDpnMode` | Separate mode state/control module | Not exposed; no mode mutations |
+| 10 | Kill Switch | JS setDpnMode body; upstream getDpnMode sample boolean conflicts with eneasz helper comment | Separate policy state; validate per firmware | Research only; do not silently reset kill switch or guess default |
+| 11 | Tunnel Management | DOC, SRC/JS `listTunnels`, `listTunnelOptions`, add/delete/refresh/switch methods; earlier owner script read | Existing read transport/count; future separate lifecycle module | Only tunnelCode inventory/count; no node refresh/add/delete |
+| 12 | Node Selection Mode | DOC, SRC/JS `nodeLbMode` GET/POST; upstream sample | Separate enum mapping with firmware validation | Research only; no modes guessed or changed |
+| 13 | DNS Whitelist / Blacklist | DOC, JS `/security/getFilterWhitelist`, `getFilterBlacklist`, import/export/add/delete | Separate filtering module/models; unrelated to smartRoute Direct | Research only; **not** included as routing categories |
+| 14 | HTTPS Filter | DOC, SRC/JS `/tproxy/adsFilter`, `sslBypass`, `rootCaCert`, `rule` | Separate security module; trust/certificate workflow requires research | Research only; integration TLS pin is independent of HTTPS interception CA |
+| 15 | Parental control | DOC, JS `/security/getUrlFilterData`, `setCategoryStates` | Separate schedule/category module, sensitive data policy | Research only; no time/category schema guaranteed |
+| 16 | Traffic statistics | DOC, SRC/JS `/traffic/*`, `dynamic-data`, `dailyTraffic/getHistory/{window}`; upstream samples/h3 probe | Separate telemetry coordinator, units/reset semantics validation | Not collected; app/client histories excluded from diagnostics |
+| 17 | System Information | DOC, SRC/JS hardware-info, usage, session-info, software-info; upstream samples | Separate system module; collect minimum data | Only optional bounded softwareVersion read for observation context; no serial/IP/MAC collection retained |
+| 18 | Firmware | DOC, SRC/JS software-info/get-latestversion/set-autoupdate; h2/h3 snapshots | Separate firmware metadata/update module | Reads version only; no updater or auto-update changes; no known support-version thresholds |
+| 19 | WAN | DOC system/network info, JS network-address and security/wanIpAccess | Separate network/security module; distinguish info from remote management | Not collected/changed; credentials never follow redirects |
+| 20 | Sharing | DOC, SRC/JS sharing/getSharingConfig, traffic limits, sharingSecurity logs | Separate sharing telemetry/policy module | Not collected/changed; logs may contain third-party identities |
+| 21 | Reboot / Scheduled Reboot | DOC, SRC/JS POST admin/reboot and GET/POST autoReboot/config | Separate explicitly authorized lifecycle module | Excluded, including scheduled reboot changes |
+| 22 | Logs / diagnostics | DOC, JS admin/deeperLog, downloadLog, sharingSecurity log methods | Separate on-demand admin diagnostics with strict redaction | Only native HA value-free diagnostic structures; no raw vendor logs/downloads |
+
+A successful empty paginated list is available with count 0. Failed parsing/transport
+is unavailable; unattempted sections are unknown. No firmware is declared unsupported
+on the basis of a guessed version threshold or a single HTTP error. Sensors for new
+categories are unavailable until their complete response validates. Firmware and
+capability observations are refreshed; there is no hard-coded cross-version guarantee.
+
+Do not infer rule priorities between these sections. A “complete” Backup v2 means
+all **four routing lists and tunnel inventory**, not the other 18 feature families.
+Before any v0.2 routing write: retained backup history, per-category stale-plan checks,
+verified preconditions, explicit preview/approval, mutation journal and separate
+recovery research remain mandatory. The graphical panel task is deferred.

@@ -22,11 +22,13 @@ from .errors import (
     MissingFields,
     PaginationError,
     SessionExpired,
+    TlsError,
     TunnelFormatError,
     UnknownResponse,
     UnsafeDestination,
     UnsafeDnsAddress,
 )
+from .inventory import Category, Section, firmware_version, parse_record, record_key
 from .models import Route, code
 from .network import DeviceResolver, validate_url
 from .response import check_business_error, response_shape, whitelist_page
@@ -43,6 +45,12 @@ __all__ = [
 WHITELIST = "/api/smartRoute/getRoutingWhitelist/domain"
 TUNNELS = "/api/smartRoute/listTunnels"
 LOGIN = "/api/admin/login"
+SOFTWARE = "/api/system-info/software-info"
+ROUTING_PATHS = {
+    Category.DIRECT_DOMAIN: "/api/smartRoute/getRoutingBlacklist/domain",
+    Category.SMART_IP: "/api/smartRoute/getRoutingWhitelist/ip",
+    Category.DIRECT_IP: "/api/smartRoute/getRoutingBlacklist/ip",
+}
 NETWORK_EXCEPTION_NAMES = frozenset(
     {
         "ClientConnectorDNSError",
@@ -78,10 +86,23 @@ MAX_RECORDS = 100_000
 
 @dataclass(frozen=True)
 class Snapshot:
-    """Complete inventory, kept out of entity attributes and diagnostics."""
+    """Mandatory Smart inventory plus independently validated optional sections."""
 
     routes: tuple[Route, ...]
     tunnels: tuple[str, ...]
+    sections: tuple[Section, ...] = ()
+    firmware: str | None = None
+
+    def section(self, category):
+        if category == Category.SMART_DOMAIN:
+            return Section(category, "available", self.routes)
+        return next(
+            (s for s in self.sections if s.category == category), Section(category)
+        )
+
+    @property
+    def complete(self):
+        return all(self.section(c).status == "available" for c in Category)
 
 
 class AtomOSClient:
@@ -98,9 +119,11 @@ class AtomOSClient:
         username,
         password,
         *,
+        expanded_inventory=False,
         tls_mode=TLS_STRICT,
         certificate_fingerprint=None,
     ):
+        self.expanded_inventory = expanded_inventory
         self.url = validate_url(url)
         self.tls = TlsSettings.for_url(self.url, tls_mode, certificate_fingerprint)
         self.username, self.password = username, password
@@ -146,9 +169,13 @@ class AtomOSClient:
         }
 
     async def _request(self, method, path, **kwargs):
-        operation = {WHITELIST: "whitelist", TUNNELS: "tunnels", LOGIN: "login"}.get(
-            path, "other"
-        )
+        operation = {
+            **{p: c.value for c, p in ROUTING_PATHS.items()},
+            WHITELIST: "whitelist",
+            TUNNELS: "tunnels",
+            LOGIN: "login",
+            SOFTWARE: "firmware",
+        }.get(path, "other")
         self.last_operation = operation if operation != "other" else None
         self.http_status = None
         self.network_exception = None
@@ -296,54 +323,7 @@ class AtomOSClient:
 
     async def _read_inventory(self):
         """Fail closed if completeness cannot be proved; no inferred empty lists."""
-        routes = {}
-        total = None
-        for page in range(1, MAX_RECORDS // PAGE_SIZE + 2):
-            data = await self._request(
-                "GET", WHITELIST, params={"pageNo": page, "pageSize": PAGE_SIZE}
-            )
-            rows = whitelist_page(data, page, PAGE_SIZE)
-            if "total" not in data:
-                # Upstream synthesizes total: its presence on hardware is unknown.
-                raise CompletenessError()
-            count = data["total"]
-            if (
-                type(count) is not int
-                or not 0 <= count <= MAX_RECORDS
-                or len(rows) > PAGE_SIZE
-                or (total is not None and count != total)
-            ):
-                raise PaginationError()
-            total = count
-            for row in rows:
-                if not isinstance(row, dict):
-                    raise UnknownResponse()
-                check_business_error(row)
-                try:
-                    values = [
-                        row[k]
-                        for k in (
-                            "domainName",
-                            "regionCode",
-                            "countryCode",
-                            "tunnelCode",
-                        )
-                    ]
-                except KeyError:
-                    raise MissingFields() from None
-                try:
-                    route = Route.parse(values)
-                except (ValueError, TypeError, AttributeError):
-                    raise UnknownResponse() from None
-                if route.domain in routes:
-                    raise PaginationError()
-                routes[route.domain] = route
-            if len(routes) > total or (not rows and len(routes) < total):
-                raise PaginationError()
-            if not rows and len(routes) == total:
-                break
-        else:
-            raise PaginationError()
+        routes = await self._read_section(Category.SMART_DOMAIN, WHITELIST)
         tunnels = await self._request("GET", TUNNELS)
         check_business_error(tunnels)
         try:
@@ -356,4 +336,67 @@ class AtomOSClient:
                 raise ValueError
         except (ValueError, TypeError, KeyError):
             raise TunnelFormatError() from None
-        return Snapshot(tuple(sorted(routes.values())), codes)
+        sections = []
+        firmware = None
+        if self.expanded_inventory:
+            try:
+                software = await self._request("GET", SOFTWARE)
+                if isinstance(software, dict):
+                    firmware = firmware_version(software.get("softwareVersion"))
+            except (AuthenticationError, UnsafeDestination, TlsError):
+                raise
+            except ApiError:
+                pass  # Unknown firmware never implies unsupported list capability.
+
+            for category, path in ROUTING_PATHS.items():
+                try:
+                    records = await self._read_section(category, path)
+                    sections.append(Section(category, "available", records))
+                except (AuthenticationError, UnsafeDestination, TlsError):
+                    raise
+                except ApiError as err:
+                    # No stable firmware capability map exists. A failed read is
+                    # unavailable, not proof the firmware lacks this feature.
+                    sections.append(
+                        Section(category, "unavailable", error=err.category)
+                    )
+        return Snapshot(routes, codes, tuple(sections), firmware)
+
+    async def _read_section(self, category, path):
+        records = {}
+        total = None
+        for page in range(1, MAX_RECORDS // PAGE_SIZE + 2):
+            data = await self._request(
+                "GET", path, params={"pageNo": page, "pageSize": PAGE_SIZE}
+            )
+            rows = whitelist_page(data, page, PAGE_SIZE)
+            if "total" not in data:
+                raise CompletenessError()
+            count = data["total"]
+            if (
+                type(count) is not int
+                or not 0 <= count <= MAX_RECORDS
+                or len(rows) > PAGE_SIZE
+                or (total is not None and total != count)
+            ):
+                raise PaginationError()
+            total = count
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise UnknownResponse()
+                check_business_error(row)
+                try:
+                    record = parse_record(category, row)
+                except KeyError:
+                    raise MissingFields() from None
+                except (ValueError, TypeError, AttributeError):
+                    raise UnknownResponse() from None
+                key = record_key(record)
+                if key in records:
+                    raise PaginationError()
+                records[key] = record
+            if len(records) > total or (not rows and len(records) < total):
+                raise PaginationError()
+            if not rows:
+                return tuple(sorted(records.values()))
+        raise PaginationError()

@@ -98,3 +98,23 @@ The owner reports direct diagnostic scripts in **HA Core 2026.12.0 / aiohttp 3.1
 Additional source: [eneasz/ha-deeper-connect](https://github.com/eneasz/ha-deeper-connect), [API recipe](https://github.com/eneasz/ha-deeper-connect/blob/main/custom_components/deeper_connect/api.py), MIT, copyright 2026 eneasz. It corroborates RSA-OAEP SHA-1 and success/cookie login. The project warns about device login lockout; we retain serialized, bounded reauthentication and rejection latching. Its `ssl=False`, raw error strings, writes and broader endpoints are **not adopted**. See THIRD_PARTY_NOTICES.md for retained attribution/license. Deeper Tools remains the domain-management research source; its mutations are not enabled.
 
 Strict response rules outside LOGIN are unchanged: `success:true` is recognized for login only, not as a generic protected-API success envelope. Request/response payloads, ciphertext, cookies and arbitrary exception text never enter diagnostics. Safe metadata includes operation, HTTP status, allowlisted exception class and known code names. No new release hardware success is claimed before owner installation.
+
+## v0.1.2 routing inventory audit
+
+The new [API inventory](docs/ATOMOS_API.md), [feature matrix](docs/ATOMOS_FEATURE_MATRIX.md)
+and [source audit](docs/UPSTREAM_RESEARCH.md) document all four routing categories,
+165 discovered method operations and exact evidence boundaries. Vendor domain/IP JS
+confirms GET `getRoutingBlacklist/domain`, `getRoutingWhitelist/ip` and
+`getRoutingBlacklist/ip` under `/api/smartRoute`, their page parameters and list/total
+consumers. Official documentation identifies Direct as direct traffic, not blocking.
+Successful Direct/IP hardware responses have not yet been supplied; those sections
+fail closed as unavailable on incompatible/partial responses. No minimum firmware
+version, CIDR/range representation or native export file schema is assumed.
+
+The shared validator now reads all four categories; HA enables expanded inventory.
+An optional software-info GET retains only a bounded softwareVersion for context.
+Smart Domain remains mandatory for the existing session/preview contract. New
+category failures yield an explicitly partial snapshot; authentication/security
+failures still propagate and use existing recovery/reauth. Counts never substitute
+zero for an unknown/unavailable category. Backup v2 lives alongside v1; v1 is read
+and copied without deletion. Complete means four routing categories, not full AtomOS.

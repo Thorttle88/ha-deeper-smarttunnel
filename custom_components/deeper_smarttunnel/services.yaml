@@ -10,6 +10,16 @@ preview:
       selector:
         text:
           multiline: true
+    category:
+      default: smart_domain
+      selector:
+        select:
+          translation_key: routing_category
+          options:
+            - smart_domain
+            - direct_domain
+            - smart_ip
+            - direct_ip
     mode:
       default: merge
       selector:
@@ -25,3 +35,20 @@ backup:
       selector:
         config_entry:
           integration: deeper_smarttunnel
+export:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: deeper_smarttunnel
+    category:
+      default: smart_domain
+      selector:
+        select:
+          translation_key: routing_category
+          options:
+            - smart_domain
+            - direct_domain
+            - smart_ip
+            - direct_ip
