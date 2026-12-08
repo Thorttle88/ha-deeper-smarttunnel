@@ -783,6 +783,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.previewView(target, this.preview);
     }
   }
+  recordLabel(record) {
+    return Object.entries(record)
+      .map(([field, value]) => `${this.t(field)}: ${value}`)
+      .join(" · ");
+  }
   previewView(main, report) {
     main.append(
       el(
@@ -862,11 +867,15 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         { class: `card ${this.previewKind}` },
         page.length
           ? this.table(
-              page.map((r) => ({
-                before: Array.isArray(r) ? JSON.stringify(r[0]) : "",
-                after: JSON.stringify(Array.isArray(r) ? r[1] : r),
-              })),
-              this.previewKind === "changes" ? ["before", "after"] : ["after"],
+              this.previewKind === "changes"
+                ? page.map(([before, after]) => ({
+                    before: this.recordLabel(before),
+                    after: this.recordLabel(after),
+                  }))
+                : page,
+              this.previewKind === "changes"
+                ? ["before", "after"]
+                : Object.keys(page[0]),
             )
           : el("p", {}, this.t("empty")),
       ),
@@ -1025,7 +1034,14 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           fingerprint: `${section.before_checksum} → ${section.after_checksum}`,
         });
       main.append(
-        el("pre", {}, JSON.stringify(this.comparison.tunnels, null, 2)),
+        el("h3", {}, this.t("tunnels")),
+        this.table(
+          Object.entries(this.comparison.tunnels).map(([kind, codes]) => ({
+            changes: this.t(kind),
+            tunnel: codes.join(", ") || "—",
+          })),
+          ["changes", "tunnel"],
+        ),
       );
     }
   }

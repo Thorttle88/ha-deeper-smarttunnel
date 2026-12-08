@@ -118,6 +118,13 @@ test("CSV file, validation, Merge and Exact previews and real downloads", async 
     .click();
   await expect(panel.locator("[data-preview]")).toBeVisible();
   await expect(panel.locator("[data-preview]")).toContainText("Добавления: 1");
+  await expect(panel.locator("[data-preview] th")).toContainText(["Домен"]);
+  await expect(panel.locator("[data-preview] td").first()).toContainText(
+    "new.example",
+  );
+  await expect(panel.locator("[data-preview] td").first()).not.toContainText(
+    '{"domain"',
+  );
   await shot(page, "07-preview-merge");
   await panel
     .getByRole("combobox", { name: "Режим предварительного расчёта" })
