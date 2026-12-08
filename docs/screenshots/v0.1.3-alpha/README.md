@@ -27,6 +27,6 @@ DEVELOPMENT.md. No session tokens, cookies or real configuration are shown.
 | [15](15-category-unavailable.png) | Unavailable category, not an invented empty list |
 | [16](16-settings.png) | Local retention, native settings and category diagnostics |
 
-The final two are explicit synthetic presentation states; backend behavior for
+The stale/device-unavailable and category-unavailable captures are explicit synthetic presentation states; backend behavior for
 failed refresh/partial snapshots is covered separately by authenticated WS tests.
 No production device was contacted to obtain these screenshots.

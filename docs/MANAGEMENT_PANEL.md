@@ -160,7 +160,7 @@ backups contain private routes, not an encrypted vault or a cryptographic signat
 
 ## Installation, migration and rollback
 
-Before merge, install the provided ZIP from `feature/management-panel`: back up HA,
+Before merge, download the `deeper-smarttunnel-0.1.3-alpha` artifact from a successful PR GitHub Actions run (it contains the installable ZIP), or use the provided local ZIP from `feature/management-panel`: back up HA,
 replace only `/config/custom_components/deeper_smarttunnel`, restart HA Core, and
 hard-refresh the browser if it retained an old module. Do not delete/re-create the
 config entry. All five old sensor identifiers, credentials, TLS settings and native
