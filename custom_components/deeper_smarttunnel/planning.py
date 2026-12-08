@@ -1,0 +1,71 @@
+"""Pure CSV parsing and preview; no execution or network writes."""
+
+import csv
+import hashlib
+import io
+import json
+from dataclasses import asdict, dataclass
+
+from .models import Route, index_routes
+
+MAX_CSV_BYTES = 2_000_000
+
+
+def parse_csv(content: bytes) -> tuple[Route, ...]:
+    """Read strict UTF-8 (optional BOM), four columns, without a header."""
+    if len(content) > MAX_CSV_BYTES:
+        raise ValueError("CSV too large")
+    try:
+        rows = csv.reader(
+            io.StringIO(content.decode("utf-8-sig"), newline=""), strict=True
+        )
+        records = {}
+        for row in rows:
+            if len(row) != 4:
+                raise ValueError("Expected four columns")
+            route = Route.parse(row)
+            if route.domain in records and records[route.domain] != route:
+                raise ValueError("Conflicting duplicate domain")
+            records[route.domain] = route
+        return tuple(sorted(records.values()))
+    except (UnicodeError, csv.Error) as err:
+        raise ValueError("Invalid UTF-8 CSV") from err
+
+
+def fingerprint(routes) -> str:
+    """Stable fingerprint of complete validated state."""
+    index_routes(routes)
+    payload = [asdict(r) for r in sorted(routes)]
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Preview:
+    """Read-only diff. Exact mode still cannot execute anything."""
+
+    fingerprint: str
+    additions: tuple[Route, ...]
+    deletions: tuple[Route, ...]
+    changes: tuple[tuple[Route, Route], ...]
+    target: tuple[Route, ...]
+
+
+def plan(current, requested, tunnels, *, mode="merge") -> Preview:
+    """Preserve existing routes by default; exact requires nonempty input."""
+    before, incoming = index_routes(current), index_routes(requested)
+    if mode not in {"merge", "exact"} or (mode == "exact" and not incoming):
+        raise ValueError("Invalid or empty replacement")
+    if any(r.tunnel not in tunnels for r in incoming.values()):
+        raise ValueError("Unknown target tunnel")
+    target = before | incoming if mode == "merge" else incoming
+    return Preview(
+        fingerprint(current),
+        tuple(target[k] for k in sorted(target.keys() - before.keys())),
+        tuple(before[k] for k in sorted(before.keys() - target.keys())),
+        tuple(
+            (before[k], target[k])
+            for k in sorted(before.keys() & target.keys())
+            if before[k] != target[k]
+        ),
+        tuple(sorted(target.values())),
+    )

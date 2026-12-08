@@ -1,0 +1,206 @@
+{
+  "title": "Deeper SmartTunnel Manager",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect AtomOS",
+        "description": "Read only. Prefer {recommended_url} with strict verification. HTTP sends passwords, cookies and API data without encryption. Fingerprint pins the leaf certificate; insecure disables identity verification and requires confirmation. Reconfiguration must keep the same device URL.",
+        "data": {
+          "url": "Device URL (HTTP/HTTPS)",
+          "username": "Username",
+          "password": "Password",
+          "tls_mode": "HTTPS certificate verification"
+        }
+      },
+      "reconfigure": {
+        "title": "Connect AtomOS",
+        "description": "Read only. Prefer {recommended_url} with strict verification. HTTP sends passwords, cookies and API data without encryption. Fingerprint pins the leaf certificate; insecure disables identity verification and requires confirmation. Reconfiguration must keep the same device URL.",
+        "data": {
+          "url": "Device URL (HTTP/HTTPS)",
+          "username": "Username",
+          "password": "Password",
+          "tls_mode": "HTTPS certificate verification"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Connect AtomOS",
+        "description": "Read only. Prefer {recommended_url} with strict verification. HTTP sends passwords, cookies and API data without encryption. Fingerprint pins the leaf certificate; insecure disables identity verification and requires confirmation. Reconfiguration must keep the same device URL.",
+        "data": {
+          "url": "Device URL (HTTP/HTTPS)",
+          "username": "Username",
+          "password": "Password",
+          "tls_mode": "HTTPS certificate verification"
+        }
+      },
+      "certificate": {
+        "title": "SHA-256 certificate pin",
+        "description": "Obtain and independently verify the SHA-256 of the entire leaf device certificate, not its SPKI/public key. No certificate pin is downloaded automatically. Pinning does not validate the name, dates or chain; after certificate renewal use Reconfigure.",
+        "data": {
+          "certificate_fingerprint": "Leaf certificate SHA-256"
+        }
+      },
+      "confirm_insecure": {
+        "title": "Confirm unverified TLS",
+        "description": "The connection is encrypted, but device identity is not verified. An attacker may intercept your credentials. Prefer strict or an independently verified certificate pin. DNS restrictions and redirect rejection still apply.",
+        "data": {
+          "confirm_insecure": "I understand the risk and allow TLS without identity verification"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Enter the original local device origin.",
+      "invalid_auth": "Authentication rejected.",
+      "cannot_connect": "Cannot read complete inventory. Check the device and API schema.",
+      "device_unavailable": "The device is unavailable or returned an HTTP error.",
+      "authentication_error": "Authentication was rejected. Check your credentials.",
+      "session_expired": "The session expired and could not be restored. Reauthenticate.",
+      "unknown_response": "The response format is not supported. Download sanitized diagnostics.",
+      "missing_fields": "The response is missing required inventory fields.",
+      "pagination_error": "Inventory pagination is inconsistent, repeated or incomplete.",
+      "completeness_unproven": "Inventory completeness cannot be proved: no verified total is available. The list is not treated as empty.",
+      "tunnel_format": "The tunnel list has an unsupported format.",
+      "business_error": "AtomOS reported an application error. No configuration was changed.",
+      "unsafe_destination": "Unsafe destination or HTTP redirect rejected. No redirect is followed.",
+      "dns_error": "DNS resolution failed in Home Assistant Core. Check DNS and the device route.",
+      "unsafe_dns_address": "DNS returned a forbidden address or mixed safe/unsafe addresses. No connection was made.",
+      "dns_address_changed": "The pinned DNS address changed. Verify the device and reload the entry.",
+      "tls_error": "The TLS connection failed. No fallback to HTTP or weaker verification was attempted.",
+      "certificate_verification_error": "Certificate verification failed. The library did not supply a more specific supported reason.",
+      "untrusted_certificate": "The certificate chain or issuer is not trusted. Check the certificate; no automatic downgrade is allowed.",
+      "certificate_name_mismatch": "The certificate does not match the requested hostname or IP address. Try the verified device name or configure its certificate pin.",
+      "certificate_expired": "Certificate verification reported an expired certificate. Check the device certificate.",
+      "certificate_fingerprint_mismatch": "The leaf certificate SHA-256 pin did not match. Verify the new certificate independently, then update the pin through Reconfigure.",
+      "invalid_certificate_fingerprint": "Enter exactly 64 hexadecimal SHA-256 certificate characters (colons, spaces or hyphens are accepted). MD5, SHA-1 and SPKI pins are not supported.",
+      "invalid_tls_settings": "Select a valid HTTPS policy. HTTP uses strict as the neutral default without TLS; fingerprint/insecure and certificate pins cannot be used with HTTP. Pins are only allowed in fingerprint mode.",
+      "insecure_confirmation_required": "Explicitly confirm the risk before using unverified TLS."
+    },
+    "abort": {
+      "already_configured": "Device already configured.",
+      "reauth_successful": "Authentication updated.",
+      "reconfigure_successful": "Configuration updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "domains": {
+        "name": "Domains"
+      },
+      "tunnels": {
+        "name": "Tunnels"
+      }
+    }
+  },
+  "services": {
+    "preview": {
+      "name": "Preview CSV",
+      "description": "Administrator only. Does not change routing.",
+      "fields": {
+        "entry_id": {
+          "name": "Entry ID",
+          "description": "Configured device entry ID."
+        },
+        "csv": {
+          "name": "CSV",
+          "description": "Four columns, no header; UTF-8."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "merge preserves existing entries; exact previews replacement."
+        }
+      }
+    },
+    "backup": {
+      "name": "Local backup",
+      "description": "Administrator only. Does not change routing.",
+      "fields": {
+        "entry_id": {
+          "name": "Entry ID",
+          "description": "Configured device entry ID."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Device is not loaded."
+    },
+    "operation_failed": {
+      "message": "Unable to produce verified preview or backup."
+    },
+    "unavailable": {
+      "message": "Device inventory unavailable."
+    },
+    "device_unavailable": {
+      "message": "The device is unavailable or returned an HTTP error."
+    },
+    "authentication_error": {
+      "message": "Authentication was rejected. Check your credentials."
+    },
+    "session_expired": {
+      "message": "The session expired and could not be restored. Reauthenticate."
+    },
+    "unknown_response": {
+      "message": "The response format is not supported. Download sanitized diagnostics."
+    },
+    "missing_fields": {
+      "message": "The response is missing required inventory fields."
+    },
+    "pagination_error": {
+      "message": "Inventory pagination is inconsistent, repeated or incomplete."
+    },
+    "completeness_unproven": {
+      "message": "Inventory completeness cannot be proved: no verified total is available. The list is not treated as empty."
+    },
+    "tunnel_format": {
+      "message": "The tunnel list has an unsupported format."
+    },
+    "business_error": {
+      "message": "AtomOS reported an application error. No configuration was changed."
+    },
+    "unsafe_destination": {
+      "message": "Unsafe destination or HTTP redirect rejected. No redirect is followed."
+    },
+    "dns_error": {
+      "message": "DNS resolution failed in Home Assistant Core. Check DNS and the device route."
+    },
+    "unsafe_dns_address": {
+      "message": "DNS returned a forbidden address or mixed safe/unsafe addresses. No connection was made."
+    },
+    "dns_address_changed": {
+      "message": "The pinned DNS address changed. Verify the device and reload the entry."
+    },
+    "tls_error": {
+      "message": "The TLS connection failed. No fallback to HTTP or weaker verification was attempted."
+    },
+    "certificate_verification_error": {
+      "message": "Certificate verification failed. The library did not supply a more specific supported reason."
+    },
+    "untrusted_certificate": {
+      "message": "The certificate chain or issuer is not trusted. Check the certificate; no automatic downgrade is allowed."
+    },
+    "certificate_name_mismatch": {
+      "message": "The certificate does not match the requested hostname or IP address. Try the verified device name or configure its certificate pin."
+    },
+    "certificate_expired": {
+      "message": "Certificate verification reported an expired certificate. Check the device certificate."
+    },
+    "certificate_fingerprint_mismatch": {
+      "message": "The leaf certificate SHA-256 pin did not match. Verify the new certificate independently, then update the pin through Reconfigure."
+    },
+    "invalid_certificate_fingerprint": {
+      "message": "Enter exactly 64 hexadecimal SHA-256 certificate characters (colons, spaces or hyphens are accepted). MD5, SHA-1 and SPKI pins are not supported."
+    },
+    "invalid_tls_settings": {
+      "message": "Select a valid HTTPS policy. HTTP uses strict as the neutral default without TLS; fingerprint/insecure and certificate pins cannot be used with HTTP. Pins are only allowed in fingerprint mode."
+    }
+  },
+  "selector": {
+    "tls_mode": {
+      "options": {
+        "strict": "Standard verification (default)",
+        "fingerprint": "SHA-256 certificate pin",
+        "insecure": "No identity verification (insecure)"
+      }
+    }
+  }
+}

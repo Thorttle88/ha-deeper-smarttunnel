@@ -1,0 +1,26 @@
+preview:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: deeper_smarttunnel
+    csv:
+      required: true
+      selector:
+        text:
+          multiline: true
+    mode:
+      default: merge
+      selector:
+        select:
+          options:
+            - merge
+            - exact
+backup:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: deeper_smarttunnel
