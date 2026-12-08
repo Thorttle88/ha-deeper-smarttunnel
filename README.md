@@ -1,10 +1,10 @@
 # Deeper SmartTunnel Manager
 
-![Project icon](assets/logo.svg)
+<img src="assets/icon.png" alt="Deeper SmartTunnel Manager" width="96" height="96">
 
-**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.0-alpha, read only**: no routing writes, reboot, DPN management or configuration restore. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
+**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.1-alpha, read only**: no routing writes, reboot, DPN management or configuration restore. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
 
-Test baseline: **HA Core 2026.10.4 / Python 3.14**. Tests use synthetic data, including local HTTPS servers. Owner-reported device observations match the intended API shapes, but interceptor-free queries and validation **from this integration in HA Core are pending**. No firmware compatibility is claimed. See [API evidence levels](ATOMOS_API.md).
+Test baselines: **HA Core 2026.10.4 and 2026.12.0 / Python 3.14**, aiohttp 3.14.5. Tests use synthetic data, including local HTTPS servers. Owner diagnostic scripts in HA Core 2026.12.0 confirmed ThreadedResolver and RSA login with a session cookie, 12 tunnels and whitelist total 1053. Installation and hardware validation **of this new integration version remain pending**; earlier browser pagination still has its documented interceptor caveat. No firmware compatibility is claimed. See [API evidence levels](ATOMOS_API.md).
 
 ## Features
 
@@ -15,11 +15,19 @@ Test baseline: **HA Core 2026.10.4 / Python 3.14**. Tests use synthetic data, in
 
 ## Install on HAOS
 
-1. Back up HA and start on a test instance. Before PR #2 is merged, download the **`feat/read-only-alpha` branch ZIP**, then copy `custom_components/deeper_smarttunnel` into `/config/custom_components/deeper_smarttunnel`. `manifest.json` must be directly in that directory. Restart HA.
+1. Back up HA and start on a test instance. Before the v0.1.1 fix is merged, download the **`fix/atomos-auth-dns` branch ZIP**, then copy `custom_components/deeper_smarttunnel` into `/config/custom_components/deeper_smarttunnel`. `manifest.json` must be directly in that directory. Restart HA.
 2. HACS is the intended distribution path after the code is available on the default branch: add this repository URL under Custom repositories → Integration, download and restart. Without releases HACS uses the default branch, **not an unmerged PR**. This task publishes no release and claims no catalog inclusion.
 3. Settings → Devices & services → Add integration → **Deeper SmartTunnel Manager**. Recommended defaults: **URL `https://local.deeper.network`, username `admin`, TLS mode `strict`**. Enter the device's actual password; it is masked and never prefilled from saved data.
 4. Strict checks connection trust from HA Core. If it fails, inspect the localized category/diagnostics; do not assume the browser's trust state applies to HA. An alternative is `https://11.22.33.44` or `https://34.34.34.34` with **fingerprint**, using a certificate pin independently obtained and verified by you. The next form asks for it. No pin is fetched or accepted automatically.
-5. `insecure` requires a separate unchecked confirmation. **Traffic is encrypted, but device identity is not verified; an attacker may intercept credentials.** It is never a fallback after strict/pin failure. HTTP is also supported, but passwords, cookies and API data are unencrypted. For HTTP leave TLS mode at `strict` as the neutral default; no TLS is performed. HTTP rejects fingerprint/insecure settings.
+5. `insecure` requires a separate unchecked confirmation. **Traffic is encrypted, but device identity is not verified; an attacker may intercept credentials.** It is never a fallback after strict/pin failure. HTTP is also supported: the password field is RSA-encrypted, but cookies and API data are unencrypted and server identity/replay protection is not provided. RSA is not a replacement for TLS. For HTTP leave TLS mode at `strict` as the neutral default; no TLS is performed. HTTP rejects fingerprint/insecure settings.
+
+## AtomOS login and v0.1.1 upgrade
+
+Enter the **original device password**, not a pre-encrypted value. The backend encrypts UTF-8 bytes with the confirmed RSA-2048 OAEP SHA-1 / MGF1 SHA-1 contract, label=None, and sends Base64 in the login JSON. Maximum password size is 214 UTF-8 bytes; no plaintext fallback exists. Crypto/key loading runs off the HA event loop. The public key supplied from auth.BlFP3fCu.js is protocol material; automatic key discovery is not implemented.
+
+Login now requires boolean `success: true` and a subsequent complete protected inventory. Cookie name/count are not hardcoded and no JWT/Bearer scheme is invented. HTTP 500 `decryptionError` is a distinct authentication/protocol failure, not device unavailability; automatic retries with rejected credentials are latched. Updating the UI public key for another firmware requires verified evidence, not disabling TLS or sending a plain password.
+
+To upgrade: make a HA backup, replace only the integration directory from this fix branch (or use HACS after merge), restart HA Core, and reload the existing entry. Existing credentials, TLS choices, entity IDs, preview and backup formats remain valid; no entry migration or re-creation is needed. Compare counts and test preview/backup privately. These are instructions for owner verification, not a claim that v0.1.1 has already run on hardware.
 
 ## TLS policy and certificate pins
 
@@ -50,7 +58,7 @@ Only the exact `local.deeper.network` name, the two explicit AtomOS management I
 
 Before a Config Entry exists, HA has no entry diagnostics download. Read the localized form error and Settings → System → Logs, filtering for `custom_components.deeper_smarttunnel.config_flow` / **Initial connection diagnostic**. This bounded, deduplicated record contains only an error category and allowlisted response structure; no raw aiohttp exceptions, URL, password, cookies, tokens, certificate pin or response values. No fake entry or persistent pre-entry cache is created. Copy only this sanitized record, not full HA logs.
 
-For an existing entry, an administrator can use **Download diagnostics**. Failed entry setup retains the same sanitized evidence locally in `.storage/deeper_smarttunnel.<entry_id>.diagnostics`. The integration exports categories, recovery counts and known field names/JSON types; unknown names are counted. No device network configuration or real domain/`activeIp` values are included. HA adds its standard version/system/integration metadata; review before sharing.
+For an existing entry, an administrator can use **Download diagnostics**. Failed entry setup retains the same sanitized evidence locally in `.storage/deeper_smarttunnel.<entry_id>.diagnostics`. The integration exports operation stage (DNS/login/whitelist/tunnels), HTTP status, allowlisted network exception class, category, known safe AtomOS codes, recovery counts and known field names/JSON types; unknown names are counted. No device network configuration or real domain/`activeIp` values are included. HA adds its standard version/system/integration metadata; review before sharing.
 
 Whitelist validation requires a record `list`, consistent integer `total` and a final empty page; missing total produces `completeness_unproven`, not an empty inventory. The owner observed total and the sentinel, but userscript interception is not ruled out. Optional page echoes must match the request; unknown success-code semantics are not guessed. Tunnels are validated by unique codes; `addedByUser`/`activeNum`/`activeIp` have no unverified UI meaning. Bounds: 100,000 records / 1001 pages, 2 MB per response, bounded timeouts. These are client safety bounds, not firmware capacity limits. HTML/malformed responses fail closed.
 
@@ -63,3 +71,7 @@ HA config entries store credentials and selected certificate pins; **they are no
 [Security](SECURITY.md), [development and commands](DEVELOPMENT.md), [API evidence](ATOMOS_API.md), [roadmap](ROADMAP.md), [changelog](CHANGELOG.md), [project rules](AGENTS.md). [Русская документация](README_RU.md).
 
 Thanks to [lReDragol](https://github.com/lReDragol) for [Deeper Tools v4.1](https://greasyfork.org/ru/scripts/527972-deeper-tools/code), MIT-licensed API research. Runtime code is original. Original project code: MIT, copyright Thorttle88 (see [LICENSE](LICENSE)). Independent project, not affiliated with Deeper Network or Home Assistant.
+
+Branding: [verified native image endpoints and legacy HACS CDN limitation](docs/BRANDING.md). A local file alone does not prove a legacy Marketplace card renders it. External Brands draft submission is authorized but currently blocked by GitHub fork permissions; a ready patch is supplied in the task report.
+
+Additional protocol research: [eneasz/ha-deeper-connect](https://github.com/eneasz/ha-deeper-connect) (MIT). Its insecure transport and write methods are not used; see [third-party notices](THIRD_PARTY_NOTICES.md).

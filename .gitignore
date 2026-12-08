@@ -21,3 +21,5 @@ DeeperTool.txt
 *.p12
 *.pfx
 *.sqlite*
+
+.venv-*/

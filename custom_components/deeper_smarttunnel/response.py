@@ -17,6 +17,7 @@ KNOWN_FIELDS = frozenset(
         "addedByUser",
         "activeIp",
         "notAuthenticated",
+        "decryptionError",
         "error",
         "errors",
         "code",

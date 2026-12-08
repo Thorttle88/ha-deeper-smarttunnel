@@ -4,8 +4,8 @@ import json
 from unittest.mock import patch
 
 import pytest
+from ha_test_helpers import MockConfigEntry
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 from test_ha import DATA, mock_client
 from test_tls_policy import SYNTHETIC_PIN
 

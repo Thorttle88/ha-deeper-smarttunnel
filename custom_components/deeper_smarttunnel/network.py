@@ -75,7 +75,7 @@ class DeviceResolver(AbstractResolver):
     """
 
     def __init__(self):
-        self._resolver = aiohttp.resolver.DefaultResolver()
+        self._resolver = aiohttp.resolver.ThreadedResolver()
         self._pinned = {}
 
     async def resolve(self, host, port=0, family=socket.AF_INET):

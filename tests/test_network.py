@@ -126,3 +126,21 @@ async def test_dns_private_destination_change_requires_new_session():
                 await resolver.resolve("device.local", 80)
     finally:
         await resolver.close()
+
+
+@pytest.mark.parametrize("family", [socket.AF_INET, socket.AF_UNSPEC])
+async def test_resolver_is_threaded_and_closed(family):
+    import aiohttp
+
+    resolver = DeviceResolver()
+    assert isinstance(resolver._resolver, aiohttp.resolver.ThreadedResolver)
+    with (
+        patch.object(
+            resolver._resolver, "resolve", return_value=[record("34.34.34.34")]
+        ) as lookup,
+        patch.object(resolver._resolver, "close", new_callable=AsyncMock) as close,
+    ):
+        await resolver.resolve("local.deeper.network", 443, family)
+        lookup.assert_awaited_once_with("local.deeper.network", 443, family)
+        await resolver.close()
+        close.assert_awaited_once()

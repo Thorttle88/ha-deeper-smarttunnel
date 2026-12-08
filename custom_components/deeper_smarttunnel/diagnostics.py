@@ -60,6 +60,11 @@ def sanitize_diagnostics(data):
         "certificate_fingerprint_mismatch",
         "invalid_certificate_fingerprint",
         "invalid_tls_settings",
+        "rsa_encryption_error",
+        "rsa_key_error",
+        "atomos_decryption_error",
+        "login_request_error",
+        "login_response_error",
     }
     types = {"object", "array", "null", "number", "boolean", "string", "non_json"}
 
@@ -81,17 +86,29 @@ def sanitize_diagnostics(data):
             result["other_fields"] = max(0, min(value["other_fields"], 100))
         return result
 
+    from .api import NETWORK_EXCEPTION_NAMES
+
     shapes = data.get("response_shapes", {})
     return {
         "last_error": enum(data.get("last_error"), categories),
+        "last_operation": enum(
+            data.get("last_operation"), {"dns", "login", "whitelist", "tunnels"}
+        ),
+        "http_status": data.get("http_status")
+        if type(data.get("http_status")) is int and 100 <= data["http_status"] <= 599
+        else None,
+        "network_exception": enum(
+            data.get("network_exception"), NETWORK_EXCEPTION_NAMES | {"ClientError"}
+        ),
         "last_auth_event": enum(data.get("last_auth_event"), categories),
         "reauth_required": data.get("reauth_required") is True,
         "session_recoveries": max(0, min(data.get("session_recoveries", 0), 1_000_000))
         if type(data.get("session_recoveries")) is int
         else 0,
-        "business_error_code": "DPN.CustomDomain.reachedMax"
-        if data.get("business_error_code") == "DPN.CustomDomain.reachedMax"
-        else None,
+        "business_error_code": enum(
+            data.get("business_error_code"),
+            {"DPN.CustomDomain.reachedMax", "decryptionError"},
+        ),
         "response_shapes": {
             key: shape(shapes[key])
             for key in ("whitelist", "tunnels", "login")

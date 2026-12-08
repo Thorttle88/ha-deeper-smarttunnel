@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1-alpha (proposed; unreleased)
+
+- Fixed HA Core DNS compatibility by explicitly choosing ThreadedResolver while retaining address filtering, DNS pinning and isolated sessions.
+- Added RSA-2048 OAEP SHA-1/MGF1 SHA-1 UTF-8/Base64 login with the owner-confirmed UI public key; offloaded crypto, bounded input and no plaintext fallback.
+- Require confirmed login success:true plus protected reads. Distinguish HTTP 400, HTTP 500 decryptionError, missing login result and RSA/key failures; retain one serialized recovery and rejection latch.
+- Added allowlisted diagnostic operation/status/exception metadata without secrets or payloads; simplified Russian TLS/preview labels.
+- Added HA 2026.12.0 official pytest toolkit alongside the full existing 2026.10.4 compatibility suite; real HTTPS tests now decrypt synthetic RSA login and verify cookies.
+- Reduced README artwork to 96×96. Verified native HA integration/Marketplace image serving and documented the legacy HACS CDN blocker; external Brands draft is authorized but fork creation was denied by GitHub (403).
+- Updated API evidence with owner diagnostic-script results, preserved MIT attributions, and included notices in the HACS runtime distribution.
+- No entry/entity/CSV/backup migration and no routing mutations. Hardware verification of the installed new release remains pending.
+
 ## 0.1.0-alpha (proposed; unreleased)
 
 ### TLS, DNS and owner-observation completion

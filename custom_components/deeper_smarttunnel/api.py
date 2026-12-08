@@ -7,20 +7,25 @@ from dataclasses import dataclass
 
 import aiohttp
 
+from .auth import encrypt_password, validate_login_result
 from .const import TLS_STRICT
 from .errors import (
     ApiError,
+    AtomosDecryptionError,
     AuthenticationError,
     BusinessError,
     CompletenessError,
     DeviceUnavailable,
+    DnsAddressChanged,
     DnsError,
+    LoginRequestError,
     MissingFields,
     PaginationError,
     SessionExpired,
     TunnelFormatError,
     UnknownResponse,
     UnsafeDestination,
+    UnsafeDnsAddress,
 )
 from .models import Route, code
 from .network import DeviceResolver, validate_url
@@ -38,6 +43,35 @@ __all__ = [
 WHITELIST = "/api/smartRoute/getRoutingWhitelist/domain"
 TUNNELS = "/api/smartRoute/listTunnels"
 LOGIN = "/api/admin/login"
+NETWORK_EXCEPTION_NAMES = frozenset(
+    {
+        "ClientConnectorDNSError",
+        "ClientConnectorCertificateError",
+        "ServerFingerprintMismatch",
+        "ClientConnectorSSLError",
+        "ClientSSLError",
+        "SSLError",
+        "SSLCertVerificationError",
+        "ClientConnectorError",
+        "ClientConnectionError",
+        "ClientOSError",
+        "ServerDisconnectedError",
+        "ConnectionTimeoutError",
+        "SocketTimeoutError",
+        "ServerTimeoutError",
+        "TimeoutError",
+        "ClientConnectionResetError",
+        "ClientPayloadError",
+    }
+)
+
+
+def safe_network_exception(error):
+    """Export only known class identifiers, never arbitrary class names/text."""
+    name = type(error).__name__
+    return name if name in NETWORK_EXCEPTION_NAMES else "ClientError"
+
+
 PAGE_SIZE = 100
 MAX_RECORDS = 100_000
 
@@ -88,6 +122,9 @@ class AtomOSClient:
         self.recoveries = 0
         self.response_shapes = {}
         self.business_error_code = None
+        self.last_operation = None
+        self.http_status = None
+        self.network_exception = None
 
     async def close(self):
         """Release connections and the privately owned resolver."""
@@ -98,6 +135,9 @@ class AtomOSClient:
         """Explicit allowlist: no entry data, URL, credentials or inventories."""
         return {
             "last_error": self.last_error,
+            "last_operation": self.last_operation,
+            "http_status": self.http_status,
+            "network_exception": self.network_exception,
             "last_auth_event": self.last_auth_event,
             "session_recoveries": self.recoveries,
             "reauth_required": self._reauth_required,
@@ -109,10 +149,15 @@ class AtomOSClient:
         operation = {WHITELIST: "whitelist", TUNNELS: "tunnels", LOGIN: "login"}.get(
             path, "other"
         )
+        self.last_operation = operation if operation != "other" else None
+        self.http_status = None
+        self.network_exception = None
+        self.business_error_code = None
         try:
             async with self.session.request(
                 method, self.url + path, allow_redirects=False, **kwargs
             ) as response:
+                self.http_status = response.status
                 if response.status in {401, 403}:
                     # No body is needed for auth semantics. Read a bounded sample
                     # only for structural evidence; malformed bodies stay 401/403.
@@ -125,6 +170,20 @@ class AtomOSClient:
                     raise SessionExpired()
                 if 300 <= response.status < 400:
                     raise UnsafeDestination("Device redirect rejected")
+                if path == LOGIN and response.status in {400, 500}:
+                    try:
+                        data = await self._read_json(response, operation)
+                    except (ApiError, aiohttp.ClientError, TimeoutError):
+                        data = None
+                    if (
+                        response.status == 500
+                        and isinstance(data, dict)
+                        and "decryptionError" in data
+                    ):
+                        self.business_error_code = "decryptionError"
+                        raise AtomosDecryptionError()
+                    if response.status == 400:
+                        raise LoginRequestError()
                 if response.status != 200:
                     raise DeviceUnavailable("Unexpected HTTP status")
                 data = await self._read_json(response, operation)
@@ -133,7 +192,8 @@ class AtomOSClient:
                     and data.get("error") == "DPN.CustomDomain.reachedMax"
                 ):
                     self.business_error_code = "DPN.CustomDomain.reachedMax"
-                check_business_error(data)
+                if path != LOGIN:
+                    check_business_error(data)
                 return data
         except (
             aiohttp.ClientConnectorCertificateError,
@@ -141,10 +201,17 @@ class AtomOSClient:
             aiohttp.ClientSSLError,
             ssl.SSLError,
         ) as err:
+            self.network_exception = safe_network_exception(err)
             raise classify_tls_error(err) from None
-        except aiohttp.ClientConnectorDNSError:
+        except aiohttp.ClientConnectorDNSError as err:
+            self.last_operation = "dns"
+            self.network_exception = safe_network_exception(err)
             raise DnsError() from None
-        except (aiohttp.ClientError, TimeoutError):
+        except (UnsafeDnsAddress, DnsAddressChanged):
+            self.last_operation = "dns"
+            raise
+        except (aiohttp.ClientError, TimeoutError) as err:
+            self.network_exception = safe_network_exception(err)
             raise DeviceUnavailable("Device connection failed") from None
 
     async def _read_json(self, response, operation, *, limit=2_000_000):
@@ -167,18 +234,25 @@ class AtomOSClient:
     async def _login_and_read(self):
         """Login is validated exclusively by a subsequent protected inventory."""
         self.session.cookie_jar.clear()
+        self.last_operation = "login"
+        self.http_status = None
+        self.network_exception = None
+        # RSA/key loading is deliberately outside HA's event loop. There is no
+        # plaintext fallback, discovery request or extra login attempt.
+        encrypted_password = await asyncio.to_thread(encrypt_password, self.password)
         try:
-            await self._request(
+            result = await self._request(
                 "POST",
                 LOGIN,
                 json={
                     "username": self.username,
-                    "password": self.password,
+                    "password": encrypted_password,
                 },
             )
         except BusinessError:
             # Explicit rejection of the login operation, no code guessing.
             raise AuthenticationError() from None
+        validate_login_result(result)
         return await self._read_inventory()
 
     async def login(self):
@@ -199,7 +273,9 @@ class AtomOSClient:
         """Read, or recover an expired session exactly once inside the lock."""
         async with self.lock:
             if self._reauth_required:
-                self.last_error = "authentication_error"
+                # Preserve the specific rejected-login diagnostic for queued
+                # callers; do not overwrite decryption/protocol evidence.
+                self.last_error = self.last_error or "authentication_error"
                 raise AuthenticationError()
             try:
                 try:
