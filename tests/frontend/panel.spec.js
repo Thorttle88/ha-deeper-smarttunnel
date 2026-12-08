@@ -24,7 +24,12 @@ async function open(page, lang = "ru") {
   await expect(panel.locator("header")).toContainText("0.1.3-alpha");
   const confirm = page.getByRole("button", { name: "Confirm", exact: true });
   await confirm.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
-  if (await confirm.isVisible()) await confirm.click();
+  if (await confirm.isVisible()) {
+    await confirm.click();
+    await expect(
+      page.getByText("Confirm new HTTP server configuration", { exact: true }),
+    ).toBeHidden();
+  }
   await panel.evaluate((element, lang) => {
     element.hass = { ...element._hass, language: lang };
   }, lang);
@@ -40,7 +45,11 @@ async function open(page, lang = "ru") {
 }
 async function shot(page, name) {
   mkdirSync(screenshots, { recursive: true });
-  await page.screenshot({ path: `${screenshots}/${name}.png`, fullPage: true });
+  await page.screenshot({
+    path: `${screenshots}/${name}.png`,
+    fullPage: true,
+    animations: "disabled",
+  });
 }
 async function nav(panel, name) {
   await panel.locator("nav").getByRole("button", { name, exact: true }).click();
