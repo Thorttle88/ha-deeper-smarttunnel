@@ -127,6 +127,10 @@ async def main(port, records, state_file):
         )
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
+    # Fail readiness before browser startup if native service metadata cannot load.
+    from homeassistant.helpers.service import async_get_all_descriptions
+
+    await async_get_all_descriptions(hass)
     await hass.async_start()
     payload = {
         "url": f"http://127.0.0.1:{port}",

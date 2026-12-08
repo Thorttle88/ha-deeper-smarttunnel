@@ -7,6 +7,7 @@
 - Preserved all five sensors/identifiers, config entry/TLS/credentials and native service contracts; handled multi-entry sidebar registration/unload and stale data explicitly. Version comes from manifest.
 - Added authenticated WebSocket validation/size limits, safe diagnostics and XSS-resistant text rendering; retained RSA/Cookie/DNS/TLS/session and API completeness safeguards.
 - Added real HA frontend/Chromium tests on synthetic 1053/10000-record inventories, both HA baseline frontend dependencies, reproducible build hashes, browser screenshots and a four-combination frontend CI matrix; all earlier checks remain.
+- Prepared version-matched native HA component dependencies for clean browser CI and fail-fast readiness checks of service descriptions.
 - Recorded owner hardware evidence for v0.1.2 on AtomOS 2.0.7.h2 separately from pending v0.1.3 panel acceptance. Added consolidated specification, architecture/protocol/usage/storage/rollback and hardware plans.
 
 ## 0.1.2-alpha (proposed; unreleased)

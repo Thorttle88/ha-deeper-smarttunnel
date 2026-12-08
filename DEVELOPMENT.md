@@ -181,3 +181,5 @@ frontend build difference. Screenshots are actual browser captures; see
  docs/screenshots/v0.1.3-alpha/README.md. Dependency/HTTP compatibility warnings are
 reported rather than filtered. The optional camera turbojpeg warning in a minimal
 HA fixture does not exercise or affect the routing panel.
+
+The native browser fixture additionally needs component dependencies omitted from the Core wheel. Before `npm test`, run `python scripts/prepare_panel_demo.py` with the selected HA environment. It installs exact requirements read from that Core version’s manifests (AI task, assist satellite, camera, FFmpeg, Supervisor, infrared and radio-frequency selectors, recursively including their dependencies). These are development-only dependencies, not integration runtime requirements. The readiness endpoint is enabled only after native service descriptions have loaded successfully.

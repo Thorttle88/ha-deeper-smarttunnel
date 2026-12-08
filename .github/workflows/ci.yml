@@ -54,6 +54,10 @@ jobs:
           node-version: '24'
           cache: npm
       - run: pip install -r ${{ matrix.requirements }}
+      - name: Install native HA image library
+        run: sudo apt-get update && sudo apt-get install -y libturbojpeg0
+      - name: Prepare native HA browser dependencies
+        run: python scripts/prepare_panel_demo.py
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
