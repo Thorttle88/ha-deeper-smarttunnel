@@ -84,7 +84,11 @@ async def test_reconfigure_entity_ids_unchanged(hass, source):
             (e.entity_id, e.unique_id)
             for e in er.async_entries_for_config_entry(registry, entry.entry_id)
         ]
-        assert len(before) == 2 and after == before
+        assert len(before) == 5 and after == before
+        assert {uid for _, uid in before} >= {
+            f"{entry.entry_id}_domains",
+            f"{entry.entry_id}_tunnels",
+        }
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 

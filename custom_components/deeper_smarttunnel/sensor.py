@@ -5,10 +5,14 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+from .inventory import Category
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities(InventorySensor(entry, key) for key in ("domains", "tunnels"))
+    async_add_entities(
+        InventorySensor(entry, key)
+        for key in ("domains", "tunnels", "direct_domain", "smart_ip", "direct_ip")
+    )
 
 
 class InventorySensor(CoordinatorEntity, SensorEntity):
@@ -27,6 +31,18 @@ class InventorySensor(CoordinatorEntity, SensorEntity):
         )
 
     @property
+    def available(self):
+        if not super().available:
+            return False
+        return (
+            self.key in {"domains", "tunnels"}
+            or self.coordinator.data.section(Category(self.key)).status == "available"
+        )
+
+    @property
     def native_value(self):
         data = self.coordinator.data
+        if self.key not in {"domains", "tunnels"}:
+            section = data.section(Category(self.key))
+            return len(section.records) if section.status == "available" else None
         return len(data.routes if self.key == "domains" else data.tunnels)

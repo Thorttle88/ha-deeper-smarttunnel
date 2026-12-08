@@ -92,6 +92,15 @@
       },
       "tunnels": {
         "name": "Туннели"
+      },
+      "direct_domain": {
+        "name": "Домены Direct"
+      },
+      "smart_ip": {
+        "name": "IP-правила Smart"
+      },
+      "direct_ip": {
+        "name": "IP-правила Direct"
       }
     }
   },
@@ -111,6 +120,10 @@
         "mode": {
           "name": "Режим",
           "description": "Объединение сохраняет существующие записи; точное соответствие показывает замещение только в предпросмотре."
+        },
+        "category": {
+          "name": "Категория списка",
+          "description": "Exact затрагивает только выбранную категорию."
         }
       }
     },
@@ -121,6 +134,20 @@
         "entry_id": {
           "name": "ID записи",
           "description": "ID настроенного устройства."
+        }
+      }
+    },
+    "export": {
+      "name": "Экспорт CSV",
+      "description": "Локальный формат проекта; не вызывает экспорт AtomOS.",
+      "fields": {
+        "entry_id": {
+          "name": "ID записи",
+          "description": "ID настроенного устройства."
+        },
+        "category": {
+          "name": "Категория списка",
+          "description": "Exact затрагивает только выбранную категорию."
         }
       }
     }
@@ -212,6 +239,36 @@
     },
     "login_response_error": {
       "message": "В ответе входа нет ожидаемого логического результата. Авторизация не подтверждена; конфигурация не считается прочитанной."
+    },
+    "csv_too_large": {
+      "message": "Ошибка CSV в строке {line}: слишком большой файл."
+    },
+    "csv_column_count": {
+      "message": "Ошибка CSV в строке {line}: неверное количество столбцов."
+    },
+    "csv_invalid_record": {
+      "message": "Ошибка CSV в строке {line}: некорректная запись."
+    },
+    "csv_conflicting_duplicate": {
+      "message": "Ошибка CSV в строке {line}: конфликтующая повторная запись."
+    },
+    "csv_invalid_encoding_or_csv": {
+      "message": "Ошибка CSV в строке {line}: неверная кодировка UTF-8 или синтаксис CSV."
+    },
+    "csv_invalid_domain": {
+      "message": "Ошибка CSV в строке {line}: некорректный домен."
+    },
+    "csv_invalid_ip": {
+      "message": "Ошибка CSV в строке {line}: некорректный IP-адрес."
+    },
+    "csv_invalid_tunnel": {
+      "message": "Ошибка CSV в строке {line}: некорректный код туннеля."
+    },
+    "csv_invalid_region": {
+      "message": "Ошибка CSV в строке {line}: некорректный код региона."
+    },
+    "csv_invalid_country": {
+      "message": "Ошибка CSV в строке {line}: некорректный код страны."
     }
   },
   "selector": {
@@ -226,6 +283,14 @@
       "options": {
         "merge": "Объединение",
         "exact": "Точное соответствие (предпросмотр)"
+      }
+    },
+    "routing_category": {
+      "options": {
+        "smart_domain": "Домены Smart",
+        "direct_domain": "Домены Direct",
+        "smart_ip": "IP Smart",
+        "direct_ip": "IP Direct"
       }
     }
   }

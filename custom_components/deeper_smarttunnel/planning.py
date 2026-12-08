@@ -6,7 +6,8 @@ import io
 import json
 from dataclasses import asdict, dataclass
 
-from .models import Route, index_routes
+from .errors import CsvValidationError
+from .models import RecordValidationError, Route, index_routes
 
 MAX_CSV_BYTES = 2_000_000
 
@@ -14,7 +15,8 @@ MAX_CSV_BYTES = 2_000_000
 def parse_csv(content: bytes) -> tuple[Route, ...]:
     """Read strict UTF-8 (optional BOM), four columns, without a header."""
     if len(content) > MAX_CSV_BYTES:
-        raise ValueError("CSV too large")
+        raise CsvValidationError(0, "too_large")
+    rows = None
     try:
         rows = csv.reader(
             io.StringIO(content.decode("utf-8-sig"), newline=""), strict=True
@@ -22,19 +24,32 @@ def parse_csv(content: bytes) -> tuple[Route, ...]:
         records = {}
         for row in rows:
             if len(row) != 4:
-                raise ValueError("Expected four columns")
-            route = Route.parse(row)
+                raise CsvValidationError(rows.line_num, "column_count")
+            try:
+                route = Route.parse(row)
+            except RecordValidationError as err:
+                raise CsvValidationError(
+                    rows.line_num, f"invalid_{err.field}"
+                ) from None
+            except (ValueError, TypeError, AttributeError):
+                raise CsvValidationError(rows.line_num, "invalid_record") from None
             if route.domain in records and records[route.domain] != route:
-                raise ValueError("Conflicting duplicate domain")
+                raise CsvValidationError(rows.line_num, "conflicting_duplicate")
             records[route.domain] = route
         return tuple(sorted(records.values()))
-    except (UnicodeError, csv.Error) as err:
-        raise ValueError("Invalid UTF-8 CSV") from err
+    except (UnicodeError, csv.Error):
+        raise CsvValidationError(
+            rows.line_num if rows else 0, "invalid_encoding_or_csv"
+        ) from None
 
 
 def fingerprint(routes) -> str:
     """Stable fingerprint of complete validated state."""
-    index_routes(routes)
+    from .inventory import record_key
+
+    keys = [record_key(row) for row in routes]
+    if len(keys) != len(set(keys)):
+        raise ValueError("Duplicate record")
     payload = [asdict(r) for r in sorted(routes)]
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 

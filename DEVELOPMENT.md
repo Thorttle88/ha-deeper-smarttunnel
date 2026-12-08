@@ -90,3 +90,49 @@ python3.14 -m venv .venv-ha2026.12
 All original tests are retained. Positive mock login bodies now model confirmed success:true instead of the formerly assumed empty object. Real HTTPS servers use a separate ephemeral RSA login key and decrypt captured synthetic ciphertext; production key/URL/DNS/TLS rules are not weakened. New tests cover OAEP randomness/hash/MGF/label/size, malformed keys, no plaintext request, login response categories, cookies, rejection latches, log privacy and native image-serving fallback. The Marketplace image-view tests run additionally where that API exists (2026.12); the integration image view runs on both baselines. Third-party deprecation warnings are reported, not hidden.
 
 See [branding investigation](docs/BRANDING.md) for verified endpoints versus legacy HACS CDN rendering. The owner authorized an external draft, but the GitHub App refused fork creation with 403; the patch is prepared and no external upload was made. README_RU.md is this repository's Russian README (there is no separate README.ru.md).
+
+
+## v0.1.2 routing inventory (current architecture)
+
+Before every functional iteration, refresh the upstream source audit and the
+feature/API matrices under docs/. Source discovery, synthetic tests and hardware
+verification are separate evidence levels. Do not copy upstream fixtures or raw
+vendor bundles into this distribution.
+
+inventory.py defines the four category models/statuses; api._read_section is the
+single paginated reader. HA enables expanded inventory; legacy Python transport
+callers default to Smart Domain only. The original 1053-row startup test (14
+requests) still covers that contract; expanded HA startup adds one firmware read
+and at least one request per new category (18 when the three new lists are empty).
+The coordinator consumes the verified initial snapshot once. Optional sections
+fail independently, but authorization/security failures propagate. softwareVersion
+is contextual metadata, never a speculative firmware support map.
+
+Category CSV previews are pure and scoped; no executor for device mutations
+exists. The export action is local/admin-only. CSV errors carry safe reason/line
+fields and are translated in HA. New local CSV layouts do not claim native AtomOS
+file compatibility. Sensor IDs for domains/tunnels remain unchanged; three new
+counts can be unavailable individually without losing the old inventory.
+
+Backup v2 supersedes the earlier current-backup description above. A distinct
+storage key preserves v1. The backup lock covers fresh reads, non-destructive
+migration, persistence and verification; the shielded task drains both migration
+and saving on cancellation. Decoders reject checksums/completeness contradictions.
+Unknown/unavailable categories yield a partial snapshot, not an empty full backup.
+Only latest v2 storage exists; retained backup history is still a v0.2 prerequisite.
+CI retains both full HA baselines, Ruff, distribution, Hassfest and HACS checks.
+
+
+### Deterministic pytest plugin initialization
+
+Run `.venv/bin/python scripts/run_tests.py -q` (or the HA 2026.12 venv equivalent).
+The launcher explicitly loads the official HA bootstrap with pytest's supported
+`-p pytest_homeassistant` option before other plugin discovery, after pytest has
+installed its assertion-rewriting hook. Core 2026.12
+installs httpx2/probatio compatibility aliases in its package initializer; loading
+respx before that initializer imports legacy httpx and raises RuntimeError. The
+first push CI exposed this while another runner's different plugin order passed.
+The launcher fixes import order without disabling plugin autoload, fixtures,
+assertions or either HA job. The explicit `-p respx` test run verifies the formerly
+problematic plugin can load first after HA initialization. Direct `pytest -q`
+may remain installation-order dependent on 2026.12.

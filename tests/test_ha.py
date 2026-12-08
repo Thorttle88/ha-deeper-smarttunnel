@@ -93,8 +93,9 @@ async def test_lifecycle_and_two_devices(hass):
             entries.append(entry)
         await hass.async_block_till_done()
     states = hass.states.async_all("sensor")
-    assert len(states) == 4
-    assert all(state.state == "1" for state in states)
+    assert len(states) == 10
+    assert sum(state.state == "1" for state in states) == 4
+    assert sum(state.state == STATE_UNAVAILABLE for state in states) == 6
     assert all(not state.attributes.get("routes") for state in states)
     one.read.side_effect = ApiError("offline")
     await entries[0].runtime_data.async_refresh()
@@ -104,7 +105,7 @@ async def test_lifecycle_and_two_devices(hass):
             state.state == STATE_UNAVAILABLE
             for state in hass.states.async_all("sensor")
         )
-        == 2
+        == 8
     )
     for entry, client in zip(entries, (one, two), strict=True):
         assert await hass.config_entries.async_unload(entry.entry_id)
@@ -184,7 +185,7 @@ async def test_services_permissions_and_backup(
     assert not preview["deletions"]
     from homeassistant.helpers.storage import Store
 
-    saved = await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.backup").async_load()
+    saved = await Store(hass, 2, f"{DOMAIN}.{entry.entry_id}.backup_v2").async_load()
     assert "synthetic-only" not in str(saved)
     assert "username" not in saved
     assert await hass.config_entries.async_unload(entry.entry_id)

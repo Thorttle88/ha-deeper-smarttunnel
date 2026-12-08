@@ -20,6 +20,7 @@
 - Make multi-device operation explicit. No arbitrary global mutable state. No required MQTT, extra containers, external cloud or CDN.
 
 ## AtomOS API and evidence
+- Before every functional iteration, inspect current third-party Deeper Connect/AtomOS implementations; update docs/UPSTREAM_RESEARCH.md, docs/ATOMOS_FEATURE_MATRIX.md and docs/ATOMOS_API.md with sources, firmware context and distinct discovery/test/hardware evidence. Do not copy unsafe TLS, logging or retry practices.
 - Known device endpoints are documented in ATOMOS_API.md. Only paginated whitelist reads have been observed on maintainer hardware in this discussion; other methods are evidenced by upstream code, not confirmed on hardware.
 - Treat undocumented API as version-dependent. Do not invent endpoints or response success semantics. Validate authentication by accessing a protected endpoint. Detect HTML, unexpected JSON, HTTP errors and application errors.
 - Read all pages, detect duplicates, repeated pages, incomplete totals and pagination bounds. Fail closed if completeness cannot be established. Do not treat malformed responses as an empty list.
