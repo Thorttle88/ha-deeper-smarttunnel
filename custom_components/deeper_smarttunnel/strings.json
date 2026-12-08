@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect AtomOS",
-        "description": "Read only. Prefer {recommended_url} with strict verification. HTTP sends passwords, cookies and API data without encryption. Fingerprint pins the leaf certificate; insecure disables identity verification and requires confirmation. Reconfiguration must keep the same device URL.",
+        "description": "Local read-only connection. Prefer {recommended_url} and certificate verification. HTTP does not encrypt cookies or API data. Login passwords are additionally encrypted for AtomOS. Certificate pinning or the unsafe mode is configured on the next step. Reconfiguration keeps the same device URL.",
         "data": {
           "url": "Device URL (HTTP/HTTPS)",
           "username": "Username",
@@ -14,7 +14,7 @@
       },
       "reconfigure": {
         "title": "Connect AtomOS",
-        "description": "Read only. Prefer {recommended_url} with strict verification. HTTP sends passwords, cookies and API data without encryption. Fingerprint pins the leaf certificate; insecure disables identity verification and requires confirmation. Reconfiguration must keep the same device URL.",
+        "description": "Local read-only connection. Prefer {recommended_url} and certificate verification. HTTP does not encrypt cookies or API data. Login passwords are additionally encrypted for AtomOS. Certificate pinning or the unsafe mode is configured on the next step. Reconfiguration keeps the same device URL.",
         "data": {
           "url": "Device URL (HTTP/HTTPS)",
           "username": "Username",
@@ -24,7 +24,7 @@
       },
       "reauth_confirm": {
         "title": "Connect AtomOS",
-        "description": "Read only. Prefer {recommended_url} with strict verification. HTTP sends passwords, cookies and API data without encryption. Fingerprint pins the leaf certificate; insecure disables identity verification and requires confirmation. Reconfiguration must keep the same device URL.",
+        "description": "Local read-only connection. Prefer {recommended_url} and certificate verification. HTTP does not encrypt cookies or API data. Login passwords are additionally encrypted for AtomOS. Certificate pinning or the unsafe mode is configured on the next step. Reconfiguration keeps the same device URL.",
         "data": {
           "url": "Device URL (HTTP/HTTPS)",
           "username": "Username",
@@ -72,7 +72,12 @@
       "certificate_fingerprint_mismatch": "The leaf certificate SHA-256 pin did not match. Verify the new certificate independently, then update the pin through Reconfigure.",
       "invalid_certificate_fingerprint": "Enter exactly 64 hexadecimal SHA-256 certificate characters (colons, spaces or hyphens are accepted). MD5, SHA-1 and SPKI pins are not supported.",
       "invalid_tls_settings": "Select a valid HTTPS policy. HTTP uses strict as the neutral default without TLS; fingerprint/insecure and certificate pins cannot be used with HTTP. Pins are only allowed in fingerprint mode.",
-      "insecure_confirmation_required": "Explicitly confirm the risk before using unverified TLS."
+      "insecure_confirmation_required": "Explicitly confirm the risk before using unverified TLS.",
+      "rsa_encryption_error": "Unable to encrypt the login password. Use 1–214 UTF-8 bytes. No plaintext fallback is allowed.",
+      "rsa_key_error": "The AtomOS login public key is invalid or incompatible with RSA-2048. Check firmware compatibility; no plaintext fallback is allowed.",
+      "atomos_decryption_error": "AtomOS could not decrypt the login password (decryptionError). Automatic login attempts stopped. Check the firmware/public-key compatibility.",
+      "login_request_error": "AtomOS rejected the login request (HTTP 400). Check the required credentials and protocol compatibility.",
+      "login_response_error": "The login response has no supported boolean success result. Authentication was not accepted; no protected snapshot is assumed."
     },
     "abort": {
       "already_configured": "Device already configured.",
@@ -192,6 +197,21 @@
     },
     "invalid_tls_settings": {
       "message": "Select a valid HTTPS policy. HTTP uses strict as the neutral default without TLS; fingerprint/insecure and certificate pins cannot be used with HTTP. Pins are only allowed in fingerprint mode."
+    },
+    "rsa_encryption_error": {
+      "message": "Unable to encrypt the login password. Use 1–214 UTF-8 bytes. No plaintext fallback is allowed."
+    },
+    "rsa_key_error": {
+      "message": "The AtomOS login public key is invalid or incompatible with RSA-2048. Check firmware compatibility; no plaintext fallback is allowed."
+    },
+    "atomos_decryption_error": {
+      "message": "AtomOS could not decrypt the login password (decryptionError). Automatic login attempts stopped. Check the firmware/public-key compatibility."
+    },
+    "login_request_error": {
+      "message": "AtomOS rejected the login request (HTTP 400). Check the required credentials and protocol compatibility."
+    },
+    "login_response_error": {
+      "message": "The login response has no supported boolean success result. Authentication was not accepted; no protected snapshot is assumed."
     }
   },
   "selector": {
@@ -200,6 +220,12 @@
         "strict": "Standard verification (default)",
         "fingerprint": "SHA-256 certificate pin",
         "insecure": "No identity verification (insecure)"
+      }
+    },
+    "preview_mode": {
+      "options": {
+        "merge": "Merge",
+        "exact": "Exact match (preview)"
       }
     }
   }

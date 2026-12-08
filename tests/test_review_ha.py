@@ -5,10 +5,10 @@ import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from ha_test_helpers import MockConfigEntry
 from homeassistant.core import CoreState
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import TextSelectorType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 from test_ha import DATA, SNAPSHOT, mock_client
 
 from custom_components.deeper_smarttunnel.api import (
@@ -102,7 +102,7 @@ async def test_startup_exact_request_count(hass):
     async def request(method, path, **kwargs):
         if path == LOGIN:
             assert method == "POST"
-            return {}
+            return {"success": True}
         assert method == "GET"
         if path == TUNNELS:
             return [{"tunnelCode": "US"}]
@@ -202,7 +202,7 @@ async def test_loaded_and_failed_diagnostics_are_redacted(hass):
             "url": "private-address",
         }
     )
-    client._request = AsyncMock(return_value={"list": []})
+    client._request = AsyncMock(side_effect=[{"success": True}, {"list": []}])
     with patch(
         "custom_components.deeper_smarttunnel.AtomOSClient", return_value=client
     ):

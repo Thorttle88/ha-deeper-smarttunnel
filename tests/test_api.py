@@ -130,7 +130,9 @@ async def test_login_checks_protected_endpoint_and_isolation():
     one = AtomOSClient("http://one.local", "a", "b")
     two = AtomOSClient("http://two.local", "c", "d")
     assert one.session.cookie_jar is not two.session.cookie_jar
-    one._request = AsyncMock(side_effect=[{}, AuthenticationError("Rejected")])
+    one._request = AsyncMock(
+        side_effect=[{"success": True}, AuthenticationError("Rejected")]
+    )
     try:
         with pytest.raises(AuthenticationError):
             await one.login()

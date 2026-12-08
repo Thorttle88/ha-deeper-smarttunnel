@@ -68,3 +68,25 @@ All original 54 tests remain; the HA mock helper now uses `spec=AtomOSClient` to
 - Owner observations are classified in ATOMOS_API.md: total/pagination/tunnels/401/DNS/TCP/browser certificate state are level-2 reports; interceptor-free and HA Core validation remain pending. No UI semantics are invented for extra tunnel fields.
 
 Official TLS reference checked: [aiohttp SSL control and certificate fingerprints](https://docs.aiohttp.org/en/stable/client_advanced.html#ssl-control-for-tcp-sockets), including connector-level SSL policy, DER-certificate fingerprints and exception classes. Native staged HA config flows/selectors and current HACS integration validation remain in use. No new runtime or development dependencies were required.
+
+
+## v0.1.1 authentication/DNS and HA 2026.12 test matrix
+
+`auth.py` implements the owner-confirmed RSA/OAEP wire contract with cryptography (already a mandatory, pinned dependency of each supported HA Core baseline). No competing cryptography version is forced through manifest.json. The library public key is constant protocol data; the helper's optional explicit key boundary supports future verified sources/testing, not automatic discovery. Runtime calls use asyncio.to_thread; no custom crypto primitives or plaintext fallback exist.
+
+`network.py` selects ThreadedResolver explicitly. Resolver closing, full answer validation, address pinning and connector use_dns_cache=False remain unchanged. Safe diagnostics adds stage/status/allowlisted exception class and decryptionError; the login success boolean is endpoint-scoped, protected response schemas stay strict.
+
+Two full pytest jobs run in CI with Python 3.14:
+
+- `requirements-dev.txt`: original pytest-homeassistant-custom-component 0.13.375 / HA 2026.10.4.
+- `requirements-ha2026.12.txt`: official **pytest-homeassistant 2026.12.0**, which pins **HA Core 2026.12.0**, aiohttp 3.14.5 through Core dependencies, and compatible fixtures. The published old custom-component plugin uses removed private APIs on 2026.12 and must not be forced onto it. Tests select the equivalent MockConfigEntry helper from the installed supported toolkit; assertions and cleanup remain enabled.
+
+```sh
+python3.14 -m venv .venv-ha2026.12
+.venv-ha2026.12/bin/pip install -r requirements-ha2026.12.txt
+.venv-ha2026.12/bin/pytest -q
+```
+
+All original tests are retained. Positive mock login bodies now model confirmed success:true instead of the formerly assumed empty object. Real HTTPS servers use a separate ephemeral RSA login key and decrypt captured synthetic ciphertext; production key/URL/DNS/TLS rules are not weakened. New tests cover OAEP randomness/hash/MGF/label/size, malformed keys, no plaintext request, login response categories, cookies, rejection latches, log privacy and native image-serving fallback. The Marketplace image-view tests run additionally where that API exists (2026.12); the integration image view runs on both baselines. Third-party deprecation warnings are reported, not hidden.
+
+See [branding investigation](docs/BRANDING.md) for verified endpoints versus legacy HACS CDN rendering. The owner authorized an external draft, but the GitHub App refused fork creation with 403; the patch is prepared and no external upload was made. README_RU.md is this repository's Russian README (there is no separate README.ru.md).

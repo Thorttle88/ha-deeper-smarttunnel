@@ -92,3 +92,23 @@ class InvalidCertificateFingerprint(ApiError):
 
 class InvalidTlsSettings(ApiError):
     category = "invalid_tls_settings"
+
+
+class RsaEncryptionError(ApiError):
+    category = "rsa_encryption_error"
+
+
+class RsaKeyError(ApiError):
+    category = "rsa_key_error"
+
+
+class AtomosDecryptionError(AuthenticationError):
+    category = "atomos_decryption_error"
+
+
+class LoginRequestError(AuthenticationError):
+    category = "login_request_error"
+
+
+class LoginResponseError(AuthenticationError):
+    category = "login_response_error"

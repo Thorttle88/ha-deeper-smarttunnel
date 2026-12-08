@@ -14,6 +14,7 @@ preview:
       default: merge
       selector:
         select:
+          translation_key: preview_mode
           options:
             - merge
             - exact

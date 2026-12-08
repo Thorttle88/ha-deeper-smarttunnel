@@ -7,6 +7,8 @@ root = Path("custom_components/deeper_smarttunnel")
 for name in (
     "__init__.py",
     "api.py",
+    "auth.py",
+    "THIRD_PARTY_NOTICES.md",
     "errors.py",
     "network.py",
     "tls.py",
@@ -34,4 +36,9 @@ for name in (
     "translations/ru.json",
 ):
     json.loads((root / name).read_text())
+
+assert (root / "THIRD_PARTY_NOTICES.md").read_bytes() == Path(
+    "THIRD_PARTY_NOTICES.md"
+).read_bytes()
+
 print("Runtime distribution resources verified")

@@ -26,7 +26,7 @@ from .const import (
     TLS_STRICT,
 )
 from .diagnostics import sanitize_diagnostics
-from .errors import InvalidCertificateFingerprint
+from .errors import InvalidCertificateFingerprint, SessionExpired
 from .tls import TlsSettings, normalize_certificate_fingerprint
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,7 +71,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             {"category": error, "structure": evidence}, sort_keys=True
         )
         if diagnostic != self._last_diagnostic:
-            _LOGGER.warning("Initial connection diagnostic: %s", diagnostic)
+            message = (
+                "Диагностика подключения: %s"
+                if self.hass.config.language == "ru"
+                else "Initial connection diagnostic: %s"
+            )
+            _LOGGER.warning(message, diagnostic)
             self._last_diagnostic = diagnostic
 
     def _main_form(self, errors=None, suggestions=None):
@@ -189,7 +194,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         except ApiError as err:
             error = (
                 "invalid_auth"
-                if isinstance(err, AuthenticationError)
+                if type(err) in (AuthenticationError, SessionExpired)
                 else ("cannot_connect" if type(err) is ApiError else err.category)
             )
             self._log_failure(err.category, client)

@@ -3,12 +3,12 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from ha_test_helpers import MockConfigEntry
 from homeassistant import config_entries
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import Context
 from homeassistant.exceptions import Unauthorized
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.deeper_smarttunnel.api import (
     ApiError,

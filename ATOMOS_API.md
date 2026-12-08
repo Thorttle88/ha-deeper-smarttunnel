@@ -8,9 +8,9 @@ Independent research, not a vendor API specification. Primary upstream: [Deeper 
 |---|---|---|
 | 1 — upstream source | Contract inferred from Deeper Tools | Endpoints/payloads below; not equivalent to hardware verification |
 | 2 — owner observation | Owner reported responses on a real device/browser or Windows | Whitelist, tunnels, unauthorized response, DNS/TCP and certificate observations below |
-| 3 — independent request | Device query confirmed without userscript interceptors | **Not established**: the owner has not confirmed that Deeper Tools interceptors were disabled |
-| 4 — integration on HA | Verified through this integration from Home Assistant Core | **Not established**: owner installation/testing pending |
-| 5 — unresearched | No sufficient evidence | Firmware compatibility, SAN/full certificate chain, extra field semantics, application success/error-code contracts |
+| 3 — independent request | Direct diagnostic scripts reported by the owner | New HA Core 2026.12.0 DNS/RSA/cookie/API checks below; old browser interception caveat remains |
+| 4 — integration on HA | Verified through this integration release from HA Core | **v0.1.1 installation/testing pending**; diagnostic scripts do not prove this release |
+| 5 — unresearched | No sufficient evidence | Other firmware keys/compatibility, SAN/full certificate chain, extra field semantics and other application-code contracts |
 | 6 — implementation policy | Defensive behavior, not an observed firmware contract | URL/DNS/TLS restrictions, completeness checks and error classification |
 
 Owner observations must not be promoted to level 3 or 4 merely because responses match synthetic tests. A successful browser or Windows query does not prove availability or certificate trust from HA Core.
@@ -19,7 +19,7 @@ Owner observations must not be promoted to level 3 or 4 merely because responses
 
 | Method | Path | Payload / response inferred from source |
 |---|---|---|
-| POST | /api/admin/login | {"username":"admin","password":"<secret>"}; validate via protected read |
+| POST | /api/admin/login | {"username":"admin","password":"<RSA-OAEP Base64>"}; success:true plus protected read |
 | GET | /api/smartRoute/getRoutingWhitelist/domain?pageNo=1&pageSize=100 | Object with list of domainName, regionCode, countryCode, tunnelCode |
 | GET | /api/smartRoute/getRoutingBlacklist/domain | Paginated list; schema unverified; not used by alpha |
 | GET | /api/smartRoute/listTunnels | Array; tunnelCode, regionCode, countryCode, activeNum |
@@ -60,7 +60,7 @@ GET `/api/smartRoute/listTunnels` returned HTTP 200 and a JSON array with **12**
 
 ### Authorization
 
-A whitelist GET with browser `fetch` option `credentials: omit` returned **HTTP 401 Unauthorized** and a JSON object with boolean `notAuthenticated`. This supports the existing HTTP-status recovery policy; no additional success semantics for the boolean are inferred. Application-level login/session formats remain unresearched. No raw owner responses, cookies or credentials are retained here.
+A whitelist GET with browser `fetch` option `credentials: omit` returned **HTTP 401 Unauthorized** and a JSON object with boolean `notAuthenticated`. This supports the existing HTTP-status recovery policy; no additional success semantics for the boolean are inferred. The earlier browser observation did not establish login semantics; the newer direct-script evidence is recorded below. No raw owner responses, cookies or credentials are retained here.
 
 ### DNS, TCP and certificate observations
 
@@ -69,7 +69,7 @@ A whitelist GET with browser `fetch` option `credentials: omit` returned **HTTP 
 - The owner's browser considered `https://local.deeper.network` protected, while `https://11.22.33.44` displayed a certificate warning; access to the latter had previously been allowed manually.
 - Reported leaf Subject CN: `local.deeper.network`; Organization: Deeper Network Inc.; OU: R&D. Issuer CN: `www.deeper.network`, same organization/OU. Reported validity: **2026-06-21 through 2027-07-21**, valid at the time of the report.
 - **SAN and the full chain have not been researched.** Do not call the leaf self-signed without chain evidence. Name mismatch or other verification differences are possible explanations for the IP warning, not established causes. Browser trust/exception state does not establish Python/HA trust.
-- No owner certificate, certificate fingerprint or personal Windows/LAN configuration is stored in this repository. DNS, routing and certificate trust from **HA Core itself remain unverified**.
+- No owner certificate, certificate fingerprint or personal Windows/LAN configuration is stored in this repository. That browser report did not establish HA Core behavior. New DNS/login diagnostic scripts are recorded below; strict certificate trust of the installed integration still needs owner verification.
 
 The official [AtomOS FAQ](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/faq/atomos) lists `11.22.33.44` and `34.34.34.34` for browser access; upstream `@match`/`ALLOWED_HOSTS` lists both too. The exact hostname `local.deeper.network` is admitted based on the owner's new observation; this does not allow other `deeper.network` names.
 
@@ -82,3 +82,19 @@ The official [AtomOS FAQ](https://deeper-network-inc.gitbook.io/deeper-connect-k
 - Safe structural diagnostics includes only allowlisted field names/types, including `addedByUser`, `activeNum`, `activeIp`, `notAuthenticated`. Values, unknown keys, URLs and TLS certificate pins are excluded. Only the exact known `DPN.CustomDomain.reachedMax` error may be retained, without interpreting a capacity limit.
 
 Regression scenario: штатный импорт 955 записей не меняет исходные 1053; `DPN.CustomDomain.reachedMax`. Synthetic planning target: delete 110, add 12, retain 943. No verified hard limit. CSV example (synthetic): `example.com,AMN,US,US`.
+
+
+## v0.1.1 owner diagnostic evidence (2026-12-08)
+
+The owner reports direct diagnostic scripts in **HA Core 2026.12.0 / aiohttp 3.14.5**, distinct from browser userscript observations and from validation of the new integration release:
+
+- DefaultResolver selected AsyncResolver and intermittently raised `OSError(None, 'DNS server returned answer with no data')`. **ThreadedResolver** returned the standard AtomOS address 34.34.34.34 for AF_INET and AF_UNSPEC. The implementation now chooses that system resolver explicitly, without weakening answer filtering or pinning.
+- The public RSA key extracted from AtomOS `auth.BlFP3fCu.js` was supplied by the owner and confirmed by successful device authentication. `auth.py` contains this public protocol key, not a private key or user credential. No key discovery endpoint or automatic update is invented.
+- Password contract: **RSA-2048 / OAEP SHA-1 / MGF1 SHA-1 / label=None**, UTF-8 input, Base64 ciphertext. Maximum OAEP plaintext for this contract is 214 bytes. SHA-1 here is the required OAEP parameter, not a password hash chosen by the integration. No fallback to plaintext is allowed.
+- POST `/api/admin/login`, application/json, fields username/password: HTTP **200** with boolean `success: true`, one cookie observed in the isolated CookieJar. The code does not require a fixed cookie name/count and does not invent JWT/Bearer authentication. Positive login is still checked with complete protected reads.
+- Empty JSON: HTTP **400** (required username/password). A plaintext-password request: HTTP **500** with a `decryptionError` field. Protected reads without a valid session: HTTP **401**. `decryptionError` is an authentication/protocol category, not device unavailability. Unknown/missing/nonboolean success is not accepted; explicit false rejects login.
+- After RSA login, GET listTunnels: HTTP 200, **12 array entries**. GET whitelist page 1/pageSize 100: HTTP 200, integer **total 1053**, **100 records**. This confirms total for that diagnostic session; earlier pages 11/12 retain their separate browser evidence level. Complete pagination and the sentinel are still mandatory in the integration.
+
+Additional source: [eneasz/ha-deeper-connect](https://github.com/eneasz/ha-deeper-connect), [API recipe](https://github.com/eneasz/ha-deeper-connect/blob/main/custom_components/deeper_connect/api.py), MIT, copyright 2026 eneasz. It corroborates RSA-OAEP SHA-1 and success/cookie login. The project warns about device login lockout; we retain serialized, bounded reauthentication and rejection latching. Its `ssl=False`, raw error strings, writes and broader endpoints are **not adopted**. See THIRD_PARTY_NOTICES.md for retained attribution/license. Deeper Tools remains the domain-management research source; its mutations are not enabled.
+
+Strict response rules outside LOGIN are unchanged: `success:true` is recognized for login only, not as a generic protected-API success envelope. Request/response payloads, ciphertext, cookies and arbitrary exception text never enter diagnostics. Safe metadata includes operation, HTTP status, allowlisted exception class and known code names. No new release hardware success is claimed before owner installation.

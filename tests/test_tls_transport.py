@@ -1,6 +1,7 @@
 """Real loopback HTTPS with synthetic PKI; production DNS/URL policy unchanged."""
 
 import asyncio
+import base64
 import hashlib
 import json
 import ssl
@@ -16,7 +17,7 @@ import pytest
 from aiohttp.abc import AbstractResolver
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.x509.oid import NameOID
 
 from custom_components.deeper_smarttunnel.api import (
@@ -158,13 +159,25 @@ class LoopbackTestTransportResolver(AbstractResolver):
 
 
 @pytest.fixture
-async def tls_device(socket_enabled, synthetic_pki):
+async def tls_device(socket_enabled, synthetic_pki, monkeypatch):
     """TLS server in an isolated thread, outside HA's event loop/SSL handlers."""
     servers = []
+    # Synthetic login RSA key, separate from the TLS certificate key.
+    login_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    monkeypatch.setattr(
+        "custom_components.deeper_smarttunnel.auth.ATOMOS_PUBLIC_KEY_PEM",
+        login_key.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+        ),
+    )
 
-    async def create(kind="valid", records=0):
+    async def create(kind="valid", records=0, cookie_name="session"):
         state = SimpleNamespace(
-            requests=[], sni=[], expire_next=False, deny_login=False
+            requests=[],
+            sni=[],
+            expire_next=False,
+            deny_login=False,
+            cookie_name=cookie_name,
         )
 
         class Handler(BaseHTTPRequestHandler):
@@ -179,7 +192,9 @@ async def tls_device(socket_enabled, synthetic_pki):
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data)))
                 if cookie:
-                    self.send_header("Set-Cookie", "session=synthetic-session; Path=/")
+                    self.send_header(
+                        "Set-Cookie", f"{state.cookie_name}=synthetic-session; Path=/"
+                    )
                 self.end_headers()
                 self.wfile.write(data)
 
@@ -190,12 +205,22 @@ async def tls_device(socket_enabled, synthetic_pki):
                     self.rfile.read(int(self.headers["Content-Length"]))
                 )
                 assert path == LOGIN
-                assert credentials == {
-                    "username": "synthetic-admin",
-                    "password": "tls-test-secret",
-                }
+                assert self.headers["Content-Type"] == "application/json"
+                assert credentials["username"] == "synthetic-admin"
+                assert credentials["password"] != "tls-test-secret"
+                decrypted = login_key.decrypt(
+                    base64.b64decode(credentials["password"], validate=True),
+                    padding.OAEP(
+                        mgf=padding.MGF1(hashes.SHA1()),
+                        algorithm=hashes.SHA1(),
+                        label=None,
+                    ),
+                )
+                assert decrypted == b"tls-test-secret"
                 self.reply(
-                    {"notAuthenticated": True} if state.deny_login else {},
+                    {"notAuthenticated": True}
+                    if state.deny_login
+                    else {"success": True},
                     status=401 if state.deny_login else 200,
                     cookie=not state.deny_login,
                 )
@@ -204,7 +229,8 @@ async def tls_device(socket_enabled, synthetic_pki):
                 url = urlsplit(self.path)
                 state.requests.append(("GET", url.path, self.headers["Host"]))
                 if (
-                    "session=synthetic-session" not in self.headers.get("Cookie", "")
+                    f"{state.cookie_name}=synthetic-session"
+                    not in self.headers.get("Cookie", "")
                     or state.expire_next
                 ):
                     state.expire_next = False
@@ -442,3 +468,20 @@ async def test_real_401_not_authenticated_structure_keeps_session_semantics(
         ] == {"type": "boolean"}
     finally:
         await client.close()
+
+
+async def test_rsa_login_uses_arbitrary_cookie_name_and_isolated_jar(
+    tls_device, make_tls_client
+):
+    server, _ = await tls_device(cookie_name="synthetic-other-session")
+    one, two = make_tls_client(server), make_tls_client(server)
+    try:
+        await one.login()
+        assert len(one.session.cookie_jar) == 1
+        assert len(two.session.cookie_jar) == 0
+        with pytest.raises(SessionExpired):
+            await two._request("GET", WHITELIST, params={"pageNo": 1, "pageSize": 100})
+        assert len(two.session.cookie_jar) == 0
+    finally:
+        await one.close()
+        await two.close()

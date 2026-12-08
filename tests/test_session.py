@@ -16,7 +16,7 @@ from custom_components.deeper_smarttunnel.errors import (
 async def test_successful_session_recovery():
     client = AtomOSClient("http://device.local", "a", "b")
     client._request = AsyncMock(
-        side_effect=[SessionExpired(), {}, {"list": [], "total": 0}, []]
+        side_effect=[SessionExpired(), {"success": True}, {"list": [], "total": 0}, []]
     )
     try:
         snapshot = await asyncio.wait_for(client.read(), 1)
@@ -62,7 +62,7 @@ async def test_successful_concurrent_reads_login_once():
         if path == LOGIN:
             posts += 1
             expired = False
-            return {}
+            return {"success": True}
         if expired:
             raise SessionExpired()
         return [] if path == TUNNELS else {"list": [], "total": 0}
@@ -81,7 +81,9 @@ async def test_successful_concurrent_reads_login_once():
 
 async def test_session_expires_again_after_login_no_loop():
     client = AtomOSClient("http://device.local", "a", "b")
-    client._request = AsyncMock(side_effect=[SessionExpired(), {}, SessionExpired()])
+    client._request = AsyncMock(
+        side_effect=[SessionExpired(), {"success": True}, SessionExpired()]
+    )
     try:
         with pytest.raises(SessionExpired):
             await asyncio.wait_for(client.read(), 1)
