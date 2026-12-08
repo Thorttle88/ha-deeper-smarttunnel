@@ -1,0 +1,45 @@
+import { translations } from "../custom_components/deeper_smarttunnel/frontend/locales.js";
+import { format } from "prettier";
+import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+const root = "custom_components/deeper_smarttunnel/frontend";
+const files = readdirSync(root)
+  .filter((name) => name.endsWith(".js"))
+  .sort();
+for (const language of ["en", "ru"]) {
+  const native = JSON.parse(
+    readFileSync(
+      `custom_components/deeper_smarttunnel/translations/${language}.json`,
+      "utf8",
+    ),
+  );
+  for (const [code, data] of Object.entries(native.exceptions))
+    translations[language].errors[code] = data.message;
+}
+writeFileSync(
+  `${root}/locales.js`,
+  await format(`export const translations = ${JSON.stringify(translations)};`, {
+    parser: "babel",
+  }),
+);
+const hashes = {};
+for (const name of files) {
+  execFileSync(process.execPath, ["--check", `${root}/${name}`]);
+  const source = readFileSync(`${root}/${name}`, "utf8");
+  for (const [, dependency] of source.matchAll(/from ['"](.+?)['"]/g)) {
+    if (
+      !dependency.startsWith("./") ||
+      !existsSync(`${root}/${dependency.slice(2)}`)
+    )
+      throw Error(`Nonlocal/missing module: ${dependency}`);
+  }
+  hashes[name] = createHash("sha256").update(source).digest("hex");
+}
+writeFileSync(
+  `${root}/build.json`,
+  JSON.stringify({ format: 1, modules: hashes }, null, 2) + "\n",
+);
+console.log(
+  `Frontend build verified: ${files.length} self-contained ES modules, no CDN or runtime Node dependency`,
+);

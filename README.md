@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" alt="Deeper SmartTunnel Manager" width="96" height="96">
 
-**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.2-alpha, read only**: no routing writes, reboot, DPN management or configuration restore. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
+**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.3-alpha, read only**: no routing writes, reboot, DPN management or configuration restore. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
 
 Test baselines: **HA Core 2026.10.4 and 2026.12.0 / Python 3.14**, aiohttp 3.14.5. Tests use synthetic data, including local HTTPS servers. Owner diagnostic scripts in HA Core 2026.12.0 confirmed ThreadedResolver and RSA login with a session cookie, 12 tunnels and whitelist total 1053. Installation and hardware validation **of this new integration version remain pending**; earlier browser pagination still has its documented interceptor caveat. No firmware compatibility is claimed. See [API evidence levels](ATOMOS_API.md).
 
@@ -15,7 +15,7 @@ Test baselines: **HA Core 2026.10.4 and 2026.12.0 / Python 3.14**, aiohttp 3.14.
 
 ## Install on HAOS
 
-1. Back up HA and start on a test instance. Before the v0.1.2 change is merged, download the **`feature/atomos-routing-inventory` branch ZIP**, then copy `custom_components/deeper_smarttunnel` into `/config/custom_components/deeper_smarttunnel`. `manifest.json` must be directly in that directory. Restart HA.
+1. Back up HA and start on a test instance. Before this panel change is merged, download the **`feature/management-panel` branch ZIP**, then copy `custom_components/deeper_smarttunnel` into `/config/custom_components/deeper_smarttunnel`. `manifest.json` must be directly in that directory. Restart HA.
 2. HACS is the intended distribution path after the code is available on the default branch: add this repository URL under Custom repositories → Integration, download and restart. Without releases HACS uses the default branch, **not an unmerged PR**. This task publishes no release and claims no catalog inclusion.
 3. Settings → Devices & services → Add integration → **Deeper SmartTunnel Manager**. Recommended defaults: **URL `https://local.deeper.network`, username `admin`, TLS mode `strict`**. Enter the device's actual password; it is masked and never prefilled from saved data.
 4. Strict checks connection trust from HA Core. If it fails, inspect the localized category/diagnostics; do not assume the browser's trust state applies to HA. An alternative is `https://11.22.33.44` or `https://34.34.34.34` with **fingerprint**, using a certificate pin independently obtained and verified by you. The next form asks for it. No pin is fetched or accepted automatically.
@@ -37,7 +37,7 @@ sensors stay unavailable until their complete response validates; unknown is nev
 A failed new list does not erase the existing Smart Domain snapshot. Firmware is
 observed when possible; no minimum firmware/cross-version support is assumed.
 Direct means direct traffic, not blocked access. Priorities between routing, apps
-and Access Control are not established. The graphical panel is deferred.
+and Access Control are not established. The native administrative panel now provides these views.
 
 Preview accepts optional `category` (`smart_domain` default, `direct_domain`,
 `smart_ip`, `direct_ip`). Exact acts on that category only and still cannot apply.
@@ -50,9 +50,31 @@ pending evidence. Errors report a line number and localized safe reason.
 See the [22-section feature matrix](docs/ATOMOS_FEATURE_MATRIX.md),
 [165-operation API inventory and Backup v2](docs/ATOMOS_API.md), and
 [source audit / safe hardware capture guide](docs/UPSTREAM_RESEARCH.md).
-Direct/IP endpoint and UI schema discovery is confirmed; successful hardware
-captures for this integration are still required. Test all four counts against
+The owner confirmed the v0.1.2 reader on 2.0.7.h2, including empty Direct lists
+and nine Smart IP rows; new panel/nonempty Direct acceptance is still required. Test all four counts against
 your own AtomOS UI, with userscript interceptors disabled, before relying on them.
+
+## Administrative management panel
+
+After restart, administrators get **Deeper SmartTunnel** in HA's sidebar. The
+bundled frontend needs no manual Lovelace resource, add-on, Node.js or CDN. Choose
+a loaded device and use Overview, Routing, Tunnels, Import/export, Backups or
+Settings/diagnostics. Tables are paginated and searchable; Direct categories have
+no fictitious tunnel. Filters use cached coordinator data, not repeated device
+pagination. Source changes invalidate preview; Exact never affects other categories.
+
+The panel displays the actual manifest version, observed firmware, last successful
+read and stale/availability state. Unknown counts are not zero and cached data is
+not proof of connectivity. CSV/JSON and difference reports download directly from
+the browser. The existing HA actions/configuration flows remain available.
+See [panel usage, WebSocket architecture, storage and rollback](docs/MANAGEMENT_PANEL.md),
+[actual synthetic browser screenshots](docs/screenshots/v0.1.3-alpha/README.md), and
+[hardware acceptance](docs/HARDWARE_ACCEPTANCE_0.1.3.md).
+
+The owner confirmed **v0.1.2** on HA 2026.12.0 / AtomOS 2.0.7.h2, including the
+four lists (both Direct lists empty), Smart IP export/Exact and complete v2 backup.
+That is not a hardware claim for this new panel or for nonempty Direct/native file
+formats, session recovery or other firmware. New panel acceptance remains pending.
 
 ## TLS policy and certificate pins
 
@@ -76,7 +98,7 @@ Only the exact `local.deeper.network` name, the two explicit AtomOS management I
 2. Add the integration using the defaults above. Its actual login/protected read is the check **from the integration environment**; no extra full inventory pass is made for TLS. Successful Windows/browser checks or DNS tests from a **Terminal & SSH add-on container are not proof for HA Core**: DNS, routes and CA stores may differ. HAOS may have different routing from a workstation or another VLAN/container.
 3. If setup succeeds, compare domain and tunnel counts with AtomOS. The owner's reported reference was 1053 domains / 12 tunnels, not universal expected values. Check pages 1/11/12 and compare only your own data privately. Deeper Tools interceptors were not confirmed disabled during the report; repeat with interceptors disabled to establish independent evidence.
 4. As administrator, Developer tools → Actions → `deeper_smarttunnel.preview`: select the entry and enter synthetic CSV, e.g. `example.com,AMN,US,US`, using an existing tunnel code. Enable the action response. Default merge preserves existing domains; exact requires nonempty CSV and still only previews. There is no apply confirmation/action.
-5. Run `deeper_smarttunnel.backup` with response enabled. Per-device read/save/readback is serialized. The new `/config/.storage/deeper_smarttunnel.<entry_id>.backup_v2` stores four category statuses/checksums and an overall fingerprint; response includes `format: 2` and `complete`. Incomplete/unsupported responses produce an explicitly partial snapshot, never a false full backup. The old `.backup` v1 file is validated/copied on the next backup and remains intact. Files contain private rules/tunnel codes, no credentials. Operation IDs detect stale identical saves; cancellation drains migration and writes. Only the latest v2 copy is retained; history remains mandatory before v0.2 writes. No restore exists.
+5. Open the admin sidebar **Deeper SmartTunnel → Backups** (or use the existing backup action). Fresh snapshots are verified in independent private history files, with category checksums and explicit `complete`. Original v1/v2 files remain intact and are copied into history without invented creation dates. The default retention is 20 new snapshots; legacy entries and the latest complete new snapshot are protected from automatic pruning. JSON/CSV downloads, comparison and explicitly confirmed local deletion are available. No AtomOS restore exists.
 6. Test temporary disconnection: counts become unavailable, not zero. Restore connectivity/reload. A protected HTTP 401/403 permits one login and full reread; another authorization rejection triggers HA reauth. A TLS/DNS error is not reported as a bad password. A pin mismatch sends **no HTTP POST**, does not downgrade and requires checking the certificate/reconfigure.
 
 ## Safe diagnostics and API boundaries

@@ -1,6 +1,6 @@
 # AtomOS feature matrix
 
-Audit: 2026-12-08; proposed v0.1.2-alpha. Evidence codes and per-method details:
+Audit: 2026-12-08; proposed v0.1.3-alpha. Evidence codes and per-method details:
 [API inventory](ATOMOS_API.md), [upstream review](UPSTREAM_RESEARCH.md).
 DOC, SRC and JS are discoveries, TEST means synthetic tests, HW-upstream is an
 upstream author's observation, and HW-owner is the maintainer's earlier evidence.
@@ -9,9 +9,9 @@ None establishes hardware certification for this integration version.
 | # | Section | Evidence and API finding | HA prospect / module boundary | This alpha / uncertainty |
 | --- | --- | --- | --- | --- |
 | 1 | Smart Domain List | DOC, JS `getRoutingWhitelist/domain`; TEST; earlier HW-owner | Shared paged transport + existing Route/planner; existing count sensor | Implemented; preserves IDs, CSV, merge/exact; no writes |
-| 2 | Direct Domain List | DOC, JS `getRoutingBlacklist/domain`; TEST | Separate DirectDomain with no tunnel; count/preview/export | Implemented strict read candidate; needs successful device capture; blacklist here means direct routing |
-| 3 | Smart IP List | DOC, JS `getRoutingWhitelist/ip`; TEST | Separate SmartIP model with tunnel; count/preview/export | Implemented literal IP read candidate; hardware syntax/IPv6/CIDR not established |
-| 4 | Direct IP List | DOC, JS `getRoutingBlacklist/ip`; TEST | Separate DirectIP model without tunnel | Implemented literal IP read candidate; hardware validation pending |
+| 2 | Direct Domain List | DOC, JS `getRoutingBlacklist/domain`; TEST | Separate DirectDomain with no tunnel; count/preview/export | Implemented strict read candidate; owner confirmed empty Direct on 2.0.7.h2; nonempty still pending; blacklist here means direct routing |
+| 3 | Smart IP List | DOC, JS `getRoutingWhitelist/ip`; TEST | Separate SmartIP model with tunnel; count/preview/export | Implemented literal IP read candidate; owner confirmed nine literal IP rules on 2.0.7.h2; IPv6/CIDR still unestablished |
+| 4 | Direct IP List | DOC, JS `getRoutingBlacklist/ip`; TEST | Separate DirectIP model without tunnel | Implemented literal IP read candidate; owner confirmed empty Direct IP on 2.0.7.h2; nonempty still pending |
 | 5 | Default Route | DOC DPN modes; JS `getDpnMode` | Separate routing-policy module; distinguish global/per-client defaults | Research only; no independent universal default-route endpoint/precedence proved |
 | 6 | Routing Query | DOC Query page, no authenticated query method established in inspected catalog | Separate on-demand diagnostic module; never infer country of website origin | Research only; UI says country/tunnel lookup, not route precedence proof |
 | 7 | App Relocator | DOC, SRC/JS `apps`, `appsData`, `addApp`, `delApp`; upstream samples | Separate app rules module and planner category | Research only; no writes; not part of routing snapshot completeness |
@@ -41,4 +41,10 @@ Do not infer rule priorities between these sections. A “complete” Backup v2 
 all **four routing lists and tunnel inventory**, not the other 18 feature families.
 Before any v0.2 routing write: retained backup history, per-category stale-plan checks,
 verified preconditions, explicit preview/approval, mutation journal and separate
-recovery research remain mandatory. The graphical panel task is deferred.
+recovery research remain mandatory. The read-only panel is implemented and tested in real HA/Chromium on synthetic data; owner hardware acceptance remains pending.
+
+
+The v0.1.3 native panel covers views/analysis/local export/history/preview only.
+Existing modules for other sections remain research-only; no empty future controls
+are shown. See MANAGEMENT_PANEL.md and HARDWARE_ACCEPTANCE_0.1.3.md for the exact
+owner evidence boundary and outstanding acceptance items.

@@ -136,3 +136,48 @@ The launcher fixes import order without disabling plugin autoload, fixtures,
 assertions or either HA job. The explicit `-p respx` test run verifies the formerly
 problematic plugin can load first after HA initialization. Direct `pytest -q`
 may remain installation-order dependent on 2026.12.
+
+
+## v0.1.3 native panel and visual testing
+
+Read docs/specifications/v0.1.3-alpha.md and docs/MANAGEMENT_PANEL.md before changing
+panel behavior. The production panel ships local, dependency-free ES modules.
+Dev-only pinned Playwright/Prettier dependencies are in package-lock.json. Native
+HA frontend wheels match each baseline's own frontend manifest; no competing runtime
+frontend requirement is installed by this integration.
+
+```sh
+npm ci
+npm run format:check
+npm run build
+.venv/bin/python scripts/check_distribution.py
+.venv/bin/python scripts/run_tests.py -q
+.venv-ha2026.12/bin/python scripts/run_tests.py -q
+npx playwright install chromium
+UV_CACHE_DIR=/tmp/uv-cache npm test
+# Installed Chromium can be selected locally:
+UV_CACHE_DIR=/tmp/uv-cache CHROMIUM_PATH=/usr/bin/chromium npm test
+# Other supported baseline / inventory size:
+UV_CACHE_DIR=/tmp/uv-cache HA_PYTHON=.venv/bin/python DEEPER_TEST_RECORDS=1053 npm test
+```
+
+The browser runner starts real HA on loopback:3000 with a disposable synthetic
+config, real admin authentication, WebSocket handlers and storage. It waits for a
+fixture-only readiness route after the temporary token is written, preventing old
+token/startup races. A native HA HTTP-config confirmation is handled in the browser
+where applicable. The token file is private and never committed/uploaded. Only the
+AtomOS transport is synthetic; no production URL/DNS/TLS code is weakened.
+Frontend tests cover real navigation, downloads, storage/history/comparison/deletion,
+light/dark/mobile/RU/EN, XSS-safe text, stale/unavailable presentation and request
+ordering. Default renders 10000 synthetic rows in bounded table pages. CI covers
+both baselines and 1053/10000 records (four browser combinations) alongside all
+existing Python, Ruff, Hassfest/HACS and distribution checks.
+
+Build verifies ES syntax/local module imports and emits deterministic hashes;
+runtime distribution validation checks every module/hash. Backend exception
+translations are synchronized into frontend errors by the build. No Node runtime
+or CDN is required by the installed integration. CI also verifies no uncommitted
+frontend build difference. Screenshots are actual browser captures; see
+ docs/screenshots/v0.1.3-alpha/README.md. Dependency/HTTP compatibility warnings are
+reported rather than filtered. The optional camera turbojpeg warning in a minimal
+HA fixture does not exercise or affect the routing panel.

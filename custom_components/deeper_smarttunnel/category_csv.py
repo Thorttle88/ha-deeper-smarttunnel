@@ -4,16 +4,16 @@ import csv
 import io
 from dataclasses import asdict, dataclass
 
-from .errors import CsvValidationError
+from .errors import CsvValidationError, PreviewValidationError
 from .inventory import Category, Section, parse_record, record_key
 from .models import RecordValidationError
 from .planning import MAX_CSV_BYTES, fingerprint, parse_csv, plan
 
 
-def parse_category_csv(content, category):
+def parse_category_csv(content, category, *, allowed_tunnels=None):
     category = Category(category)
     if category == Category.SMART_DOMAIN:
-        return parse_csv(content)
+        return parse_csv(content, allowed_tunnels=allowed_tunnels)
     if len(content) > MAX_CSV_BYTES:
         raise CsvValidationError(0, "too_large")
     fields = {
@@ -22,6 +22,7 @@ def parse_category_csv(content, category):
         Category.DIRECT_IP: ("ip",),
     }[category]
     records = {}
+    first_lines = {}
     reader = None
     try:
         reader = csv.reader(
@@ -38,9 +39,20 @@ def parse_category_csv(content, category):
                 ) from None
             except (ValueError, TypeError, AttributeError):
                 raise CsvValidationError(reader.line_num, "invalid_record") from None
+            if (
+                category == Category.SMART_IP
+                and allowed_tunnels is not None
+                and record.tunnel not in allowed_tunnels
+            ):
+                raise CsvValidationError(reader.line_num, "unknown_tunnel")
             key = record_key(record)
             if key in records and records[key] != record:
-                raise CsvValidationError(reader.line_num, "conflicting_duplicate")
+                raise CsvValidationError(
+                    reader.line_num,
+                    "conflicting_duplicate",
+                    first_line=first_lines[key],
+                )
+            first_lines.setdefault(key, reader.line_num)
             records[key] = record
     except (UnicodeError, csv.Error):
         raise CsvValidationError(
@@ -51,7 +63,7 @@ def parse_category_csv(content, category):
 
 def export_category_csv(section):
     if section.status != "available":
-        raise ValueError("Section unavailable")
+        raise PreviewValidationError("category_unavailable")
     output = io.StringIO(newline="")
     writer = csv.writer(output, lineterminator="\n")
     writer.writerows(asdict(row).values() for row in sorted(section.records))
@@ -73,7 +85,7 @@ def plan_category(snapshot, requested, category, *, mode="merge"):
     category = Category(category)
     section = snapshot.section(category)
     if section.status != "available":
-        raise ValueError("Section unavailable")
+        raise PreviewValidationError("category_unavailable")
     Section(
         category, "available", tuple(requested)
     )  # Validate record types/uniqueness.
@@ -82,11 +94,13 @@ def plan_category(snapshot, requested, category, *, mode="merge"):
     before = {record_key(row): row for row in section.records}
     incoming = {record_key(row): row for row in requested}
     if mode not in {"merge", "exact"} or (mode == "exact" and not incoming):
-        raise ValueError("Invalid or empty replacement")
+        raise PreviewValidationError(
+            "empty_exact" if mode == "exact" and not incoming else "operation_failed"
+        )
     if category == Category.SMART_IP and any(
         row.tunnel not in snapshot.tunnels for row in requested
     ):
-        raise ValueError("Unknown target tunnel")
+        raise PreviewValidationError("unknown_tunnel")
     target = before | incoming if mode == "merge" else incoming
     return CategoryPreview(
         category,

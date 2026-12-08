@@ -95,3 +95,40 @@ unverified. Literal IP syntax acceptance in Python does not assert firmware supp
 6. In HA compare count sensors with the UI for all four lists, test session expiry,
    reload/reauth, and create a local Backup v2. A snapshot is complete only when
    every routing category was read and validated. No restore is implemented.
+
+
+## v0.1.3 refresh and native HA panel audit (2026-12-08)
+
+Re-fetched the principal upstreams before panel implementation. Research catalog
+remains `0e13ea9c08257cd63b5576e713e0fcec4e5aecd0`; eneasz remains
+`9454b57d9a044a2a9af484d38e6c60e622bdaea8`; Node-RED remains
+`615de018d90489efe1680e729866fca0bee94a54`. Re-downloaded Deeper Tools: SHA256
+is unchanged (`32f6cdea057624ee060d5a8586551e9c7fbd9bf4c3c7907e97293fe1a0368ac3`).
+Official Custom IP Markdown was re-read; native export formats/precedence remain
+unestablished. Principal upstream open issue queries again returned zero. No new
+AtomOS endpoint is introduced by the panel.
+
+Also inspected **thomasloven/hass-browser_mod**, MIT © Thomas Lovén, revision
+`f5e53159e9cd56482f694e9f5b5d0c5f792e2ef1`: native sidebar registration in
+mod_view.py, WebSocket handlers/permissions in connection.py, config panel docs,
+test configuration and recent history. Its non-admin browser panel and frontend
+patching/session storage patterns are not copied. Our whole panel is admin-only,
+uses the native supported panel_custom helper and exposes no user/session secrets.
+No upstream source/assets are redistributed by this iteration.
+
+Verified actual installed HA Core **2026.10.4 / 2026.12.0** implementations of
+frontend.async_register_built_in_panel/async_remove_panel,
+panel_custom.async_register_panel, HTTP async_register_static_paths and
+WebSocket websocket_command/require_admin/async_response. Decorator ordering is
+covered by authenticated tests and real frontend runs. Matching official frontend
+wheels are `20260930.5` / `20261125.4`. Native sidebar, multi-entry unload/reload,
+authorization and no-CDN module serving are tested rather than inferred from docs.
+
+The owner's new **v0.1.2 hardware report on HA 2026.12.0 / AtomOS 2.0.7.h2**
+supersedes earlier uncertainty for four-list reading: Smart Domain 1053, Direct
+Domain 0, Smart IP 9, Direct IP 0, tunnels 12, Smart IP export/Exact round-trip,
+Smart Domain Merge/Exact, complete v2 with matching checksums and original v1
+preserved. Counts and file sizes/permissions are observations, not constants.
+Nonempty Direct, native file formats, CIDR/ranges, priorities, firmware boundaries
+and real session expiry recovery are still unverified. v0.1.3 panel hardware tests
+remain pending in HARDWARE_ACCEPTANCE_0.1.3.md; screenshots use synthetic data.

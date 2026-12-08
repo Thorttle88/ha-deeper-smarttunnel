@@ -1,0 +1,345 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, mkdirSync } from "node:fs";
+const RECORDS = Number(process.env.DEEPER_TEST_RECORDS || 10000);
+const screenshots = "test-results/screenshots";
+async function open(page, lang = "ru") {
+  const s = JSON.parse(readFileSync("/tmp/deeper-panel-session.json", "utf8"));
+  await page.addInitScript(
+    ({ token, url }) =>
+      localStorage.setItem(
+        "hassTokens",
+        JSON.stringify({
+          hassUrl: url,
+          access_token: token,
+          token_type: "Bearer",
+          expires_in: 1800,
+          expires: Date.now() + 1800000,
+        }),
+      ),
+    { token: s.access_token, url: s.url },
+  );
+  await page.goto("/deeper-smarttunnel");
+  const panel = page.locator("deeper-smarttunnel-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator("header")).toContainText("0.1.3-alpha");
+  const confirm = page.getByRole("button", { name: "Confirm", exact: true });
+  await confirm.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+  if (await confirm.isVisible()) await confirm.click();
+  await panel.evaluate((element, lang) => {
+    element.hass = { ...element._hass, language: lang };
+  }, lang);
+  await expect(
+    panel.getByRole("button", {
+      name: lang === "ru" ? "Обновить" : "Refresh",
+      exact: true,
+    }),
+  ).toBeEnabled();
+  await expect(panel.locator("h1")).toContainText("Deeper SmartTunnel");
+  await expect(panel.locator("header")).toContainText("0.1.3-alpha");
+  return panel;
+}
+async function shot(page, name) {
+  mkdirSync(screenshots, { recursive: true });
+  await page.screenshot({ path: `${screenshots}/${name}.png`, fullPage: true });
+}
+async function nav(panel, name) {
+  await panel.locator("nav").getByRole("button", { name, exact: true }).click();
+  await expect(
+    panel.getByRole("button", { name: "Обновить", exact: true }),
+  ).toBeEnabled();
+}
+async function category(panel, name) {
+  await panel.getByRole("tab", { name, exact: true }).click();
+  await expect(
+    panel.getByRole("button", { name: "Обновить", exact: true }),
+  ).toBeEnabled();
+}
+
+test(`Native HA shell, four categories, ${RECORDS} rows, filtering sorting and pagination`, async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await expect(panel.locator("main")).toContainText(String(RECORDS));
+  await shot(page, "01-overview-light");
+  await nav(panel, "Маршрутизация");
+  await expect(panel.locator("tbody tr")).toHaveCount(50);
+  await shot(page, `02-smart-domain-${RECORDS}`);
+  await panel.getByRole("button", { name: "Вперёд", exact: true }).click();
+  await expect(panel.locator("tbody")).toContainText("service00050.example");
+  await panel
+    .getByRole("textbox", { name: "Поиск", exact: true })
+    .fill(`service${String(RECORDS - 1).padStart(5, "0")}`);
+  await expect(panel.locator("tbody tr")).toHaveCount(1);
+  await expect(panel.locator("tbody")).toContainText(
+    `service${String(RECORDS - 1).padStart(5, "0")}.example`,
+  );
+  await panel.getByRole("textbox", { name: "Поиск", exact: true }).fill("");
+  await expect(panel.locator("tbody tr")).toHaveCount(50);
+  await panel
+    .getByRole("combobox", { name: "Туннель", exact: true })
+    .selectOption("LV");
+  await expect(panel.locator("tbody tr")).toHaveCount(50);
+  await category(panel, "Домены напрямую");
+  await expect(panel.locator("tbody tr")).toHaveCount(7);
+  await shot(page, "03-direct-domain");
+  await category(panel, "IP через DPN");
+  await expect(panel.locator("tbody tr")).toHaveCount(9);
+  await shot(page, "04-smart-ip");
+  await category(panel, "IP напрямую");
+  await expect(panel.locator("main")).toContainText("Список пуст");
+  await shot(page, "05-direct-ip-empty");
+  await nav(panel, "Туннели");
+  await expect(panel.locator("tbody tr")).toHaveCount(4);
+  await shot(page, "06-tunnels");
+});
+
+test("CSV file, validation, Merge and Exact previews and real downloads", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await nav(panel, "Импорт и экспорт");
+  await category(panel, "Домены напрямую");
+  await panel.locator("input[type=file]").setInputFiles({
+    name: "synthetic.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("\ufeffnew.example\n"),
+  });
+  await panel
+    .getByRole("button", { name: "Рассчитать изменения", exact: true })
+    .click();
+  await expect(panel.locator("[data-preview]")).toBeVisible();
+  await expect(panel.locator("[data-preview]")).toContainText("Добавления: 1");
+  await shot(page, "07-preview-merge");
+  await panel
+    .getByRole("combobox", { name: "Режим предварительного расчёта" })
+    .selectOption("exact");
+  await expect(panel.locator("[data-preview]")).toHaveCount(0);
+  await panel
+    .getByRole("button", { name: "Рассчитать изменения", exact: true })
+    .click();
+  await expect(panel.locator("[data-preview]")).toContainText("Удаления: 7");
+  await shot(page, "08-preview-exact");
+  const report = page.waitForEvent("download");
+  await panel
+    .getByRole("button", { name: "Скачать отчёт о различиях", exact: true })
+    .click();
+  await expect(await report).toBeTruthy();
+  await panel
+    .getByRole("textbox", {
+      name: "Содержимое CSV (можно вставить из буфера)",
+      exact: true,
+    })
+    .fill("invalid");
+  await expect(panel.locator("[data-preview]")).toHaveCount(0);
+  await panel
+    .getByRole("button", { name: "Рассчитать изменения", exact: true })
+    .click();
+  await expect(panel.getByRole("alert")).toContainText("домен");
+  await shot(page, "09-csv-validation");
+  await nav(panel, "Маршрутизация");
+  const file = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Скачать CSV", exact: true }).click();
+  expect((await file).suggestedFilename()).toContain("direct_domain.csv");
+});
+
+test("Real backup history, comparison, download and confirmed local deletion", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await nav(panel, "Резервные копии");
+  await panel
+    .getByRole("button", { name: "Создать копию", exact: true })
+    .click();
+  await expect(panel.locator("tbody tr")).not.toHaveCount(0);
+  await shot(page, "10-backup-history");
+  await panel
+    .getByRole("button", { name: "Посмотреть содержимое", exact: true })
+    .first()
+    .click();
+  await expect(panel.locator("dialog[open]")).toBeVisible();
+  await expect(panel.locator("dialog")).toContainText('"format": 2');
+  await panel
+    .locator("dialog")
+    .getByRole("button", { name: "Отмена", exact: true })
+    .click();
+  await panel
+    .getByRole("button", { name: "Сравнить", exact: true })
+    .first()
+    .click();
+  await panel
+    .getByRole("button", { name: "Сравнить", exact: true })
+    .last()
+    .click();
+  await expect(panel.locator("main")).toContainText("Добавления: 0");
+  await shot(page, "11-backup-compare");
+  const download = page.waitForEvent("download");
+  await panel
+    .getByRole("button", { name: "Скачать JSON", exact: true })
+    .first()
+    .click();
+  expect((await download).suggestedFilename()).toContain("deeper-backup");
+  const count = await panel.locator("tbody").first().locator("tr").count();
+  await panel
+    .getByRole("button", { name: "Удалить локально", exact: true })
+    .first()
+    .click();
+  await expect(panel.locator("dialog")).toBeVisible();
+  await panel.getByRole("button", { name: "Отмена", exact: true }).click();
+  expect(await panel.locator("tbody").first().locator("tr").count()).toBe(
+    count,
+  );
+  await panel
+    .getByRole("button", { name: "Удалить локально", exact: true })
+    .first()
+    .click();
+  await panel
+    .getByRole("button", { name: "Подтвердить удаление", exact: true })
+    .click();
+  await expect(panel.locator("tbody").first().locator("tr")).toHaveCount(
+    count - 1,
+  );
+});
+
+test("English, dark theme, mobile layout and device isolation", async ({
+  page,
+}) => {
+  const panel = await open(page, "en");
+  await expect(panel.locator("main")).toContainText("Read only");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(300);
+  await shot(page, "12-dark-english");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot(page, "13-mobile");
+  expect(
+    await panel.evaluate(
+      (el) =>
+        el.shadowRoot.querySelector("main").scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  const device = panel.getByRole("combobox", { name: "Device", exact: true });
+  await device.selectOption({ index: 1 });
+  await expect(
+    panel.getByRole("button", { name: "Refresh", exact: true }),
+  ).toBeEnabled();
+  await expect(panel.locator("header")).toContainText("Second device");
+});
+
+test("Stale unavailable state is explicit, never a false zero", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await panel.evaluate((element) => {
+    element.data = { ...element.data, stale: true, available: false };
+    element.render();
+  });
+  await expect(panel.locator("main")).toContainText("Устаревшие данные");
+  await expect(panel.locator("header")).toContainText("Недоступно");
+  await expect(panel.locator("main")).toContainText(String(RECORDS));
+  await shot(page, "14-unavailable-cached");
+});
+
+test("Untrusted field values are text, not executable markup", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await nav(panel, "Маршрутизация");
+  await panel.evaluate((element) => {
+    element.data.rows = [
+      {
+        domain: '<img src=x onerror="window.xss=true">',
+        region: "<script>window.xss=true</script>",
+        country: "",
+        tunnel: "LV",
+      },
+    ];
+    element.render();
+  });
+  expect(await page.evaluate(() => window.xss)).toBeUndefined();
+  await expect(panel.locator("tbody img")).toHaveCount(0);
+  await expect(panel.locator("tbody")).toContainText("<img");
+});
+
+test("Unavailable category stays unknown and request generations discard older reads", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await nav(panel, "Маршрутизация");
+  await panel.evaluate(async (element) => {
+    const original = element._hass.callWS;
+    element._hass = {
+      ...element._hass,
+      callWS: async (message) => {
+        const result = await original(message);
+        if (message.search === "service00001")
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        return result;
+      },
+    };
+    element.search = "service00001";
+    const older = element.load();
+    element.search = "service00002";
+    const newer = element.load();
+    await Promise.all([older, newer]);
+  });
+  await expect(panel.locator("tbody")).toContainText("service00002.example");
+  await panel.evaluate((element) => {
+    element.category = "smart_ip";
+    element.data = {
+      ...element.data,
+      status: "unavailable",
+      rows: [],
+      total: null,
+      category_total: null,
+      counts: { ...element.data.counts, smart_ip: null },
+    };
+    element.render();
+  });
+  await expect(panel.locator("main")).toContainText("Категория недоступна");
+  await expect(panel.locator("tbody")).toHaveCount(0);
+  await shot(page, "15-category-unavailable");
+});
+
+test("Settings, real clipboard and CSV drop remain usable", async ({
+  page,
+  context,
+}) => {
+  const panel = await open(page);
+  await nav(panel, "Настройки и диагностика");
+  const limit = panel.getByRole("spinbutton", {
+    name: "Хранить новых копий (2–200)",
+    exact: true,
+  });
+  await limit.fill("3");
+  await panel
+    .getByRole("button", { name: "Сохранить локально", exact: true })
+    .click();
+  await nav(panel, "Обзор");
+  await nav(panel, "Настройки и диагностика");
+  await expect(limit).toHaveValue("3");
+  await expect(panel.locator("main")).toContainText("Доступно");
+  await shot(page, "16-settings");
+  await nav(panel, "Маршрутизация");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await panel
+    .getByRole("button", {
+      name: "Копировать service00000.example",
+      exact: true,
+    })
+    .click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "service00000.example",
+  );
+  await nav(panel, "Импорт и экспорт");
+  await category(panel, "Домены напрямую");
+  const transfer = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File(["dropped.example\n"], "drop.csv", { type: "text/csv" }),
+    );
+    return transfer;
+  });
+  await panel
+    .locator(".file")
+    .dispatchEvent("drop", { dataTransfer: transfer });
+  await expect(panel.locator("textarea")).toHaveValue("dropped.example\n");
+});

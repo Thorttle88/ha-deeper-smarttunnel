@@ -6,13 +6,13 @@ import io
 import json
 from dataclasses import asdict, dataclass
 
-from .errors import CsvValidationError
+from .errors import CsvValidationError, PreviewValidationError
 from .models import RecordValidationError, Route, index_routes
 
 MAX_CSV_BYTES = 2_000_000
 
 
-def parse_csv(content: bytes) -> tuple[Route, ...]:
+def parse_csv(content: bytes, *, allowed_tunnels=None) -> tuple[Route, ...]:
     """Read strict UTF-8 (optional BOM), four columns, without a header."""
     if len(content) > MAX_CSV_BYTES:
         raise CsvValidationError(0, "too_large")
@@ -22,6 +22,7 @@ def parse_csv(content: bytes) -> tuple[Route, ...]:
             io.StringIO(content.decode("utf-8-sig"), newline=""), strict=True
         )
         records = {}
+        first_lines = {}
         for row in rows:
             if len(row) != 4:
                 raise CsvValidationError(rows.line_num, "column_count")
@@ -33,8 +34,15 @@ def parse_csv(content: bytes) -> tuple[Route, ...]:
                 ) from None
             except (ValueError, TypeError, AttributeError):
                 raise CsvValidationError(rows.line_num, "invalid_record") from None
+            if allowed_tunnels is not None and route.tunnel not in allowed_tunnels:
+                raise CsvValidationError(rows.line_num, "unknown_tunnel")
             if route.domain in records and records[route.domain] != route:
-                raise CsvValidationError(rows.line_num, "conflicting_duplicate")
+                raise CsvValidationError(
+                    rows.line_num,
+                    "conflicting_duplicate",
+                    first_line=first_lines[route.domain],
+                )
+            first_lines.setdefault(route.domain, rows.line_num)
             records[route.domain] = route
         return tuple(sorted(records.values()))
     except (UnicodeError, csv.Error):
@@ -69,9 +77,11 @@ def plan(current, requested, tunnels, *, mode="merge") -> Preview:
     """Preserve existing routes by default; exact requires nonempty input."""
     before, incoming = index_routes(current), index_routes(requested)
     if mode not in {"merge", "exact"} or (mode == "exact" and not incoming):
-        raise ValueError("Invalid or empty replacement")
+        raise PreviewValidationError(
+            "empty_exact" if mode == "exact" and not incoming else "operation_failed"
+        )
     if any(r.tunnel not in tunnels for r in incoming.values()):
-        raise ValueError("Unknown target tunnel")
+        raise PreviewValidationError("unknown_tunnel")
     target = before | incoming if mode == "merge" else incoming
     return Preview(
         fingerprint(current),

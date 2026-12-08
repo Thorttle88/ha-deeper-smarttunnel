@@ -1,6 +1,7 @@
 """Read-only Deeper SmartTunnel Manager."""
 
 import asyncio
+import logging
 from dataclasses import asdict
 
 import voluptuous as vol
@@ -17,8 +18,9 @@ from .category_csv import export_category_csv, parse_category_csv, plan_category
 from .const import CONF_CERTIFICATE_FINGERPRINT, CONF_TLS_MODE, DOMAIN, TLS_STRICT
 from .coordinator import InventoryCoordinator
 from .diagnostics import save_failed_diagnostics
-from .errors import CsvValidationError
+from .errors import CsvValidationError, PreviewValidationError
 from .inventory import Category
+from .panel import add_panel_entry, remove_panel_entry, setup_panel
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
@@ -57,7 +59,11 @@ async def async_setup(hass, config):
                 }
             preview = plan_category(
                 snapshot,
-                parse_category_csv(call.data["csv"].encode(), category),
+                parse_category_csv(
+                    call.data["csv"].encode(),
+                    category,
+                    allowed_tunnels=snapshot.tunnels,
+                ),
                 category,
                 mode=call.data["mode"],
             )
@@ -83,6 +89,10 @@ async def async_setup(hass, config):
                 translation_domain=DOMAIN,
                 translation_key=f"csv_{err.reason}",
                 translation_placeholders={"line": str(err.line)},
+            ) from None
+        except PreviewValidationError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=err.category
             ) from None
         except (ValueError, OSError):
             raise HomeAssistantError(
@@ -127,6 +137,7 @@ async def async_setup(hass, config):
         ),
         supports_response=SupportsResponse.ONLY,
     )
+    await setup_panel(hass)
     return True
 
 
@@ -144,6 +155,12 @@ async def async_setup_entry(hass, entry):
         await coordinator.async_config_entry_first_refresh()
         entry.runtime_data = coordinator
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        try:
+            await add_panel_entry(hass, entry.entry_id)
+        except (ValueError, HomeAssistantError, OSError):
+            logging.getLogger(__name__).error(
+                "Panel registration failed; sensors remain available"
+            )
     except asyncio.CancelledError:
         await client.close()
         raise
@@ -165,6 +182,7 @@ async def _reload(hass, entry):
 
 async def async_unload_entry(hass, entry):
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        remove_panel_entry(hass, entry.entry_id)
         await entry.runtime_data.backups.close()
         await entry.runtime_data.client.close()
         entry.runtime_data = None

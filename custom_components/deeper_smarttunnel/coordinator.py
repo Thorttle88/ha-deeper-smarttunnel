@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import ApiError, AuthenticationError
 from .backup import BackupManager
@@ -25,10 +26,13 @@ class InventoryCoordinator(DataUpdateCoordinator):
         self.client = client
         self.backups = BackupManager(hass, entry.entry_id)
         self._initial_snapshot = None
+        self.last_success = None
 
     async def _fetch(self, *, initial=False):
         try:
-            return await (self.client.login() if initial else self.client.read())
+            snapshot = await (self.client.login() if initial else self.client.read())
+            self.last_success = dt_util.utcnow()
+            return snapshot
         except AuthenticationError as err:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN,
