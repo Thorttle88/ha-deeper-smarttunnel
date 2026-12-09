@@ -13,3 +13,14 @@
 
 Each phase requires passing applicable tests and explicit maintainer approval for hardware writes and releases.
 PR #5 review gate for v0.2 writes: independently journal deletion intent; reconcile/verify history after crashes, validate protected full payloads, complete the new hardware recovery/cache/async acceptance cases. v0.1.3 remains read-only; passing synthetic tests does not authorize writes.
+
+## Assigned development order (GitHub #9 → #6 → #7 → #8)
+
+1. [#9](https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/9): GitHub task/specification/review workflow, documentation only.
+2. [#6](https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/6): verified read-only DPN/tunnel operational data; separately document future reinitialize and owner approval gate.
+3. [#7](https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/7): UI/UX after or explicitly coordinated with #6 navigation. If stacked before owner merge, declare PR base/dependency explicitly.
+4. [#8](https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/8): independent resource-pack research/design, no runtime/catalog/collector implementation.
+
+Each Issue gets its own branch/PR; this order does not authorize merges, tags,
+releases or device writes. Resource-pack research may be independent, but the
+current assignment requests it after UI/UX. See docs/GITHUB_WORKFLOW.md.
