@@ -26,3 +26,6 @@ releases or device writes. Resource-pack research may be independent, but the
 current assignment requests it after UI/UX. See docs/GITHUB_WORKFLOW.md.
 
 Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize contract documented separately in docs/DPN_TUNNELS.md. Owner decision/hardware confirmation required before any write implementation. UI #7 coordinates on this navigation.
+
+- Issue #7: compact, local-asset HA panel presentation; owner visual/hardware
+  acceptance remains required. Resource-pack research follows separately (#8).

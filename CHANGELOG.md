@@ -2,6 +2,10 @@
 
 ## 0.1.3-alpha (proposed; unreleased)
 
+- PR #12 review: partial Smart distributions remain unknown, complete shares show percentages/country metadata, and tunnel links reset filters through shared navigation.
+
+- Issue #7: compact HA panel hierarchy, accessible local icons/ISO flags, localized countries, sortable distribution bars, responsive tables, three-stage CSV workflow and human-readable backup/settings values. No external favicons or routing writes.
+
 - PR #11 review: preserve valid tunnel metadata when an optional field is malformed; expose per-field unavailability and propagate device DNS failures.
 
 - Issue #6: separate read-only DPN/node-selection/tunnel metadata, independent stale observations and UI; no reinitialize or other AtomOS writes.
