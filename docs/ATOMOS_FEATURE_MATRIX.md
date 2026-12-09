@@ -53,3 +53,15 @@ PR #5 reliability review adds only HA-local history recovery/deletion intent,
 cache summaries and frontend lifecycle/context guards. No AtomOS endpoint, write,
 firmware capability claim or wire format was added. Owner hardware evidence and
 pending Direct/native-format/session-expiry acceptance remain unchanged.
+
+## Issue #8 research refinement
+
+- Native App Relocator: SRC/JS maps ZZ Not Set and LL Direct in its selector;
+  appsData normalized object is HW-upstream evidence, not owner/integration HW.
+  Empty sample rules do not establish rule item schema or completeness.
+- Resource packs: proposed **separate local module**, not native App Relocator;
+  design/prototype only, no runtime/catalog/collector/writes. Exact pack scope
+  requires ownership protection and is distinct from full-category Exact.
+- Access Control: client-level policy remains separate; cross-mechanism priority
+  and nonempty native app rule details need private, controlled future research.
+- See [design](RESOURCE_PACKS_DESIGN.md) and pinned [audit](UPSTREAM_RESEARCH.md).

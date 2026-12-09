@@ -292,3 +292,19 @@ PR #5 reliability review adds only HA-local history recovery/deletion intent,
 cache summaries and frontend lifecycle/context guards. No AtomOS endpoint, write,
 firmware capability claim or wire format was added. Owner hardware evidence and
 pending Direct/native-format/session-expiry acceptance remain unchanged.
+
+## Issue #8: native app research versus local resource packs
+
+Research only; no new API client method or call is implemented. At the pinned
+upstream revision in UPSTREAM_RESEARCH.md, `GET /api/appRelocator/apps` is a
+category/subcategory list, whereas authenticated `GET /api/appRelocator/appsData`
+is a normalized `apps`/`categories`/`meta` object. The inspected sample's `rules`
+is empty: no rule item schema or completeness guarantee can be derived from it.
+Vendor TunnelSelect uses ZZ for Not Set (`delApp`) and LL for Direct (`addApp`);
+these are native selector semantics, **not Smart rule tunnel IDs**. Mutating
+endpoints remain prohibited. Access Control is separate per-client policy;
+priority relative to App Relocator/Smart/Direct/global DPN is unestablished.
+
+Proposed local JSON packs and typed device bindings are documented in
+[RESOURCE_PACKS_DESIGN.md](RESOURCE_PACKS_DESIGN.md). No service schema changes,
+pack Exact semantics, collection or future Apply are implemented by this research.

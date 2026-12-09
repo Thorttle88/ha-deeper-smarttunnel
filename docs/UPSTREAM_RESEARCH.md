@@ -139,3 +139,43 @@ baseline; these changes introduce no additional inferred device behavior. Native
 HA Store corruption handling (including automatic rename), executor semantics,
 coordinator cache metadata and HA frontend WebSocket ready/disconnected lifecycle
 were inspected for the storage/reconnect fixes.
+
+## Issue #8 resource-pack audit — 2026-12-09
+
+Re-fetched upstream HEADs: eneasz/ha-deeper-connect remains
+`9454b57d9a044a2a9af484d38e6c60e622bdaea8` (MIT); router research remains
+`0e13ea9c08257cd63b5576e713e0fcec4e5aecd0` (MIT research, vendor assets excluded).
+Read API `get_apps`/assignment methods, coordinator and platform tests (native
+LL/assignment/delete expectations), latest relogin/history commits; research
+catalog/probes, normalized apps/appsData and ACL sample **structures**, vendor
+state/select/action consumers and h2/h3 history. Neither principal repository
+had an open non-PR issue in the current GitHub query; no absence-of-bugs inference.
+The research repository has no executable suite; fixtures are not integration HW.
+
+Deeper Tools v4.1 raw script was re-downloaded and searched for native app/pack
+support: SHA256 `32f6cdea057624ee060d5a8586551e9c7fbd9bf4c3c7907e97293fe1a0368ac3`.
+It remains a reference for domain pagination/import, not a native pack engine;
+no code copied or requests intercepted by this project.
+
+Inspected vendor bundles at the pinned research revision:
+
+| Artifact | SHA256 | Finding |
+| --- | --- | --- |
+| assets__state.BMZevs80.js | `3abade91c2c5e7aba04db104c0bdbc0dee7269ede2ed471cd1a6dffe10f98423` | apps GET, addApp/delApp POST and success handling |
+| assets__TunnelSelect.BFqgByhs.js | `f84a9cb62d55df45736d85c7cdb5cfb350e1921806298fc74a4c58d6778bc536` | ZZ Not Set, LL Direct, guarded native tunnel selection |
+| assets__actions.CDXTKKH4.js | `d1be1e4a57f8cd5c2425ff9599b9125e1c3f48e032be562f6bede4c151b323bc` | separate per-client Access Control mutations |
+
+Re-fetched official Markdown (paraphrased facts, no vendor assets copied):
+
+- [App Relocator](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/app-relocator.md), SHA256 `91cacb13e3c5a6a430d323e96d18c8f53dca293bcd054e1bf8480e8044202623`.
+- [Access Control](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/access-control.md), SHA256 `fa146abd2fcb4e1213b0dc80afb3304e73b3f3919448aef6da683e56aa1efca9`.
+
+Additional source comparison (no lists/code redistributed):
+
+- [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community/tree/9841dd80a8f23c0281e7c8f1d568037694b3b40c), HEAD `9841dd80a8f23c0281e7c8f1d568037694b3b40c`; inspected LICENSE (MIT © 2018–2019 V2Ray), README rule grammar, main.go parser/export logic and main_test.go (domain/full/regex distinctions). Suffix/regexp/includes/attributes must not be silently reduced to our exact rule model.
+- [Loyalsoldier/v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat/tree/9a1fbf47e0a1f673eac87ebe90178db5ecd7d21c), HEAD `9a1fbf47e0a1f673eac87ebe90178db5ecd7d21c`; master LICENSE is GPL v3 (GitHub SPDX GPL-3.0). Read README and .github/workflows/run.yml: generated data combines other repositories, geoip and multiple downloaded lists/transformations. Top-level license alone is not per-dataset redistribution approval; no feed adapter or catalog included.
+
+No new runtime contract or hardware certification. The design separates native
+catalog, local packs, private optional observations and future approved writes;
+see RESOURCE_PACKS_DESIGN.md. DNS ownership, ACL/routing precedence and actual
+appsData rule representation/completeness remain unresolved.

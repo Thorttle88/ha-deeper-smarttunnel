@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "example.media-demo",
+  "name": {
+    "en": "Synthetic media demo",
+    "ru": "Синтетический медианабор"
+  },
+  "description": {
+    "en": "Documentation example only",
+    "ru": "Только пример документации"
+  },
+  "category": "synthetic-demo",
+  "icon": "local-monogram",
+  "version": "1.0.0",
+  "checked_at": null,
+  "sources": [
+    {
+      "id": "synthetic",
+      "url": "https://source.example/design",
+      "revision": "design-1",
+      "license": "MIT; synthetic project example"
+    }
+  ],
+  "rules": [
+    {
+      "id": "media",
+      "type": "domain_exact",
+      "value": "media.example",
+      "sources": [
+        "synthetic"
+      ],
+      "method": "manual",
+      "confidence": "candidate",
+      "reason": "Synthetic; no hardware observation",
+      "checked_at": null
+    },
+    {
+      "id": "edge",
+      "type": "ip_literal",
+      "value": "192.0.2.10",
+      "sources": [
+        "synthetic"
+      ],
+      "method": "documentation",
+      "confidence": "candidate",
+      "reason": "Documentation IP; no firmware support claim",
+      "checked_at": null
+    }
+  ],
+  "exclusions": [
+    {
+      "type": "domain_exact",
+      "value": "unrelated.example",
+      "reason": "Illustrative exclusion only"
+    }
+  ]
+}
