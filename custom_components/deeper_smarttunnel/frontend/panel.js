@@ -356,6 +356,7 @@ function el(tag, attrs = {}, ...children) {
     if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
     else if (key === "value") node.value = value;
     else if (key === "disabled") node.disabled = value;
+    else if (key === "open") node.open = value;
     else node.setAttribute(key, value);
   }
   for (const child of children.flat(Infinity))
@@ -458,6 +459,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.pollDelay = 15000;
     this.tableSorts = new Map();
     this.routingSorts = new Map();
+    this.disclosures = new Map();
   }
   connectedCallback() {
     this.bindConnection();
@@ -468,6 +470,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.schedulePoll();
   }
   disconnectedCallback() {
+    this.rememberDisclosures();
     clearTimeout(this.searchTimer);
     clearTimeout(this.pollTimer);
     this.pollTimer = null;
@@ -496,6 +499,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.size,
       this.descending,
       this.limit,
+      this.lang,
     ];
   }
   matches(context) {
@@ -585,6 +589,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       country: this.country,
       sort: this.sort,
       descending: !!this.descending,
+      language: this.lang || "en",
     };
   }
   async pollCache() {
@@ -622,7 +627,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this._hass = value;
     this.bindConnection();
     this.lang = language;
-    if (first || changed) this.render();
+    if (changed && !first && this.initialized && this.entry) {
+      // Reject in-flight responses in the previous language and re-sort the full cache.
+      this.page = 1;
+      this.load();
+    } else if (first || changed) this.render();
     if (value.user?.is_admin && !this.initialized) {
       this.initialized = true;
       this.initialize();
@@ -885,10 +894,17 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.fail({ code: "csv_invalid_encoding_or_csv" });
     }
   }
+  countryName(value) {
+    return (
+      translations[this.lang || "ru"].country_names?.[
+        String(value).toUpperCase()
+      ] || String(value ?? "")
+    );
+  }
   countryCell(value) {
     const code = String(value || "");
     if (!countryCodes.has(code)) return code || "—";
-    const name = translations[this.lang || "ru"].country_names?.[code] || code;
+    const name = this.countryName(code);
     return el(
       "span",
       { class: "country-label", title: `${name} (${code})` },
@@ -952,7 +968,12 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     return rows
       .map((row) => ({
         row,
-        value: typedValue(raw(row), state.key),
+        value: typedValue(
+          state.key === "country" && raw(row) != null
+            ? this.countryName(raw(row))
+            : raw(row),
+          state.key,
+        ),
         tie: tie(row),
       }))
       .sort((a, b) => {
@@ -1068,6 +1089,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     return wrap;
   }
   render() {
+    this.rememberDisclosures();
     const focus = this.shadowRoot.activeElement;
     const focusKey = focus?.dataset.focus;
     const cursor = focus?.selectionStart;
@@ -1582,6 +1604,29 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       el("code", {}, code),
     );
   }
+  rememberDisclosures() {
+    // Capture synchronously too: native toggle events may still be queued.
+    for (const details of this.shadowRoot.querySelectorAll(
+      "details[data-disclosure-scope]",
+    ))
+      this.disclosures.set(details.dataset.disclosureScope, details.open);
+  }
+  disclosure(id, ...children) {
+    const scope = `${this.entry}:${this.view}:${id}`;
+    return el(
+      "details",
+      {
+        "data-disclosure": id,
+        "data-disclosure-scope": scope,
+        open: this.disclosures.get(scope) || false,
+        ontoggle: (event) => {
+          if (event.target.isConnected)
+            this.disclosures.set(scope, event.target.open);
+        },
+      },
+      children,
+    );
+  }
   operationalView(main) {
     const op = this.data.operational || {},
       dpn = op.dpn || {},
@@ -1650,9 +1695,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         dpn.stale || node.stale || this.data.stale
           ? el("p", { class: "notice" }, this.t("stale"))
           : null,
-        el(
-          "details",
-          {},
+        this.disclosure(
+          "dpn",
           el("summary", {}, this.t("dpn_details")),
           el("p", { class: "muted" }, this.t("saved_target_hint")),
           el("div", { class: "op-grid" }, saved.map(tile)),
@@ -1693,7 +1737,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         return {
           _sort: {
             region: info?.region,
-            country: info?.country,
+            country: info?.unavailable_fields?.includes("country")
+              ? null
+              : info?.country
+                ? this.countryName(info.country)
+                : null,
             active_ips: info?.active_ips,
             active_ip: info?.active_ip,
             smart_domain: a ? a[t] || 0 : null,
@@ -1721,6 +1769,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         Object.entries(r)
           .filter(([k]) => k !== "_sort")
           .map(([, v]) => v)
+          .concat(r._sort.country || "")
           .join(" ")
           .toLowerCase()
           .includes((this.tunnelSearch || "").toLowerCase()),

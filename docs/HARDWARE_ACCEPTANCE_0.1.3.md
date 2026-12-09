@@ -114,3 +114,11 @@ Compare existing mode display with native UI **without changing owner mode**:
 Smart backup is not Full target; saved Full target/raw tunnelCode only explained
 in details. Disabled must not present them as active. Do not induce mode changes,
 refresh nodes or routing writes for this read-only acceptance.
+
+
+PR #17 review acceptance: leave DPN details expanded through at least two 15s
+polls and an HA connection reconnect; verify independent open/closed state across
+devices and Overview/Tunnels. Check country ASC/DESC follows displayed RU/EN names
+over multiple pages, survives polling/category changes, and recalculates when HA
+language changes. Tunnel search must find localized country names and ISO codes.
+These are synthetic-browser regressions, not new hardware/Windows Edge evidence.

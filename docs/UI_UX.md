@@ -93,3 +93,20 @@ text is not a tunnel connection/quality claim. No backend field or mode mutation
 Manual visual review found the previous sticky pager overlapping table rows;
 pagers now stay in normal flow. The visual regression rejects pager/table
 intersection in addition to flag/text/cell/page overflow.
+
+
+### PR #17 review corrections
+
+DPN detail disclosures remember both open and closed state per entry/section in
+panel memory. A synchronous snapshot before render/disconnect also handles queued
+native toggle events; polling, reconnect and device/view switching reuse the state.
+A complete browser reload creates a new panel and uses collapsed defaults.
+
+Country headers sort the names actually displayed in the selected RU/EN language.
+Routing sends optional `language` to backend, which sorts the whole filtered cache
+in the executor before pagination. The generated bundled country_names.json uses
+the same labels as locales.js, with build hashes and distribution coverage checks.
+Requests omitting language retain legacy ISO ordering. Tunnel country headers and
+search use the same visible names, retaining ISO/code search too. Language changes
+invalidate pending results, reset routing page and read only backend cache again;
+header direction/filter/category scope is retained.

@@ -2,6 +2,9 @@
   "format": 1,
   "modules": {
     "locales.js": "d28bf7e7c245d6963335fa5aac701339e135b307b7a546314753fc88a12188b1",
-    "panel.js": "75cdcef9d853f8f9e85c135c1ae5183eff3236f1392b45c6113324463d31cc2b"
+    "panel.js": "93c6f886eb969e919d65a73b30212988faaeb36ad0fc245ac8822fbc730ded03"
+  },
+  "resources": {
+    "country_names.json": "2117af342999f41de5397f754f62740fe2fd089b232ea7aa7fe4ce998979ecc9"
   }
 }

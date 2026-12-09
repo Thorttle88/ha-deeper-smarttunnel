@@ -69,3 +69,27 @@ font/theme checks remain in HARDWARE_ACCEPTANCE_0.1.3.md for owner acceptance.
 No live device/mode changes or new hardware tests were performed. The owner's
 reported 0.1.4 installation is partial evidence only, not blanket compatibility.
 No merge, release or tag is performed by this task.
+
+
+## PR #17 review follow-up
+
+Review source and exact amendment are appended to the task specification.
+
+- DPN disclosure state: panel.js saves native open/closed state synchronously
+  before render/disconnect and on toggle, scoped by entry/view. Regression:
+  issue16.spec.js “DPN disclosure remembers…” exercises automatic cache timer,
+  real WebSocket reconnect, device/view isolation and immediate close/disconnect.
+- Localized country ordering: panel_data.py uses generated bundled labels in the
+  existing executor; panel.py accepts optional validated language. Old requests
+  without it keep ISO ordering. panel.js sends HA language, invalidates old-language
+  responses and sorts/searches tunnel countries by displayed names. Build produces
+  country_names.json from the same locale maps and hashes it; distribution checks
+  both languages/249 codes. Nine additional backend cases cover RU/EN/legacy in
+  both directions, 1053 rows/page 2/no device reads and rejected language values.
+- Browser “Visible localized country order…” covers RU/EN orders differing from
+  ISO, >1000 cached records, polling, category changes, in-place HA language changes
+  and tunnel-name search. All original scenarios remain.
+
+Targeted local results: 22 sorting/backend tests passed; both new browser scenarios
+passed. Final full CI counts/links are recorded in the PR follow-up report. Version,
+read-only behavior, CSV/backups/services/sensors and security are unchanged.

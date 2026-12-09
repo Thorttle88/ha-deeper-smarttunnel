@@ -9,6 +9,8 @@
 - Mode-aware DPN summary separates Smart backup and stored Full target/raw selection, with read-success wording and preserved stale/unavailable states. JSON size header matches human-readable units.
 - Bundle licensed RU/EN country names to avoid HA host-locale polyfill fallback; synthetic native Chromium visual/sort regressions, no device writes or version change.
 
+- PR #17 review: preserve DPN disclosure state per device/section through polling/reconnect; sort countries by visible RU/EN names across the full filtered inventory, and search localized tunnel countries. Legacy WebSocket requests without language keep ISO ordering.
+
 ### Version packaging (#15)
 
 

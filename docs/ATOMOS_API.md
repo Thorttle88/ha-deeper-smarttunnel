@@ -342,3 +342,10 @@ Smart. Smart summary displays Smart backup; Full summary displays Full target;
 Disabled has no active target summary. Saved targets and raw `tunnelCode` are in
 explained details. A successful observation is labelled Read successfully, not
 Connected to that tunnel. Unknown/unavailable/stale states are preserved.
+
+
+PR #17 review: the local panel WebSocket accepts optional `language: en | ru`.
+For `sort: country`, it orders bundled visible country labels on the complete
+filtered snapshot before slicing a page. Omitting language preserves ISO ordering.
+This parameter is never sent to AtomOS; unsupported values are rejected. Country
+names load once in the existing inventory executor, not the HA event loop.

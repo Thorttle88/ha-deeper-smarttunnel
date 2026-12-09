@@ -475,3 +475,155 @@ test("100% scale visual acceptance, long labels and no overlap at six widths in 
       }
   await state(page, panel, session, "restore");
 });
+
+test("DPN disclosure remembers open and closed state per device/view through cache polling and reconnect", async ({
+  page,
+}) => {
+  const { panel, session } = await open(page);
+  await state(page, panel, session, "rich_inventory");
+  const details = panel.locator('[data-disclosure="dpn"]');
+  await expect(details).not.toHaveAttribute("open");
+  await details.locator("summary").click();
+  await expect(details).toHaveAttribute("open");
+  // Exercise the real lifecycle-owned cache timer and native connection events.
+  await panel.evaluate((e) => {
+    e.rendersObserved = 0;
+    const render = e.render.bind(e);
+    e.render = () => {
+      e.rendersObserved++;
+      render();
+    };
+    e.pollDelay = 100;
+    e.schedulePoll(0);
+  });
+  await expect
+    .poll(() => panel.evaluate((e) => e.rendersObserved))
+    .toBeGreaterThan(1);
+  await expect(details).toHaveAttribute("open");
+  await panel.evaluate((e) => {
+    const connection = e.connection;
+    e.reconnectObserved = false;
+    const ready = () => {
+      e.reconnectObserved = true;
+      connection.removeEventListener("ready", ready);
+    };
+    connection.addEventListener("ready", ready);
+    connection.socket.close();
+  });
+  await expect
+    .poll(() => panel.evaluate((e) => e.reconnectObserved), { timeout: 30000 })
+    .toBe(true);
+  await expect(details).toHaveAttribute("open");
+  await panel.evaluate((e) => {
+    e.pollDelay = 15000;
+    e.schedulePoll();
+    e.navigate("tunnels");
+  });
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  await expect(details).not.toHaveAttribute("open");
+  await panel.evaluate((e) => e.navigate("overview"));
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  await expect(details).toHaveAttribute("open");
+  const device = panel.getByRole("combobox", { name: "Device", exact: true });
+  const ids = await device
+    .locator("option")
+    .evaluateAll((els) => els.map((e) => e.value));
+  await device.selectOption(ids[1]);
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  await expect(details).not.toHaveAttribute("open");
+  await device.selectOption(ids[0]);
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  await expect(details).toHaveAttribute("open");
+  // A close immediately followed by disconnect must not depend on queued toggle.
+  await panel.evaluate((e) => {
+    e.shadowRoot.querySelector('[data-disclosure="dpn"]').open = false;
+    const parent = e.parentNode;
+    e.remove();
+    parent.append(e);
+  });
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  await expect(details).not.toHaveAttribute("open");
+  await panel.evaluate((e) => e.pollCache());
+  await expect(details).not.toHaveAttribute("open");
+  await state(page, panel, session, "restore");
+});
+
+test("Visible localized country order and tunnel search survive polling, category and HA language changes", async ({
+  page,
+}) => {
+  const { panel, session } = await open(page);
+  await nativeLanguage(page, panel, "en");
+  await state(page, panel, session, "rich_inventory");
+  await panel.evaluate((e) => e.navigate("routing", "smart_domain"));
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  await header(panel, "routing", "country");
+  expect(await panel.evaluate((e) => e.data.total)).toBeGreaterThan(1000);
+  expect(await panel.evaluate((e) => e.data.rows[0].country)).toBe("LV");
+  await expect(panel.locator(".country-name").first()).toHaveText("Latvia");
+  await panel.evaluate((e) => {
+    e.page = 3;
+    return e.load();
+  });
+  const saved = await panel.evaluate((e) => e.data.rows.map((r) => r.domain));
+  await panel.evaluate((e) => e.pollCache());
+  expect(await panel.evaluate((e) => e.data.rows.map((r) => r.domain))).toEqual(
+    saved,
+  );
+  await panel.evaluate((e) => e.navigate("routing", "smart_ip"));
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  await panel.evaluate((e) => e.navigate("routing", "smart_domain"));
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  expect(await panel.evaluate((e) => [e.sort, e.data.rows[0].country])).toEqual(
+    ["country", "LV"],
+  );
+  // HA propagates a new hass.language without reconstructing the panel.
+  await panel.evaluate((e) => {
+    e._hass.language = "ru";
+    e.hass = e._hass;
+  });
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  expect(
+    await panel.evaluate((e) => [e.lang, e.sort, e.data.rows[0].country]),
+  ).toEqual(["ru", "country", "GB"]);
+  await expect(panel.locator(".country-name").first()).toHaveText(
+    "Великобритания",
+  );
+  await panel.evaluate((e) => e.pollCache());
+  expect(await panel.evaluate((e) => e.data.rows[0].country)).toBe("GB");
+  await panel.evaluate((e) => e.navigate("tunnels"));
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  // Dynamic table identifier is deliberately derived by the shared table factory.
+  const tunnelTable = panel.locator(".table-wrap").first();
+  await tunnelTable.locator('th[data-column="country"] button').click();
+  const countries = async () =>
+    tunnelTable.locator("td.col-country").allTextContents();
+  expect(await countries()).toEqual([
+    "Великобритания",
+    "Латвия",
+    "Сент-Винсент и Гренадины",
+    "Соединенные Штаты",
+    "Неизвестно",
+  ]);
+  await panel.locator('[data-focus="tunnel-search"]').fill("Великобритания");
+  await expect(tunnelTable.locator("tbody tr")).toHaveCount(1);
+  await expect(tunnelTable).toContainText("GB");
+  await panel.locator('[data-focus="tunnel-search"]').fill("");
+  await panel.evaluate((e) => {
+    e._hass.language = "en";
+    e.hass = e._hass;
+  });
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  expect(await countries()).toEqual([
+    "Latvia",
+    "St. Vincent & Grenadines",
+    "United Kingdom",
+    "United States",
+    "Unknown",
+  ]);
+  await panel.evaluate((e) => e.pollCache());
+  expect((await countries())[0]).toBe("Latvia");
+  await panel.locator('[data-focus="tunnel-search"]').fill("United Kingdom");
+  await expect(tunnelTable.locator("tbody tr")).toHaveCount(1);
+  await expect(tunnelTable).toContainText("GB");
+  await state(page, panel, session, "restore");
+});

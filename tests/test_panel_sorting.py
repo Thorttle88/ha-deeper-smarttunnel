@@ -142,3 +142,61 @@ async def test_ws_orders_complete_filtered_set_before_page(
     assert [r["ip"] for r in result["result"]["rows"]] == expected
     assert result["result"]["total"] == 1053 and client.read.call_count == before
     await ws.close()
+
+
+@pytest.mark.parametrize(
+    "language,expected",
+    [
+        ("en", ["LV", "VC", "GB", "US"]),
+        ("ru", ["GB", "LV", "VC", "US"]),
+        (None, ["GB", "LV", "US", "VC"]),
+    ],
+)
+@pytest.mark.parametrize("descending", [False, True])
+async def test_localized_country_full_set_order_and_legacy_ws(
+    hass, panel_entry, hass_ws_client, language, expected, descending
+):
+    entry, client = panel_entry
+    coordinator = entry.runtime_data
+    codes = ["US", "VC", "LV", "GB"]
+    records = tuple(
+        Route(f"country{i:05}.example", "EUN", codes[i % 4], "LV")
+        for i in reversed(range(1053))
+    )
+    coordinator.async_set_updated_data(replace(coordinator.data, routes=records))
+    before = client.read.call_count
+    ws = await hass_ws_client(hass)
+    options = {"language": language} if language else {}
+    result = await ws_request(
+        ws,
+        "inventory",
+        entry.entry_id,
+        sort="country",
+        descending=descending,
+        page=2,
+        size=100,
+        search="country",
+        **options,
+    )
+    assert result["success"]
+    ordered_codes = list(reversed(expected)) if descending else expected
+    expected_rows = sorted(
+        records, key=lambda r: (ordered_codes.index(r.country), r.domain)
+    )
+    assert [r["domain"] for r in result["result"]["rows"]] == [
+        r.domain for r in expected_rows[100:200]
+    ]
+    assert result["result"]["total"] == 1053
+    assert client.read.call_count == before
+    await ws.close()
+
+
+@pytest.mark.parametrize("language", ["de", "../../secrets", 1])
+async def test_country_language_schema_rejects_unsupported_values(
+    hass, panel_entry, hass_ws_client, language
+):
+    entry, _ = panel_entry
+    ws = await hass_ws_client(hass)
+    result = await ws_request(ws, "inventory", entry.entry_id, language=language)
+    assert not result["success"]
+    await ws.close()

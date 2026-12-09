@@ -85,3 +85,8 @@ Full, not proof of actual traffic/exit in Smart or Disabled. The UI now separate
 summary from saved metadata without changing API fields or switching modes.
 Table sorting is cache-only; backend routes sort before pagination, frontend full
 preview/comparison arrays before local pagination. No added AtomOS API or writes.
+
+
+PR #17 review adds only local country-name ordering/search and remembered UI
+disclosures. AtomOS endpoints, operational observations and hardware compatibility
+claims are unchanged; Windows Edge remains manual acceptance.

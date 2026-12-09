@@ -236,3 +236,10 @@ Unicode License v3 and both third-party notices are bundled; regeneration is
 explicit scripts/update_country_names.mjs, never a runtime request or implicit
 build step. Unknown codes stay literal; no geography inferred from tunnel codes.
 The project remains MIT for original code. No CDN/favicon/vendor catalog reuse.
+
+
+PR #17 review follow-up (2026-12-09): rechecked upstream HEADs; eneasz remains
+9454b57d9a044a2a9af484d38e6c60e622bdaea8 and router research remains
+0e13ea9c08257cd63b5576e713e0fcec4e5aecd0. The previously audited same-day sources
+and license findings still apply. Review changes use existing bundled Unicode
+labels and cached panel data only, with no new AtomOS contract or copied code.

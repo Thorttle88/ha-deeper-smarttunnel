@@ -3,10 +3,20 @@
 import json
 from collections import Counter
 from dataclasses import asdict
+from functools import cache
 from ipaddress import ip_address
+from pathlib import Path
 
 from .inventory import Category, record_key
 from .planning import fingerprint
+
+
+@cache
+def country_names():
+    """Load bundled presentation labels only in the inventory executor worker."""
+    return json.loads(
+        (Path(__file__).parent / "frontend" / "country_names.json").read_text()
+    )
 
 
 def filtered_records(section, options):
@@ -24,12 +34,20 @@ def filtered_records(section, options):
     if key == "domain" and section.category in {Category.SMART_IP, Category.DIRECT_IP}:
         key = "ip"
 
+    names = (
+        country_names().get(options["language"], {})
+        if key == "country" and options.get("language")
+        else {}
+    )
+
     def value(row):
         item = row.get(key)
         if key == "route_type":
             item = "direct"
         if item is None or item == "":
             return None
+        if key == "country":
+            item = names.get(str(item).upper(), item)
         if key == "ip":
             address = ip_address(item)
             return (address.version, int(address))

@@ -34,6 +34,18 @@ writeFileSync(
     parser: "babel",
   }),
 );
+const countryNames = Object.fromEntries(
+  ["en", "ru"].map((lang) => [lang, translations[lang].country_names]),
+);
+writeFileSync(
+  `${root}/country_names.json`,
+  JSON.stringify(countryNames, null, 2) + "\n",
+);
+const resources = {
+  "country_names.json": createHash("sha256")
+    .update(readFileSync(`${root}/country_names.json`))
+    .digest("hex"),
+};
 const hashes = {};
 for (const name of files) {
   execFileSync(process.execPath, ["--check", `${root}/${name}`]);
@@ -49,7 +61,7 @@ for (const name of files) {
 }
 writeFileSync(
   `${root}/build.json`,
-  JSON.stringify({ format: 1, modules: hashes }, null, 2) + "\n",
+  JSON.stringify({ format: 1, modules: hashes, resources }, null, 2) + "\n",
 );
 console.log(
   `Frontend build verified: ${files.length} self-contained ES modules, no CDN or runtime Node dependency`,
