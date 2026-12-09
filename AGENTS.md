@@ -20,8 +20,8 @@
 - Make multi-device operation explicit. No arbitrary global mutable state. No required MQTT, extra containers, external cloud or CDN.
 
 ## AtomOS API and evidence
-- Before every functional iteration, inspect current third-party Deeper Connect/AtomOS implementations; update docs/UPSTREAM_RESEARCH.md, docs/ATOMOS_FEATURE_MATRIX.md and docs/ATOMOS_API.md with sources, firmware context and distinct discovery/test/hardware evidence. Do not copy unsafe TLS, logging or retry practices.
-- Known device endpoints are documented in ATOMOS_API.md. Only paginated whitelist reads have been observed on maintainer hardware in this discussion; other methods are evidenced by upstream code, not confirmed on hardware.
+- Save a separate consolidated task specification under docs/specifications for each functional iteration. Before every functional iteration, inspect current third-party Deeper Connect/AtomOS implementations; update docs/UPSTREAM_RESEARCH.md, docs/ATOMOS_FEATURE_MATRIX.md and docs/ATOMOS_API.md with sources, firmware context and distinct discovery/test/hardware evidence. Do not copy unsafe TLS, logging or retry practices.
+- Known device endpoints are documented in ATOMOS_API.md. The maintainer verified v0.1.2 on HA 2026.12.0 / AtomOS 2.0.7.h2, including four-category reads (Direct lists empty), Smart IP export/Exact and complete v2 backup; distinguish this from new panel hardware acceptance and unverified nonempty Direct/native export formats. See docs/HARDWARE_ACCEPTANCE_0.1.3.md.
 - Treat undocumented API as version-dependent. Do not invent endpoints or response success semantics. Validate authentication by accessing a protected endpoint. Detect HTML, unexpected JSON, HTTP errors and application errors.
 - Read all pages, detect duplicates, repeated pages, incomplete totals and pagination bounds. Fail closed if completeness cannot be established. Do not treat malformed responses as an empty list.
 - Do not infer fixed 1000/1024 rule limits. `DPN.CustomDomain.reachedMax` may reflect capacity or importer behavior; record exact errors safely. No firmware modification or exploitation.

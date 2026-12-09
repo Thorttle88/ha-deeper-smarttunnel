@@ -1,0 +1,15 @@
+{
+  "name": "deeper-smarttunnel-panel-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build_frontend.mjs",
+    "format": "prettier --write custom_components/deeper_smarttunnel/frontend/*.js tests/frontend/*.js scripts/*.mjs playwright.config.js",
+    "format:check": "prettier --check custom_components/deeper_smarttunnel/frontend/*.js tests/frontend/*.js scripts/*.mjs playwright.config.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "prettier": "3.10.2"
+  }
+}

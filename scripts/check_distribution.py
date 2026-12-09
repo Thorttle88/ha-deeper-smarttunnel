@@ -1,5 +1,6 @@
 """Check HACS default directory distribution has every runtime resource."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -19,6 +20,13 @@ for name in (
     "category_csv.py",
     "planning.py",
     "backup.py",
+    "history.py",
+    "panel.py",
+    "panel_data.py",
+    "panel_privacy.py",
+    "frontend/panel.js",
+    "frontend/locales.js",
+    "frontend/build.json",
     "config_flow.py",
     "coordinator.py",
     "sensor.py",
@@ -43,4 +51,10 @@ assert (root / "THIRD_PARTY_NOTICES.md").read_bytes() == Path(
     "THIRD_PARTY_NOTICES.md"
 ).read_bytes()
 
-print("Runtime distribution resources verified")
+build = json.loads((root / "frontend/build.json").read_text())
+for name, digest in build["modules"].items():
+    assert (
+        hashlib.sha256((root / "frontend" / name).read_bytes()).hexdigest() == digest
+    ), name
+assert set(build["modules"]) == {"panel.js", "locales.js"}
+print("Runtime distribution resources verified, including frontend build hashes")

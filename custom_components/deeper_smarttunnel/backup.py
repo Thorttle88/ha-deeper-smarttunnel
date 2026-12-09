@@ -7,6 +7,7 @@ from uuid import uuid4
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .errors import HistoryError
 from .planning import fingerprint
 
 
@@ -16,18 +17,31 @@ async def save_backup(hass, entry_id, snapshot):
 
     if hass.state in {CoreState.stopping, CoreState.final_write, CoreState.stopped}:
         raise ValueError("Backup unavailable during shutdown")
-    # A separate key preserves the original format-1 file even if save/verify fails.
-    payload = encode_backup(snapshot)
-    store = Store(hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True)
-    await store.async_save(payload)
+    from .history import append_history, preserve_legacy
+
+    await preserve_legacy(hass, entry_id)
+    payload = await hass.async_add_executor_job(encode_backup, snapshot)
+    # Keep the compatibility file only if absent. Existing v1/v2 files stay intact;
+    # every new backup is stored as a separate verified history item instead.
+    legacy = Store(hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True)
+    from .history import safe_load
+
+    try:
+        existing = await safe_load(hass, legacy)
+    except HistoryError:
+        existing = True  # Corrupt original stays untouched, already listed above.
+    if existing is None:
+        await legacy.async_save(payload)
+        if (
+            await Store(
+                hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True
+            ).async_load()
+            != payload
+        ):
+            raise ValueError("Backup verification failed")
+    await append_history(hass, entry_id, payload, backup_id=payload["operation_id"])
     if hass.state in {CoreState.stopping, CoreState.final_write, CoreState.stopped}:
         raise ValueError("Backup unavailable during shutdown")
-    persisted = await Store(
-        hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True
-    ).async_load()
-    if persisted != payload:
-        raise ValueError("Backup verification failed")
-    decode_backup(persisted)
     return {
         "fingerprint": payload["fingerprint"],
         "domains": len(snapshot.routes),
@@ -90,6 +104,21 @@ def decode_backup(payload):
 
     if not isinstance(payload, dict) or type(payload.get("format")) is not int:
         raise ValueError("Invalid backup format")
+    allowed = (
+        {"format", "operation_id", "fingerprint", "routes", "tunnels"}
+        if payload["format"] == 1
+        else {
+            "format",
+            "operation_id",
+            "fingerprint",
+            "complete",
+            "sections",
+            "tunnels",
+            "firmware",
+        }
+    )
+    if payload.keys() - allowed:
+        raise ValueError("Unknown backup fields")
     tunnels = payload.get("tunnels")
     if not isinstance(tunnels, list) or any(not isinstance(t, str) for t in tunnels):
         raise ValueError("Invalid tunnels")
@@ -98,6 +127,8 @@ def decode_backup(payload):
         raise ValueError("Duplicate tunnel")
 
     def route(row):
+        if set(row) != {"domain", "region", "country", "tunnel"}:
+            raise ValueError("Unknown backup record fields")
         return Route.parse([row[k] for k in ("domain", "region", "country", "tunnel")])
 
     try:
@@ -119,6 +150,14 @@ def decode_backup(payload):
                 raise ValueError("Invalid records")
             records = []
             for row in rows:
+                expected_keys = {
+                    Category.SMART_DOMAIN: {"domain", "region", "country", "tunnel"},
+                    Category.DIRECT_DOMAIN: {"domain"},
+                    Category.SMART_IP: {"ip", "tunnel"},
+                    Category.DIRECT_IP: {"ip"},
+                }[category]
+                if set(row) != expected_keys:
+                    raise ValueError("Unknown backup record fields")
                 if category == Category.SMART_DOMAIN:
                     records.append(route(row))
                 elif category == Category.DIRECT_DOMAIN:
@@ -160,6 +199,13 @@ def decode_backup(payload):
 
 async def load_backup(hass, entry_id):
     """Prefer verified v2; fallback v1 never loses its unknown category states."""
+    from .history import history_index, history_payload
+
+    items = await history_index(hass, entry_id)
+    if items:
+        return await hass.async_add_executor_job(
+            decode_backup, await history_payload(hass, entry_id, items[-1]["id"])
+        )
     payload = await Store(
         hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True
     ).async_load()
@@ -167,22 +213,37 @@ async def load_backup(hass, entry_id):
         payload = await Store(
             hass, 1, f"{DOMAIN}.{entry_id}.backup", private=True
         ).async_load()
-    return decode_backup(payload) if payload is not None else None
+    return (
+        await hass.async_add_executor_job(decode_backup, payload)
+        if payload is not None
+        else None
+    )
 
 
 async def migrate_backup(hass, entry_id):
     """Copy v1 into verified partial v2; leave the legacy file intact."""
-    existing = await Store(
-        hass, 2, f"{DOMAIN}.{entry_id}.backup_v2", private=True
-    ).async_load()
-    if existing is not None:
-        return decode_backup(existing)
-    legacy = await Store(
-        hass, 1, f"{DOMAIN}.{entry_id}.backup", private=True
-    ).async_load()
-    if legacy is None:
+    from .history import preserve_legacy, safe_load
+
+    for version, key in ((2, "backup_v2"), (1, "backup")):
+        try:
+            payload = await safe_load(
+                hass, Store(hass, version, f"{DOMAIN}.{entry_id}.{key}", private=True)
+            )
+        except HistoryError:
+            await preserve_legacy(hass, entry_id)
+            continue
+        if payload is None:
+            continue
+        try:
+            snapshot = await hass.async_add_executor_job(decode_backup, payload)
+        except (ValueError, KeyError, TypeError):
+            await preserve_legacy(hass, entry_id)
+            continue
+        if version == 2:
+            return snapshot
+        break
+    else:
         return None
-    snapshot = decode_backup(legacy)
     await save_backup(hass, entry_id, snapshot)
     return snapshot
 

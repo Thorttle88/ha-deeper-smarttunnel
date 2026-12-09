@@ -118,3 +118,19 @@ category failures yield an explicitly partial snapshot; authentication/security
 failures still propagate and use existing recovery/reauth. Counts never substitute
 zero for an unknown/unavailable category. Backup v2 lives alongside v1; v1 is read
 and copied without deletion. Complete means four routing categories, not full AtomOS.
+
+
+## Owner hardware acceptance of v0.1.2 and v0.1.3 boundary
+
+The maintainer subsequently confirmed v0.1.2 on HA 2026.12.0 / AtomOS 2.0.7.h2:
+four-list complete reading (Smart Domain 1053, Direct Domain 0, Smart IP 9,
+Direct IP 0), 12 tunnels, Smart IP export/Exact, Smart Domain previews and verified
+complete v2 with intact v1. RSA/Cookie/DNS/TLS fingerprint and entry-preserving HACS
+update were confirmed. Earlier statements that Direct/IP hardware captures were
+pending describe the prior research stage. Empty Direct does not prove nonempty
+Direct support. No native export file format, CIDR/range representation, precedence,
+firmware range or real session expiry recovery claim follows from this report.
+
+v0.1.3 adds a local HA panel and backup history without new AtomOS methods. See
+[panel protocol](docs/MANAGEMENT_PANEL.md), [source audit](docs/UPSTREAM_RESEARCH.md)
+and [outstanding hardware tests](docs/HARDWARE_ACCEPTANCE_0.1.3.md).

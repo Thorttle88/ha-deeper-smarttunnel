@@ -1,0 +1,1406 @@
+import { translations } from "./locales.js";
+
+const categories = ["smart_domain", "direct_domain", "smart_ip", "direct_ip"];
+const views = [
+  "overview",
+  "routing",
+  "tunnels",
+  "import",
+  "backups",
+  "settings",
+];
+const formats = {
+  smart_domain: "example.com,EUN,LV,LV",
+  direct_domain: "example.com",
+  smart_ip: "192.0.2.10,LV",
+  direct_ip: "192.0.2.10",
+};
+const css = `td.actions{max-width:none;min-width:310px;white-space:normal;overflow:visible}td.actions>button{margin:3px}
+:host{display:block;color:var(--primary-text-color,#202124);background:var(--primary-background-color,#f6f7f9);font:14px var(--paper-font-body1_-_font-family,Roboto,Arial,sans-serif);min-height:100vh;--accent:var(--primary-color,#03a9f4)}*{box-sizing:border-box}button,input,select,textarea{font:inherit;color:inherit}button,select,input{min-height:36px;border:1px solid var(--divider-color,#d7dce1);background:var(--card-background-color,#fff);border-radius:8px;padding:7px 10px}button{cursor:pointer}button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--accent);color:var(--text-primary-color,#fff);border-color:var(--accent)}header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--app-header-background-color,var(--card-background-color,#fff));border-bottom:1px solid var(--divider-color,#ddd);flex-wrap:wrap}header img{width:36px;height:36px}h1{font-size:18px;margin:0}h2{font-size:20px;margin:0 0 16px}h3{font-size:15px;margin:8px 0}p{line-height:1.55}.muted{color:var(--secondary-text-color,#626b73);font-size:12px}.spacer{flex:1}.status{border:1px solid var(--divider-color,#ddd);border-radius:20px;padding:5px 10px;font-size:12px}.layout{display:grid;grid-template-columns:190px minmax(0,1fr)}nav{display:flex;flex-direction:column;gap:6px;padding:20px 10px}nav button{text-align:start;border-color:transparent;background:transparent}nav button[aria-current=page]{background:var(--secondary-background-color,#e8eef5);color:var(--accent);font-weight:600}main{padding:20px;min-width:0;max-width:100%}.toolbar,.tabs,.pager,.counts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.tabs button[aria-selected=true]{border-color:var(--accent);color:var(--accent)}.card{padding:16px;border:1px solid var(--divider-color,#ddd);border-radius:12px;background:var(--ha-card-background,var(--card-background-color,#fff));margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.metric{text-align:start;display:flex;flex-direction:column;gap:10px;padding:16px}.metric strong{font-size:28px}.table-wrap{overflow:auto;max-width:100%;border:1px solid var(--divider-color,#ddd);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card-background-color,#fff)}th,td{text-align:start;padding:9px 12px;border-bottom:1px solid var(--divider-color,#eee);white-space:nowrap;max-width:450px;overflow:hidden;text-overflow:ellipsis}th{background:var(--secondary-background-color,#f1f3f5);font-weight:500;position:sticky;top:0}td button{min-height:28px;padding:3px 6px;margin-inline-start:8px}.pager{justify-content:flex-end;margin-top:12px}.error{border-inline-start:4px solid var(--error-color,#db4437);padding:12px;background:var(--card-background-color,#fff);margin-bottom:12px;white-space:pre-wrap}.notice{border-inline-start:3px solid var(--warning-color,#dca930);padding:10px 12px;margin:12px 0;background:var(--card-background-color,#fff)}textarea{display:block;resize:vertical;width:100%;min-height:180px;border:1px solid var(--divider-color,#ddd);border-radius:8px;padding:12px;background:var(--card-background-color,#fff);font-family:monospace}.file{border:1px dashed var(--divider-color,#aaa);padding:14px;border-radius:8px;margin:12px 0}label{display:flex;flex-direction:column;gap:5px;font-size:12px}pre{overflow:auto;max-height:420px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}.additions{border-inline-start:3px solid #388e3c}.deletions{border-inline-start:3px solid #d34242}.changes{border-inline-start:3px solid #c99718}a{color:var(--accent)}dialog{color:inherit;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#ddd);border-radius:12px;max-width:min(95vw,900px);max-height:90vh}dialog::backdrop{background:#0007}.progress{height:3px;background:var(--accent);animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.3}}@media(max-width:760px){header{padding:10px;gap:8px}.layout{display:block}nav{flex-direction:row;flex-wrap:wrap;padding:8px;gap:4px}nav button{font-size:12px;padding:6px 8px}main{padding:12px}.metric strong{font-size:24px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}header .spacer{display:none}.table-wrap{max-width:calc(100vw - 24px)}th,td{padding:8px}.toolbar>label{flex:1;min-width:120px}.toolbar input,.toolbar select{width:100%}}`;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key === "value") node.value = value;
+    else if (key === "disabled") node.disabled = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children.flat(Infinity))
+    if (child !== null && child !== undefined)
+      node.append(
+        child instanceof Node ? child : document.createTextNode(String(child)),
+      );
+  return node;
+}
+
+class DeeperSmartTunnelPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this.view = "overview";
+    this.category = "smart_domain";
+    this.page = 1;
+    this.size = 50;
+    this.search = "";
+    this.sort = "domain";
+    this.tunnel = "";
+    this.region = "";
+    this.country = "";
+    this.mode = "merge";
+    this.csv = "";
+    this.preview = null;
+    this.previewKind = "additions";
+    this.previewPage = 1;
+    this.previewSearch = "";
+    this.generation = 0;
+    this.busy = false;
+    this.error = "";
+    this.devices = [];
+    this.data = null;
+    this.history = [];
+    this.limit = 20;
+    this.epoch = 0;
+    this.serial = 0;
+    this.pending = {};
+    this.deviceFailures = {};
+    this.haConnected = true;
+    this.pollDelay = 15000;
+  }
+  connectedCallback() {
+    this.bindConnection();
+    if (this._hass?.user?.is_admin && !this.initialized) {
+      this.initialized = true;
+      this.initialize();
+    }
+    this.schedulePoll();
+  }
+  disconnectedCallback() {
+    clearTimeout(this.searchTimer);
+    clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    this.epoch++;
+    this.generation++;
+    this.initialized = false;
+    this.busy = false;
+    this.unbindConnection();
+  }
+  context() {
+    return [
+      this.entry,
+      this.category,
+      this.mode,
+      this.csv,
+      this.compareId,
+      this.compareOther,
+      this.epoch,
+      this.view,
+      this.search,
+      this.sort,
+      this.tunnel,
+      this.region,
+      this.country,
+      this.page,
+      this.size,
+      this.descending,
+      this.limit,
+    ];
+  }
+  matches(context) {
+    return this.isConnected && context.every((v, i) => v === this.context()[i]);
+  }
+  invalidate() {
+    this.epoch++;
+    this.preview = null;
+    this.comparison = null;
+  }
+  unbindConnection() {
+    this.connection?.removeEventListener?.("ready", this.onReady);
+    this.connection?.removeEventListener?.("disconnected", this.onDisconnected);
+    this.connection = null;
+  }
+  bindConnection() {
+    if (!this.isConnected || this.connection === this._hass?.connection) return;
+    this.unbindConnection();
+    this.connection = this._hass?.connection;
+    this.onReady = () => {
+      this.haConnected = true;
+      if (!this.entry) this.initialize();
+      this.schedulePoll(0);
+    };
+    this.onDisconnected = () => {
+      this.haConnected = false;
+      this.epoch++;
+      if (this.data || this.lastSnapshot)
+        this.data = { ...(this.data || this.lastSnapshot), stale: true };
+      this.render();
+    };
+    this.connection?.addEventListener?.("ready", this.onReady);
+    this.connection?.addEventListener?.("disconnected", this.onDisconnected);
+  }
+  schedulePoll(delay = this.pollDelay) {
+    clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    if (!this.isConnected) return;
+    this.pollTimer = setTimeout(() => this.pollCache(), delay);
+  }
+  acceptInventory(data) {
+    const failure = this.deviceFailures[this.entry];
+    if (failure) {
+      if (failure.baseline === undefined) failure.baseline = data.last_success;
+      if (
+        data.last_success &&
+        data.last_success !== failure.baseline &&
+        (!failure.baseline ||
+          Date.parse(data.last_success) > Date.parse(failure.baseline))
+      ) {
+        delete this.deviceFailures[this.entry];
+      } else {
+        return {
+          ...data,
+          available: false,
+          stale: true,
+          last_error: failure.code,
+        };
+      }
+    }
+    return data;
+  }
+  options() {
+    return {
+      page: this.page,
+      size: this.size,
+      search: this.search,
+      tunnel: this.tunnel,
+      region: this.region,
+      country: this.country,
+      sort: this.sort,
+      descending: !!this.descending,
+    };
+  }
+  async pollCache() {
+    clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    try {
+      if (!this.isConnected || !this.entry || this.busy || !this.initialized)
+        return;
+      const data = await this.request("inventory", this.options());
+      this.data = this.acceptInventory(data);
+      if (this.data.available && !this.data.stale)
+        this.lastSnapshot = this.data;
+      this.haConnected = true;
+      this.cacheError = "";
+      this.render();
+    } catch (e) {
+      if (!e?.stale) {
+        if (this.data || this.lastSnapshot)
+          this.data = { ...(this.data || this.lastSnapshot), stale: true };
+        if (!e?.code || ["connection_lost", "not_connected"].includes(e.code))
+          this.haConnected = false;
+        this.cacheError = this.t(
+          this.haConnected ? "cache_refresh_error" : "ha_transport_error",
+        );
+        this.render();
+      }
+    } finally {
+      this.schedulePoll();
+    }
+  }
+  set hass(value) {
+    const language = value.language?.startsWith("ru") ? "ru" : "en";
+    const first = !this._hass;
+    const changed = language !== this.lang;
+    this._hass = value;
+    this.bindConnection();
+    this.lang = language;
+    if (first || changed) this.render();
+    if (value.user?.is_admin && !this.initialized) {
+      this.initialized = true;
+      this.initialize();
+    }
+  }
+  t(key) {
+    return translations[this.lang || "ru"][key] || key;
+  }
+  button(label, fn, attrs = {}) {
+    return el(
+      "button",
+      { type: "button", onclick: fn, disabled: this.busy, ...attrs },
+      this.t(label),
+    );
+  }
+  label(key, input) {
+    return el("label", {}, this.t(key), input);
+  }
+  async initialize() {
+    try {
+      const epoch = this.epoch;
+      const result = await this._hass.callWS({
+        type: "deeper_smarttunnel/panel",
+        action: "devices",
+      });
+      if (!this.isConnected || epoch !== this.epoch) return;
+      this.devices = result.devices;
+      this.version = result.version;
+      if (!this.devices.some((d) => d.entry_id === this.entry)) {
+        this.invalidate();
+        this.entry = this.devices[0]?.entry_id;
+        this.data = null;
+        this.lastSnapshot = null;
+        this.history = [];
+        this.csv = "";
+      }
+      if (this.entry) await this.load();
+      else this.render();
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+  fail(e) {
+    if (e?.stale || !this.isConnected) return;
+    const dictionary = translations[this.lang || "ru"].errors;
+    const code = Object.hasOwn(dictionary, e?.code)
+      ? e.code
+      : "operation_failed";
+    const positions = /^line:(\d+)(?:;first:(\d+))?$/.exec(e?.message || "");
+    const line = positions?.[1];
+    this.error = dictionary[code]
+      .replace("{line}", line || "—")
+      .replace("{reason}", this.t("error"));
+    if (positions?.[2])
+      this.error += ` · ${this.t("first_line")}: ${positions[2]}`;
+    this.render();
+  }
+  async request(action, extra = {}) {
+    const context = this.context();
+    const serial = ++this.serial;
+    this.pending[action] = serial;
+    let result;
+    try {
+      result = await this._hass.callWS({
+        type: "deeper_smarttunnel/panel",
+        action,
+        entry_id: this.entry,
+        category: this.category,
+        ...extra,
+      });
+    } catch (e) {
+      if (!this.matches(context) || this.pending[action] !== serial)
+        throw { stale: true };
+      if (
+        ["device_read_failed", "authentication_failed"].includes(e?.message)
+      ) {
+        this.deviceFailures[context[0]] = {
+          baseline: this.data?.last_success,
+          code: e.code,
+        };
+        if (this.data)
+          this.data = {
+            ...this.data,
+            available: false,
+            stale: true,
+            last_error: e.code,
+          };
+      } else if (
+        !e?.code ||
+        ["connection_lost", "not_connected"].includes(e.code)
+      ) {
+        this.haConnected = false;
+        if (this.data || this.lastSnapshot)
+          this.data = { ...(this.data || this.lastSnapshot), stale: true };
+      }
+      throw e;
+    }
+    if (!this.matches(context) || this.pending[action] !== serial)
+      throw { stale: true };
+    return result;
+  }
+  async load(action = "inventory") {
+    const generation = ++this.generation;
+    this.busy = true;
+    this.error = "";
+    this.render();
+    try {
+      const options = {
+        page: this.page,
+        size: this.size,
+        search: this.search,
+        tunnel: this.tunnel,
+        region: this.region,
+        country: this.country,
+        sort: this.sort,
+        descending: !!this.descending,
+      };
+      const data = await this.request(action, options);
+      if (generation !== this.generation || !this.isConnected) return;
+      this.data = this.acceptInventory(data);
+      if (this.data.available && !this.data.stale)
+        this.lastSnapshot = this.data;
+      this.haConnected = true;
+      this.cacheError = "";
+      if (this.view === "backups" || this.view === "overview") {
+        const h = await this.request("backups", {
+          summary: this.view === "overview",
+        });
+        if (generation !== this.generation) return;
+        this.history = h.items;
+        this.historyUnverified = h.summary;
+        this.limit = h.limit;
+      }
+      if (this.view === "settings") {
+        this.diagnostics = await this.request("diagnostics");
+        const settings = await this.request("settings");
+        if (generation !== this.generation) return;
+        this.limit = settings.limit;
+      }
+    } catch (e) {
+      if (generation === this.generation && !e?.stale) {
+        if (this.data || this.lastSnapshot)
+          this.data = { ...(this.data || this.lastSnapshot), stale: true };
+        if (!e?.code || ["connection_lost", "not_connected"].includes(e.code))
+          this.haConnected = false;
+        this.cacheError = this.t(
+          this.haConnected ? "cache_refresh_error" : "ha_transport_error",
+        );
+        this.fail(e);
+      }
+    } finally {
+      if (generation === this.generation) {
+        this.busy = false;
+        this.render();
+      }
+    }
+  }
+  navigate(view, category) {
+    this.invalidate();
+    this.view = view;
+    if (category) this.category = category;
+    this.page = 1;
+    this.search = "";
+    this.tunnel = "";
+    this.region = "";
+    this.country = "";
+    this.preview = null;
+    this.load();
+  }
+  async run(fn) {
+    if (this.busy) return;
+    this.busy = true;
+    this.error = "";
+    const context = this.context();
+    this.render();
+    try {
+      await fn();
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      if (this.matches(context)) {
+        this.busy = false;
+        this.render();
+      } else if (this.isConnected) {
+        this.busy = false;
+        this.render();
+      }
+    }
+  }
+  save(content, name, mime = "application/json") {
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
+    const a = el("a", { href: url, download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async download(action = "export", extra = {}) {
+    const result = await this.request(action, {
+      format: "csv",
+      search: this.search,
+      tunnel: this.tunnel,
+      region: this.region,
+      country: this.country,
+      sort: this.sort,
+      descending: !!this.descending,
+      ...extra,
+    });
+    this.save(result.content, result.filename, result.mime);
+  }
+  async copy(text) {
+    this.notice = "";
+    try {
+      await navigator.clipboard.writeText(text);
+      this.notice = this.t("copied");
+      this.render();
+    } catch {
+      this.render();
+      const input = el("textarea", {
+        value: text,
+        readonly: "",
+        "aria-label": this.t("manual_copy"),
+      });
+      this.dialog(el("section", {}, el("p", {}, this.t("manual_copy")), input));
+      input.focus();
+      input.select();
+    }
+  }
+  selection(key, values, callback, current) {
+    return el(
+      "select",
+      {
+        disabled: this.busy,
+        "aria-label": this.t(key),
+        onchange: (e) => callback(e.target.value),
+      },
+      values.map(([value, label]) => {
+        const option = el("option", { value }, label);
+        option.selected = value === String(current);
+        return option;
+      }),
+    );
+  }
+  async file(file) {
+    if (!file) return;
+    this.invalidate();
+    const context = this.context();
+    const serial = ++this.serial;
+    this.pending.file = serial;
+    if (file.size > 2_000_000) {
+      this.fail({ code: "csv_too_large" });
+      return;
+    }
+    try {
+      const bytes = await file.arrayBuffer();
+      if (!this.matches(context) || this.pending.file !== serial) return;
+      this.csv = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      this.preview = null;
+      this.render();
+    } catch {
+      if (!this.matches(context) || this.pending.file !== serial) return;
+      this.fail({ code: "csv_invalid_encoding_or_csv" });
+    }
+  }
+  table(rows, fields, actions) {
+    return el(
+      "div",
+      { class: "table-wrap" },
+      el(
+        "table",
+        {},
+        el(
+          "thead",
+          {},
+          el(
+            "tr",
+            {},
+            fields.map((k) => el("th", {}, this.t(k))),
+            actions ? el("th", {}, "") : null,
+          ),
+        ),
+        el(
+          "tbody",
+          {},
+          rows.map((row) =>
+            el(
+              "tr",
+              {},
+              fields.map((key) =>
+                el(
+                  "td",
+                  {},
+                  key === "route_type"
+                    ? this.t("direct")
+                    : String(row[key] ?? "—"),
+                  key === "domain" || key === "ip"
+                    ? this.button(
+                        "copy",
+                        () => this.copy(String(row[key] ?? "")),
+                        {
+                          "aria-label": `${this.t("copy")} ${String(row[key] ?? "")}`,
+                        },
+                      )
+                    : null,
+                ),
+              ),
+              actions ? el("td", { class: "actions" }, actions(row)) : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  render() {
+    const focus = this.shadowRoot.activeElement;
+    const focusKey = focus?.dataset.focus;
+    const cursor = focus?.selectionStart;
+    let body = this.shadowRoot.querySelector("#panel-body");
+    if (!body) {
+      body = el("div", { id: "panel-body" });
+      this.shadowRoot.append(el("style", {}, css), body);
+    }
+    const root = el("div");
+    body.replaceChildren(root);
+    if (!this._hass?.user?.is_admin) {
+      root.append(el("p", { class: "error" }, this.t("admin")));
+      return;
+    }
+    const data = this.data;
+    const device = this.devices.find((d) => d.entry_id === this.entry);
+    root.append(
+      el(
+        "header",
+        {},
+        this.button(
+          "☰",
+          () =>
+            this.dispatchEvent(
+              new CustomEvent("hass-toggle-menu", {
+                bubbles: true,
+                composed: true,
+              }),
+            ),
+          { "aria-label": "Home Assistant" },
+        ),
+        el("img", {
+          src: "/deeper_smarttunnel_brand/icon.png",
+          alt: "Deeper SmartTunnel",
+        }),
+        el(
+          "div",
+          {},
+          el("h1", {}, "Deeper SmartTunnel"),
+          el(
+            "span",
+            { class: "muted" },
+            `${this.t("version")}: ${this.version || data?.version || "—"} · AtomOS ${data?.firmware || device?.firmware || "—"}`,
+          ),
+        ),
+        el("span", { class: "spacer" }),
+        this.devices.length > 1
+          ? this.selection(
+              "device",
+              this.devices.map((d) => [d.entry_id, d.title]),
+              (value) => {
+                this.invalidate();
+                this.entry = value;
+                this.preview = null;
+                this.data = null;
+                this.lastSnapshot = null;
+                this.history = [];
+                this.compareId = null;
+                this.comparison = null;
+                this.diagnostics = null;
+                this.csv = "";
+                this.navigate(this.view);
+              },
+              this.entry,
+            )
+          : null,
+        el(
+          "span",
+          { class: "status" },
+          this.t(
+            !this.haConnected
+              ? "ha_transport_error"
+              : data?.available
+                ? "available"
+                : "unavailable",
+          ),
+        ),
+        this.button("refresh", () => this.load("refresh")),
+      ),
+    );
+    const main = el("main");
+    root.append(
+      el(
+        "div",
+        { class: "layout" },
+        el(
+          "nav",
+          { "aria-label": "Deeper SmartTunnel" },
+          views.map((view) =>
+            this.button(view, () => this.navigate(view), {
+              "aria-current": this.view === view ? "page" : "false",
+            }),
+          ),
+        ),
+        main,
+      ),
+    );
+    main.append(
+      el("div", { class: "muted" }, this.t("readonly")),
+      el(
+        "p",
+        { class: "muted" },
+        `${this.t("last_success")}: ${data?.last_success ? new Date(data.last_success).toLocaleString(this.lang) : "—"}`,
+      ),
+    );
+    if (this.cacheError)
+      main.append(
+        el("div", { class: "notice", role: "status" }, this.cacheError),
+      );
+    if (data?.last_error)
+      main.append(
+        el(
+          "div",
+          { class: "notice" },
+          `${this.t("atomos_error")}: ${translations[this.lang].errors[data.last_error] || this.t("unavailable")}`,
+        ),
+      );
+    if (data?.stale)
+      main.append(
+        el("div", { class: "notice", role: "status" }, this.t("stale")),
+      );
+    if (this.busy)
+      main.append(
+        el("div", {
+          class: "progress",
+          role: "progressbar",
+          "aria-label": this.t("loading"),
+        }),
+      );
+    if (this.error)
+      main.append(
+        el(
+          "div",
+          { class: "error", role: "alert" },
+          this.error,
+          this.button("retry", () =>
+            this.entry ? this.load() : this.initialize(),
+          ),
+        ),
+      );
+    if (this.notice) main.append(el("div", { role: "status" }, this.notice));
+    if (!this.entry) {
+      main.append(el("p", {}, this.t("no_devices")));
+      return;
+    }
+    main.append(el("h2", {}, this.t(this.view)));
+    if (!data) return;
+    if (this.view === "overview") this.overview(main);
+    if (this.view === "routing") this.routing(main);
+    if (this.view === "tunnels") this.tunnelsView(main);
+    if (this.view === "import") this.importView(main);
+    if (this.view === "backups") this.backupsView(main);
+    if (this.view === "settings") this.settingsView(main);
+    if (focusKey) {
+      const input = this.shadowRoot.querySelector(`[data-focus="${focusKey}"]`);
+      if (input) {
+        input.focus();
+        if (typeof cursor === "number" && input.setSelectionRange)
+          input.setSelectionRange(cursor, cursor);
+      }
+    }
+  }
+  overview(main) {
+    const d = this.data;
+    main.append(
+      el(
+        "div",
+        { class: "grid" },
+        categories.map((c) =>
+          el(
+            "button",
+            {
+              class: "card metric",
+              onclick: () => this.navigate("routing", c),
+            },
+            this.t(c),
+            el("strong", {}, d.counts[c] ?? "—"),
+          ),
+        ),
+        el(
+          "div",
+          { class: "card metric" },
+          this.t("total_rules"),
+          el("strong", {}, d.total_rules ?? "—"),
+        ),
+        el(
+          "button",
+          { class: "card metric", onclick: () => this.navigate("tunnels") },
+          this.t("tunnels"),
+          el("strong", {}, d.tunnels.length),
+        ),
+        el(
+          "button",
+          { class: "card metric", onclick: () => this.navigate("backups") },
+          this.t("backups"),
+          el("strong", {}, this.history.length),
+        ),
+      ),
+    );
+    if (this.historyUnverified && this.history.length)
+      main.append(el("p", { class: "muted" }, this.t("history_check_on_open")));
+    main.append(el("h3", {}, this.t("distribution")));
+    this.tunnelsView(main);
+  }
+  categoryTabs(main) {
+    main.append(
+      el(
+        "div",
+        { class: "tabs", role: "tablist" },
+        categories.map((c) =>
+          this.button(
+            c,
+            () => {
+              this.invalidate();
+              this.category = c;
+              this.page = 1;
+              this.tunnel = "";
+              this.region = "";
+              this.country = "";
+              this.preview = null;
+              this.load();
+            },
+            { role: "tab", "aria-selected": String(this.category === c) },
+          ),
+        ),
+      ),
+    );
+  }
+  routing(main) {
+    this.categoryTabs(main);
+    const d = this.data;
+    const smart = this.category.startsWith("smart");
+    const domain = this.category.endsWith("domain");
+    const fields = domain
+      ? smart
+        ? ["domain", "region", "country", "tunnel"]
+        : ["domain", "route_type"]
+      : smart
+        ? ["ip", "tunnel"]
+        : ["ip", "route_type"];
+    main.append(
+      el(
+        "div",
+        { class: "toolbar" },
+        this.label(
+          "search",
+          el("input", {
+            value: this.search,
+            "data-focus": "search",
+            "aria-label": this.t("search"),
+            oninput: (e) => {
+              this.search = e.target.value;
+              this.page = 1;
+              clearTimeout(this.searchTimer);
+              this.searchTimer = setTimeout(() => this.load(), 200);
+            },
+          }),
+        ),
+        smart
+          ? this.label(
+              "tunnel",
+              this.selection(
+                "tunnel",
+                [["", this.t("all")], ...d.tunnels.map((t) => [t, t])],
+                (v) => {
+                  this.tunnel = v;
+                  this.page = 1;
+                  this.load();
+                },
+                this.tunnel,
+              ),
+            )
+          : null,
+        ...(this.category === "smart_domain"
+          ? ["region", "country"].map((key) =>
+              this.label(
+                key,
+                this.selection(
+                  key,
+                  [
+                    ["", this.t("all")],
+                    ...(
+                      d[key === "region" ? "regions" : "countries"] || []
+                    ).map((v) => [v, v]),
+                  ],
+                  (v) => {
+                    this[key] = v;
+                    this.page = 1;
+                    this.load();
+                  },
+                  this[key],
+                ),
+              ),
+            )
+          : []),
+        this.label(
+          "sort",
+          this.selection(
+            "sort",
+            fields.filter((f) => f !== "route_type").map((f) => [f, this.t(f)]),
+            (v) => {
+              this.sort = v;
+              this.load();
+            },
+            this.sort,
+          ),
+        ),
+        this.button(
+          this.descending ? "↑" : "↓",
+          () => {
+            this.descending = !this.descending;
+            this.load();
+          },
+          { "aria-label": this.t("sort_direction") },
+        ),
+        this.label(
+          "size",
+          this.selection(
+            "size",
+            [25, 50, 100].map((n) => [String(n), String(n)]),
+            (v) => {
+              this.size = Number(v);
+              this.page = 1;
+              this.load();
+            },
+            this.size,
+          ),
+        ),
+      ),
+    );
+    main.append(
+      el(
+        "div",
+        { class: "toolbar" },
+        this.button("export_csv", () => this.run(() => this.download())),
+        this.button("export_filtered", () =>
+          this.run(() => this.download("export", { filtered: true })),
+        ),
+        this.button("export_json", () =>
+          this.run(() => this.download("export", { format: "json" })),
+        ),
+      ),
+    );
+    if (d.status !== "available") {
+      main.append(
+        el(
+          "p",
+          { class: "notice" },
+          translations[this.lang].errors[d.error] ||
+            this.t("category_unavailable"),
+        ),
+      );
+      return;
+    }
+    main.append(
+      el(
+        "p",
+        { class: "muted" },
+        `${this.t("found")}: ${d.total} / ${d.category_total}`,
+      ),
+      d.rows.length ? this.table(d.rows, fields) : el("p", {}, this.t("empty")),
+    );
+    main.append(
+      el(
+        "div",
+        { class: "pager" },
+        this.button(
+          "previous",
+          () => {
+            this.page--;
+            this.load();
+          },
+          { disabled: this.busy || this.page <= 1 },
+        ),
+        `${this.page} / ${Math.max(1, Math.ceil(d.total / this.size))}`,
+        this.button(
+          "next",
+          () => {
+            this.page++;
+            this.load();
+          },
+          { disabled: this.busy || this.page * this.size >= d.total },
+        ),
+      ),
+    );
+  }
+  tunnelsView(main) {
+    const d = this.data;
+    const a = d.distribution.smart_domain,
+      b = d.distribution.smart_ip;
+    main.append(
+      this.table(
+        d.tunnels.map((t) => ({
+          tunnel: t,
+          smart_domain: a?.[t] ?? (a ? 0 : "—"),
+          smart_ip: b?.[t] ?? (b ? 0 : "—"),
+          share:
+            a && b
+              ? `${((((a[t] || 0) + (b[t] || 0)) * 100) / Math.max(1, d.counts.smart_domain + d.counts.smart_ip)).toFixed(1)}%`
+              : "—",
+        })),
+        ["tunnel", "smart_domain", "smart_ip", "share"],
+        (r) => [
+          this.button("smart_domain", () => {
+            this.view = "routing";
+            this.category = "smart_domain";
+            this.tunnel = r.tunnel;
+            this.page = 1;
+            this.load();
+          }),
+          this.button("smart_ip", () => {
+            this.view = "routing";
+            this.category = "smart_ip";
+            this.tunnel = r.tunnel;
+            this.page = 1;
+            this.load();
+          }),
+        ],
+      ),
+    );
+  }
+  importView(main) {
+    this.categoryTabs(main);
+    main.append(
+      el("p", {}, this.t("csv_hint")),
+      el("code", {}, formats[this.category]),
+      el(
+        "div",
+        {
+          class: "file",
+          ondragover: (e) => e.preventDefault(),
+          ondrop: (e) => {
+            e.preventDefault();
+            this.file(e.dataTransfer.files[0]);
+          },
+        },
+        this.label(
+          "upload",
+          el("input", {
+            type: "file",
+            accept: ".csv,text/csv",
+            "aria-label": this.t("upload"),
+            onchange: (e) => this.file(e.target.files[0]),
+          }),
+        ),
+      ),
+      this.label(
+        "csv",
+        el("textarea", {
+          value: this.csv,
+          "data-focus": "csv",
+          oninput: (e) => {
+            this.invalidate();
+            this.csv = e.target.value;
+            this.preview = null;
+            this.shadowRoot.querySelector("[data-preview]")?.remove();
+          },
+        }),
+      ),
+      el(
+        "div",
+        { class: "toolbar" },
+        this.selection(
+          "mode",
+          [
+            ["merge", this.t("merge")],
+            ["exact", this.t("exact")],
+          ],
+          (v) => {
+            this.invalidate();
+            this.mode = v;
+            this.preview = null;
+            this.render();
+          },
+          this.mode,
+        ),
+        this.button(
+          "preview",
+          () =>
+            this.run(async () => {
+              this.preview = await this.request("preview", {
+                csv: this.csv,
+                mode: this.mode,
+              });
+              this.previewPage = 1;
+            }),
+          { class: "primary" },
+        ),
+        this.button("export_csv", () => this.run(() => this.download())),
+        this.button("copy", () => this.copy(this.csv)),
+      ),
+    );
+    if (this.mode === "exact")
+      main.append(el("div", { class: "notice" }, this.t("exact_warning")));
+    if (this.preview) {
+      const target = el("section", { "data-preview": "true" });
+      main.append(target);
+      this.previewView(target, this.preview);
+    }
+  }
+  recordLabel(record) {
+    return Object.entries(record)
+      .map(([field, value]) => `${this.t(field)}: ${value}`)
+      .join(" · ");
+  }
+  previewView(main, report) {
+    main.append(
+      el(
+        "div",
+        { class: "card" },
+        el(
+          "div",
+          { class: "counts" },
+          ["source_count", "target_count"].map((k) =>
+            el("span", {}, `${this.t(k)}: ${report[k] ?? "—"}`),
+          ),
+          Object.entries(report.counts || {}).map(([k, v]) =>
+            el("span", {}, `${this.t(k)}: ${v}`),
+          ),
+        ),
+        el(
+          "p",
+          { class: "muted" },
+          `${this.t("created")}: ${report.created ? new Date(report.created).toLocaleString(this.lang) : "—"}`,
+        ),
+        el(
+          "p",
+          { class: "muted" },
+          `${this.t("fingerprint")}: ${report.fingerprint || "—"}`,
+        ),
+        this.button("report", () =>
+          this.save(
+            JSON.stringify(
+              report,
+              (key, value) =>
+                key === "_deeper_smarttunnel_response" ? undefined : value,
+              2,
+            ),
+            "deeper-diff.json",
+          ),
+        ),
+      ),
+    );
+    main.append(
+      el(
+        "div",
+        { class: "tabs" },
+        ["additions", "deletions", "changes", "unchanged"].map((k) =>
+          this.button(
+            k,
+            () => {
+              this.previewKind = k;
+              this.previewPage = 1;
+              this.render();
+            },
+            { "aria-selected": String(this.previewKind === k) },
+          ),
+        ),
+      ),
+      this.label(
+        "search",
+        el("input", {
+          value: this.previewSearch,
+          "data-focus": "preview-search",
+          oninput: (e) => {
+            this.previewSearch = e.target.value;
+            this.previewPage = 1;
+            this.render();
+          },
+        }),
+      ),
+    );
+    const rows = (report[this.previewKind] || []).filter((r) =>
+      JSON.stringify(r)
+        .toLowerCase()
+        .includes(this.previewSearch.toLowerCase()),
+    );
+    const page = rows.slice((this.previewPage - 1) * 50, this.previewPage * 50);
+    main.append(
+      el(
+        "div",
+        { class: `card ${this.previewKind}` },
+        page.length
+          ? this.table(
+              this.previewKind === "changes"
+                ? page.map(([before, after]) => ({
+                    before: this.recordLabel(before),
+                    after: this.recordLabel(after),
+                  }))
+                : page,
+              this.previewKind === "changes"
+                ? ["before", "after"]
+                : Object.keys(page[0]),
+            )
+          : el("p", {}, this.t("empty")),
+      ),
+      el(
+        "div",
+        { class: "pager" },
+        this.button(
+          "previous",
+          () => {
+            this.previewPage--;
+            this.render();
+          },
+          { disabled: this.previewPage <= 1 },
+        ),
+        `${this.previewPage} / ${Math.max(1, Math.ceil(rows.length / 50))}`,
+        this.button(
+          "next",
+          () => {
+            this.previewPage++;
+            this.render();
+          },
+          { disabled: this.previewPage * 50 >= rows.length },
+        ),
+      ),
+    );
+  }
+  backupsView(main) {
+    main.append(
+      el("p", { class: "muted" }, this.t("backup_scope")),
+      this.button(
+        "create_backup",
+        () =>
+          this.run(async () => {
+            await this.request("backup");
+            const h = await this.request("backups");
+            this.history = h.items;
+          }),
+        { class: "primary" },
+      ),
+    );
+    main.append(
+      this.table(
+        this.history.map((row) => ({
+          ...row,
+          created: row.created
+            ? new Date(row.created).toLocaleString(this.lang)
+            : "—",
+          status: this.t(row.status),
+          backup_size: row.size ?? "—",
+        })),
+        ["created", "format", "status", "backup_size", "firmware"],
+        (row) => [
+          this.button("view", () =>
+            this.run(async () => {
+              const r = await this.request("download", {
+                backup_id: row.id,
+                format: "json",
+              });
+              this.dialog(
+                el(
+                  "section",
+                  {},
+                  el("h3", {}, `ID: ${row.id}`),
+                  el(
+                    "p",
+                    { class: "muted" },
+                    `${this.t("fingerprint")}: ${row.fingerprint ?? "—"}`,
+                  ),
+                  this.table(
+                    Object.entries(row.categories || {}).map(([key, data]) => ({
+                      category: this.t(key),
+                      status:
+                        data.status === "available"
+                          ? this.t("category_available")
+                          : this.t(data.status),
+                      count: data.count ?? "—",
+                      checksum: data.checksum ?? "—",
+                    })),
+                    ["category", "status", "count", "checksum"],
+                  ),
+                  el(
+                    "details",
+                    {},
+                    el("summary", {}, this.t("json_content")),
+                    el("pre", {}, r.content),
+                  ),
+                ),
+              );
+            }),
+          ),
+          this.button("download", () =>
+            this.run(() =>
+              this.download("download", { backup_id: row.id, format: "json" }),
+            ),
+          ),
+          this.button("export_csv", () =>
+            this.run(() =>
+              this.download("download", { backup_id: row.id, format: "csv" }),
+            ),
+          ),
+          this.button("compare", () => {
+            this.invalidate();
+            this.compareId = row.id;
+            this.comparison = null;
+            this.render();
+          }),
+          this.button("delete", () => this.confirmDelete(row.id)),
+        ],
+      ),
+    );
+    this.categoryTabs(main);
+    if (this.compareId) {
+      main.append(
+        el(
+          "div",
+          { class: "toolbar" },
+          this.selection(
+            "compare",
+            [
+              ["", this.t("current")],
+              ...this.history
+                .filter((r) => r.id !== this.compareId)
+                .map((r) => [
+                  r.id,
+                  `${r.created || "—"} · ${r.id.slice(0, 8)}`,
+                ]),
+            ],
+            (v) => {
+              this.invalidate();
+              this.compareOther = v;
+              this.render();
+            },
+            this.compareOther || "",
+          ),
+          this.button("compare", () =>
+            this.run(async () => {
+              const result = await this.request("compare", {
+                backup_id: this.compareId,
+                ...(this.compareOther ? { other_id: this.compareOther } : {}),
+              });
+              this.comparison = result;
+              this.previewPage = 1;
+            }),
+          ),
+        ),
+      );
+    }
+    if (this.comparison) {
+      const section = this.comparison.sections[this.category];
+      if (!section.comparable)
+        main.append(el("p", { class: "notice" }, this.t("not_comparable")));
+      else
+        this.previewView(main, {
+          ...section,
+          counts: Object.fromEntries(
+            ["additions", "deletions", "changes", "unchanged"].map((k) => [
+              k,
+              section[k].length,
+            ]),
+          ),
+          fingerprint: `${section.before_checksum} → ${section.after_checksum}`,
+        });
+      main.append(
+        el("h3", {}, this.t("tunnels")),
+        this.table(
+          Object.entries(this.comparison.tunnels).map(([kind, codes]) => ({
+            changes: this.t(kind),
+            tunnel: codes.join(", ") || "—",
+          })),
+          ["changes", "tunnel"],
+        ),
+      );
+    }
+  }
+  settingsView(main) {
+    main.append(el("p", { class: "notice" }, this.t("retention_deferred")));
+    main.append(
+      el(
+        "div",
+        { class: "card" },
+        ...Object.entries({
+          version: this.version,
+          firmware: this.data.firmware,
+          last_success: this.data.last_success,
+          tls_mode: this.diagnostics?.tls_mode,
+          update_interval: this.diagnostics?.update_interval,
+        }).map(([k, v]) => el("p", {}, `${this.t(k)}: ${v ?? "—"}`)),
+      ),
+      el(
+        "div",
+        { class: "card" },
+        this.label(
+          "retention",
+          el("input", {
+            type: "number",
+            min: 2,
+            max: 200,
+            value: this.limit,
+            "aria-label": this.t("retention"),
+            onchange: (e) => (this.limit = Number(e.target.value)),
+          }),
+        ),
+        el("p", { class: "muted" }, this.t("retention_hint")),
+        this.button("save", () =>
+          this.run(async () => {
+            await this.request("settings", { limit: this.limit });
+          }),
+        ),
+      ),
+      el(
+        "div",
+        { class: "card" },
+        el("h3", {}, this.t("category")),
+        this.table(
+          Object.entries(this.diagnostics?.categories || {}).map(
+            ([key, value]) => ({
+              category: this.t(key),
+              status:
+                value.status === "available"
+                  ? this.t("category_available")
+                  : this.t(value.status),
+              error: translations[this.lang].errors[value.error] || "—",
+            }),
+          ),
+          ["category", "status", "error"],
+        ),
+        el(
+          "p",
+          {},
+          `${this.t("session_recoveries")}: ${this.diagnostics?.session_recoveries ?? 0}`,
+        ),
+        el(
+          "p",
+          {},
+          `${this.t("error")}: ${translations[this.lang].errors[this.diagnostics?.last_error] || "—"}`,
+        ),
+      ),
+      el(
+        "a",
+        { href: "/config/integrations/integration/deeper_smarttunnel" },
+        this.t("ha_settings"),
+      ),
+      this.button("diagnostics", () =>
+        this.run(async () => {
+          const data = await this.request("diagnostics");
+          this.save(
+            JSON.stringify(
+              data,
+              (key, value) =>
+                key === "_deeper_smarttunnel_response" ? undefined : value,
+              2,
+            ),
+            "deeper-diagnostics.json",
+          );
+        }),
+      ),
+    );
+  }
+  dialog(content) {
+    const dialog = el(
+      "dialog",
+      {},
+      content,
+      this.button("cancel", () => dialog.close(), { disabled: false }),
+    );
+    dialog.addEventListener("close", () => dialog.remove());
+    this.shadowRoot.append(dialog);
+    dialog.showModal();
+    return dialog;
+  }
+  confirmDelete(id) {
+    const dialog = this.dialog(el("p", {}, this.t("confirm_delete")));
+    dialog.prepend(
+      this.button("confirm", () => {
+        dialog.close();
+        this.run(async () => {
+          await this.request("delete", { backup_id: id, confirm: true });
+          this.history = (await this.request("backups")).items;
+        });
+      }),
+    );
+  }
+}
+if (!customElements.get("deeper-smarttunnel-panel"))
+  customElements.define("deeper-smarttunnel-panel", DeeperSmartTunnelPanel);

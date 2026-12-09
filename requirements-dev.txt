@@ -1,2 +1,5 @@
 pytest-homeassistant-custom-component==0.13.375
 ruff==0.14.10
+
+# Native HA frontend for panel lifecycle and browser integration tests.
+home-assistant-frontend==20260930.5

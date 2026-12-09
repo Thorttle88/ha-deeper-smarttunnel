@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.3-alpha (proposed; unreleased)
+
+- PR #5 review: tolerate corrupt legacy originals, revalidate retention protection, reconcile history with independent deletion-intent journal and prevent compatibility-copy duplication/resurrection.
+- PR #5 review: lifecycle-owned backend-cache polling, HA/AtomOS/stale status separation and context/request-ID guards for Preview, comparisons, file/drop/download operations.
+- PR #5 review: executor-backed large snapshot computations, signature-validated metadata cache, real-file crash regressions, delayed-response browser tests and reproducible 20/200-copy heartbeat benchmarks. Retention settings explicitly defer cleanup until the next verified backup.
+
+- Added a bundled, native HA admin management panel with six sections, four equal routing categories, cached search/sort/filter/pagination, dynamic tunnel statistics, safe CSV/JSON downloads, graphical Merge/Exact preview and detailed localized errors. No Apply or device mutations.
+- Added independent backup history, verified non-destructive v1/v2 migration, configurable retention (default 20), last-complete protection, content/category export, two-snapshot/current comparison and confirmed local deletion. Existing v1/v2 compatibility files remain intact.
+- Preserved all five sensors/identifiers, config entry/TLS/credentials and native service contracts; handled multi-entry sidebar registration/unload and stale data explicitly. Version comes from manifest.
+- Added authenticated WebSocket validation/size limits, safe diagnostics and XSS-resistant text rendering; retained RSA/Cookie/DNS/TLS/session and API completeness safeguards.
+- Added real HA frontend/Chromium tests on synthetic 1053/10000-record inventories, both HA baseline frontend dependencies, reproducible build hashes, browser screenshots and a four-combination frontend CI matrix; all earlier checks remain.
+- Prepared version-matched native HA component dependencies for clean browser CI and fail-fast readiness checks of service descriptions.
+- Recorded owner hardware evidence for v0.1.2 on AtomOS 2.0.7.h2 separately from pending v0.1.3 panel acceptance. Added consolidated specification, architecture/protocol/usage/storage/rollback and hardware plans.
+
 ## 0.1.2-alpha (proposed; unreleased)
 
 - Audited current AtomOS implementations, official documentation and vendor domain/IP JavaScript; added a 22-section feature matrix and 165-operation API inventory with firmware/evidence boundaries.

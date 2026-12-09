@@ -117,6 +117,23 @@ class LoginResponseError(AuthenticationError):
 class CsvValidationError(ValueError):
     """Safe structured reason without the rejected record's contents."""
 
-    def __init__(self, line, reason):
+    def __init__(self, line, reason, *, first_line=None):
         self.line, self.reason = line, reason
+        self.first_line = first_line
         super().__init__(f"CSV line {line}: {reason}")
+
+
+class PreviewValidationError(ValueError):
+    """Stable safe codes for pure planning failures; still a ValueError."""
+
+    def __init__(self, category):
+        self.category = category
+        super().__init__(category)
+
+
+class HistoryError(ValueError):
+    """Actionable local-storage codes without filesystem paths or content."""
+
+    def __init__(self, category, message=None):
+        self.category = category
+        super().__init__(message or category)

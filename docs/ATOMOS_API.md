@@ -27,9 +27,9 @@ supported or unsupported. Failed reads are `unavailable`, unattempted sections
 | Category | GET endpoint | Required row fields | Evidence | Hardware limitation |
 | --- | --- | --- | --- | --- |
 | Smart Domain | `/api/smartRoute/getRoutingWhitelist/domain` | `domainName`, `regionCode`, `countryCode`, `tunnelCode`: strings | JS, TEST, HW-owner | Earlier 1053-row script evidence; interception caveat retained |
-| Direct Domain | `/api/smartRoute/getRoutingBlacklist/domain` | `domainName`: string | DOC semantics, JS, TEST | No successful new integration capture |
-| Smart IP | `/api/smartRoute/getRoutingWhitelist/ip` | `ip`, `tunnelCode`: strings | DOC semantics, JS, TEST | No successful new integration capture |
-| Direct IP | `/api/smartRoute/getRoutingBlacklist/ip` | `ip`: string | DOC semantics, JS, TEST | No successful new integration capture |
+| Direct Domain | `/api/smartRoute/getRoutingBlacklist/domain` | `domainName`: string | DOC semantics, JS, TEST | Owner confirmed empty list on AtomOS 2.0.7.h2; nonempty untested |
+| Smart IP | `/api/smartRoute/getRoutingWhitelist/ip` | `ip`, `tunnelCode`: strings | DOC semantics, JS, TEST | Owner confirmed nine literal IP rows on AtomOS 2.0.7.h2 |
+| Direct IP | `/api/smartRoute/getRoutingBlacklist/ip` | `ip`: string | DOC semantics, JS, TEST | Owner confirmed empty list on AtomOS 2.0.7.h2; nonempty untested |
 
 All send integer `pageNo` starting at 1 and `pageSize=100`. The vendor consumers
 require `{list: array, total: integer}`; optional pagination echoes are checked,
@@ -272,3 +272,23 @@ including GETs that can have side effects. Do not invoke this table as a scanner
 | GET | `/api/wifi/upstreamList` | none extracted | HTTP 200; dict; keys: success, list | assets__ConnectWifiModal.DKbjEQ-3.js | h2/h3 context; SRC/JS; HW-upstream | Not implemented; no local hardware verification |
 | GET | `/api/wifi/workingInfo` | none extracted | HTTP 200; dict; keys: success, workingInfo | assets__state.DWtk4kGo.js | h2/h3 context; SRC/JS; HW-upstream | Not implemented; no local hardware verification |
 | GET | `/api/worldmap-data` | none extracted | HTTP 200; dict; keys: self, peerList, routedList, ngn | assets__index.Dr-ktp7K.js | h2/h3 context; SRC/JS; HW-upstream | Not implemented; no local hardware verification |
+
+
+## v0.1.3 panel protocol and evidence update
+
+No additional AtomOS endpoint or mutation is introduced. The owner verified the
+installed v0.1.2 four-list reader on 2.0.7.h2, with empty Direct lists and nine
+Smart IP rules; earlier source-audit limitations above describe what was known
+before that report. Full details and remaining gaps are in
+[hardware acceptance](HARDWARE_ACCEPTANCE_0.1.3.md).
+
+The authenticated HA-only command `deeper_smarttunnel/panel` adds cached views,
+preview/export, safe diagnostics and local history operations. Every action is
+admin-checked and entry-scoped, with bounded schema/response sizes. It is not an
+AtomOS proxy. Exact schemas, storage/migration/retention, corruption handling and
+known limits are documented in [panel architecture](MANAGEMENT_PANEL.md).
+
+PR #5 reliability review adds only HA-local history recovery/deletion intent,
+cache summaries and frontend lifecycle/context guards. No AtomOS endpoint, write,
+firmware capability claim or wire format was added. Owner hardware evidence and
+pending Direct/native-format/session-expiry acceptance remain unchanged.

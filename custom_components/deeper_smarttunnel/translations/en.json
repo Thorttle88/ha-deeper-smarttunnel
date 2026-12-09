@@ -269,6 +269,42 @@
     },
     "csv_invalid_country": {
       "message": "CSV error at line {line}: invalid country code."
+    },
+    "unknown_tunnel": {
+      "message": "Unknown target tunnel."
+    },
+    "empty_exact": {
+      "message": "Exact requires a nonempty CSV."
+    },
+    "category_unavailable": {
+      "message": "Routing category is unavailable; its content is unknown."
+    },
+    "response_too_large": {
+      "message": "Response exceeds the 8 MB limit."
+    },
+    "backup_corrupt": {
+      "message": "Backup or history index is corrupt. The original files are retained."
+    },
+    "backup_not_found": {
+      "message": "This backup was not found for the selected device."
+    },
+    "backup_history_full": {
+      "message": "The history safety bound was reached. Download and remove local copies explicitly."
+    },
+    "confirmation_required": {
+      "message": "Explicit local deletion confirmation is required."
+    },
+    "backup_storage_error": {
+      "message": "Local storage failed. Check free disk space and HA storage access. No device change was made."
+    },
+    "csv_unknown_tunnel": {
+      "message": "CSV error at line {line}: unknown tunnel code."
+    },
+    "backup_index_corrupt": {
+      "message": "Backup history index/journal could not be safely reconciled. Files were preserved."
+    },
+    "backup_missing": {
+      "message": "The indexed backup file is missing."
     }
   },
   "selector": {
