@@ -27,6 +27,7 @@ class TunnelInfo:
     country: str | None = None
     active_ips: int | None = None
     active_ip: str | None = None
+    unavailable_fields: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -82,21 +83,37 @@ def node_mode(data):
 def tunnel_info(rows):
     result = []
     for row in rows:
-        number = row.get("activeNum")
-        if number is not None and (type(number) is not int or number < 0):
-            raise UnknownResponse()
-        ip = row.get("activeIp")
-        if ip not in {None, ""}:
-            if not isinstance(ip, str):
-                raise UnknownResponse()
-            ip = str(ip_address(ip))
+        fields = {}
+        unavailable = []
+        for source, target in (
+            ("regionCode", "region"),
+            ("countryCode", "country"),
+            ("activeNum", "active_ips"),
+            ("activeIp", "active_ip"),
+        ):
+            value = row.get(source)
+            if value is None or value == "":
+                fields[target] = None
+                continue
+            try:
+                if target == "active_ips":
+                    if type(value) is not int or value < 0:
+                        raise ValueError()
+                    fields[target] = value
+                elif target == "active_ip":
+                    if not isinstance(value, str):
+                        raise ValueError()
+                    fields[target] = str(ip_address(value))
+                else:
+                    fields[target] = code(value)
+            except (ValueError, TypeError):
+                fields[target] = None
+                unavailable.append(target)
         result.append(
             TunnelInfo(
                 code(row["tunnelCode"]),
-                optional_code(row, "regionCode"),
-                optional_code(row, "countryCode"),
-                number,
-                ip or None,
+                **fields,
+                unavailable_fields=tuple(unavailable),
             )
         )
     return tuple(result)

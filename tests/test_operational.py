@@ -10,7 +10,7 @@ from custom_components.deeper_smarttunnel.backup import decode_backup, encode_ba
 from custom_components.deeper_smarttunnel.errors import (
     ApiError,
     DeviceUnavailable,
-    UnknownResponse,
+    DnsError,
 )
 from custom_components.deeper_smarttunnel.operational import (
     DPN_MODE,
@@ -64,8 +64,8 @@ def test_active_count_is_not_rule_count_and_missing_is_unknown():
 
 @pytest.mark.parametrize("value", [-1, True, "3"])
 def test_bad_active_count_is_not_zero(value):
-    with pytest.raises(UnknownResponse):
-        tunnel_info([{"tunnelCode": "LV", "activeNum": value}])
+    row = tunnel_info([{"tunnelCode": "LV", "activeNum": value}])[0]
+    assert row.active_ips is None and row.unavailable_fields == ("active_ips",)
 
 
 async def test_two_optional_gets_reuse_tunnel_response_and_preserve_last_success():
@@ -134,10 +134,70 @@ async def test_two_optional_gets_reuse_tunnel_response_and_preserve_last_success
             newer.dpn.last_success == before and newer.dpn.value == snapshot.dpn.value
         )
         assert newer.node_selection.status == "available" and newer.complete
-        assert (
-            newer.tunnel_details.status == "unavailable" and newer.tunnel_details.stale
-        )
-        assert newer.tunnel_details.value == snapshot.tunnel_details.value
+        assert newer.tunnel_details.status == "available"
+        assert newer.tunnel_details.value[0].active_ips is None
+        assert newer.tunnel_details.value[0].active_ip == "192.0.2.2"
+        assert newer.tunnel_details.value[0].unavailable_fields == ("active_ips",)
         assert "192.0.2.2" not in str(client.diagnostics())
+    finally:
+        await client.close()
+
+
+@pytest.mark.parametrize("invalid_ip", [[], {}, 7, True, "not-an-ip"])
+def test_mixed_optional_fields_are_independent(invalid_ip):
+    rows = tunnel_info(
+        [
+            {
+                "tunnelCode": "LV",
+                "activeNum": 3,
+                "activeIp": invalid_ip,
+                "regionCode": [],
+                "countryCode": "LV",
+            },
+            {"tunnelCode": "DE", "activeNum": 0, "activeIp": "192.0.2.8"},
+            {"tunnelCode": "US", "activeNum": "bad"},
+            {"tunnelCode": "XX"},
+        ]
+    )
+    assert rows[0].active_ips == 3 and rows[0].country == "LV"
+    assert rows[0].active_ip is None
+    assert rows[0].unavailable_fields == ("region", "active_ip")
+    assert rows[1].active_ips == 0 and rows[1].active_ip == "192.0.2.8"
+    assert rows[2].unavailable_fields == ("active_ips",)
+    assert rows[3].active_ips is None and not rows[3].unavailable_fields
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        DPN_MODE,
+        NODE_MODE,
+        "/api/system-info/software-info",
+        "/api/smartRoute/getRoutingBlacklist/ip",
+    ],
+)
+async def test_dns_failure_is_not_an_optional_observation(path):
+    base = transport()
+
+    async def request(method, current, **kwargs):
+        if current == path:
+            raise DnsError()
+        if current == DPN_MODE:
+            return {"dpnMode": "smart"}
+        if current == NODE_MODE:
+            return {"mode": "none"}
+        return await base(method, current, **kwargs)
+
+    client = AtomOSClient(
+        "http://device.local",
+        "synthetic",
+        "synthetic",
+        expanded_inventory=True,
+        operational_inventory=True,
+    )
+    client._request = AsyncMock(side_effect=request)
+    try:
+        with pytest.raises(DnsError):
+            await client.login()
     finally:
         await client.close()

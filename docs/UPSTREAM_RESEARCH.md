@@ -154,3 +154,8 @@ Vendor mode state proves raw `smart/full/disabled`, separate `tunnelCode`, `smar
 Official pages re-fetched: [Mode](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-mode.md), [Tunnel](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-tunnel.md). They corroborate UI modes, not a universal wire/API or precedence guarantee. Source samples remain upstream observations; new code has synthetic tests, not owner hardware verification. Deeper Tools code page re-fetched; no new mutation behavior adopted.
 
 Fresh Deeper Tools 4.1 raw download SHA256 `32f6cdea057624ee060d5a8586551e9c7fbd9bf4c3c7907e97293fe1a0368ac3`; code-page extraction differs only by generated downloadURL/updateURL headers. No runtime source was copied.
+
+PR #11 review re-examines the same pinned getDpnMode/nodeLbMode/listTunnels vendor
+consumers and upstream fixtures: activeIp's table use is not proof every firmware
+returns a singular string. Unsupported optional field types are surfaced per field,
+not generalized into a new schema. No endpoint or hardware claim added.
