@@ -1,5 +1,7 @@
 export const translations = {
   en: {
+    distribution_partial:
+      "Incomplete Smart categories: total shares are unknown.",
     rules_not_health: "rule distribution, not operational health",
     domain_short: "Domains",
     unknown_date: "Creation date unknown",
@@ -243,6 +245,7 @@ export const translations = {
       "Clipboard access is unavailable. Copy the selected text with Ctrl+C (⌘C).",
   },
   ru: {
+    distribution_partial: "Smart-категории неполны: общие доли неизвестны.",
     rules_not_health: "распределение правил, не состояние узлов",
     domain_short: "Домены",
     unknown_date: "Дата создания неизвестна",

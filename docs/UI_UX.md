@@ -46,3 +46,15 @@ context/race guards, downloads and backup workflows.
 Owner hardware, alternative browsers, OS font rendering and custom themes
 remain acceptance items. ISO correspondence is not an assertion of tunnel
 availability or website location.
+
+## PR #12 review correction
+
+Distribution requires both Smart category inventories and counts to calculate a
+combined share. If either is unavailable, its count is Unknown, a partial notice
+is shown and combined percentages/bars are suppressed (not renormalized against
+only known rules). Empty combined inventory also has no claimed percentage.
+Complete shares include an explicit percent label. Local flag/country name is
+shown only from validated country metadata, never inferred from a tunnel code.
+Tunnel/distribution links use the same navigation helper as the sidebar: reset
+search/region/country/page, select the requested category/tunnel, invalidate
+Preview/comparison and ignore old in-flight contexts. CSV remains intact.

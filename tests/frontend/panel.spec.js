@@ -823,3 +823,65 @@ test("Local flags, monograms and accessible actions never contact route domains"
   await page.keyboard.press("Tab");
   expect(external).toEqual([]);
 });
+
+for (const missing of ["smart_domain", "smart_ip"]) {
+  test(`Distribution marks ${missing} unknown without a false full share`, async ({
+    page,
+  }) => {
+    const panel = await open(page, "en");
+    await expect(panel.locator(".distribution-track")).toHaveCount(4);
+    await expect(panel.locator(".distribution")).toContainText("%");
+    await expect(panel.locator(".distribution")).toContainText("Latvia (LV)");
+    await panel.evaluate((e, missing) => {
+      e.data.counts[missing] = null;
+      e.data.distribution[missing] = null;
+      e.render();
+    }, missing);
+    await expect(panel.locator("[data-distribution-partial]")).toContainText(
+      "unknown",
+    );
+    await expect(panel.locator(".distribution-track")).toHaveCount(0);
+    await expect(panel.locator(".distribution")).not.toContainText("%");
+    await expect(panel.locator(".distribution")).toContainText("Unknown");
+  });
+}
+
+test("Tunnel navigation clears stale filters and invalidates dependent results", async ({
+  page,
+}) => {
+  const panel = await open(page, "en");
+  for (const category of ["smart_domain", "smart_ip"]) {
+    await panel.evaluate((e) => e.navigate("tunnels"));
+    await expect(panel.locator("[data-tunnels] tbody tr")).toHaveCount(4);
+    await panel.evaluate((e) => {
+      e.search = "no-match.example";
+      e.region = "OLD";
+      e.country = "XX";
+      e.page = 3;
+      e.preview = { old: true };
+      e.comparison = { old: true };
+    });
+    const label =
+      category === "smart_domain" ? "Domains through DPN" : "IPs through DPN";
+    await panel
+      .locator("[data-tunnels] tbody tr")
+      .filter({ hasText: "Latvia" })
+      .getByRole("button", { name: label, exact: true })
+      .click();
+    await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+    expect(
+      await panel.evaluate((e) => [
+        e.view,
+        e.category,
+        e.tunnel,
+        e.search,
+        e.region,
+        e.country,
+        e.page,
+        e.preview,
+        e.comparison,
+      ]),
+    ).toEqual(["routing", category, "LV", "", "", "", 1, null, null]);
+    await expect(panel.locator("tbody tr").first()).toBeVisible();
+  }
+});

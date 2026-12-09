@@ -54,3 +54,11 @@ reload/reconnect and stale states. Retain the existing v0.1.3 hardware plan;
 this iteration was tested against synthetic native-HA fixtures only. Remaining
 limits: alternative browser/OS rendering and hardware acceptance, no site logos,
 no assertion that country code establishes tunnel health or website geography.
+
+PR #12 review follow-up: partial/unknown distribution without misleading zeros or
+renormalized shares; explicit percentages and metadata-backed local country flags;
+shared navigation clears old routing filters and invalidates dependent results.
+Three new browser scenarios cover either missing Smart category and both tunnel
+links. Backend fixes from PR #11 merged into this dependent branch without rebase
+or force push. Base remains PR #11 until the owner merges it; only then retarget
+main. Current commit/CI and cross-PR compatibility report live in PR comments.

@@ -683,13 +683,13 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       }
     }
   }
-  navigate(view, category) {
+  navigate(view, category, tunnel = "") {
     this.invalidate();
     this.view = view;
     if (category) this.category = category;
     this.page = 1;
     this.search = "";
-    this.tunnel = "";
+    this.tunnel = tunnel;
     this.region = "";
     this.country = "";
     this.preview = null;
@@ -1283,16 +1283,21 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     );
   }
   distributionView(main) {
-    const d = this.data,
-      a = d.distribution.smart_domain,
-      b = d.distribution.smart_ip;
-    const options = ["smart_domain", "smart_ip", "tunnel"];
+    const d = this.data;
+    const a = Number.isInteger(d.counts.smart_domain)
+      ? d.distribution.smart_domain
+      : null;
+    const b = Number.isInteger(d.counts.smart_ip)
+      ? d.distribution.smart_ip
+      : null;
+    const complete = !!a && !!b;
+    const total = complete ? d.counts.smart_domain + d.counts.smart_ip : null;
     main.append(
       this.label(
         "sort",
         this.selection(
           "sort",
-          options.map((k) => [k, this.t(k)]),
+          ["smart_domain", "smart_ip", "tunnel"].map((k) => [k, this.t(k)]),
           (v) => {
             this.distributionSort = v;
             this.render();
@@ -1312,10 +1317,14 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         ? x.tunnel.localeCompare(y.tunnel)
         : (y[order] || 0) - (x[order] || 0),
     );
-    const total = Math.max(
-      1,
-      (d.counts.smart_domain || 0) + (d.counts.smart_ip || 0),
-    );
+    if (!complete)
+      main.append(
+        el(
+          "p",
+          { class: "notice", "data-distribution-partial": "true" },
+          this.t("distribution_partial"),
+        ),
+      );
     main.append(
       el(
         "p",
@@ -1325,40 +1334,60 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       el(
         "div",
         { class: "distribution" },
-        rows.map((r) =>
-          el(
+        rows.map((r) => {
+          const info = (d.operational?.tunnels?.value || []).find(
+            (v) => v.code === r.tunnel,
+          );
+          const country =
+            info &&
+            !info.unavailable_fields?.includes("country") &&
+            countryCodes.has(info.country)
+              ? this.countryCell(info.country)
+              : null;
+          const share =
+            total > 0
+              ? (((r.smart_domain + r.smart_ip) * 100) / total).toFixed(1) + "%"
+              : this.t("unknown");
+          return el(
             "div",
             { class: "distribution-row" },
-            this.button(r.tunnel, () => {
-              this.invalidate();
-              this.view = "routing";
-              this.category = "smart_domain";
-              this.tunnel = r.tunnel;
-              this.page = 1;
-              this.search = "";
-              this.region = "";
-              this.country = "";
-              this.load();
-            }),
             el(
               "div",
-              { class: "distribution-track", "aria-hidden": "true" },
-              el("span", {
-                class: "distribution-domain",
-                style: `width:${((r.smart_domain || 0) * 100) / total}%`,
-              }),
-              el("span", {
-                class: "distribution-ip",
-                style: `width:${((r.smart_ip || 0) * 100) / total}%`,
-              }),
+              {},
+              this.button(r.tunnel, () =>
+                this.navigate(
+                  "routing",
+                  a ? "smart_domain" : "smart_ip",
+                  r.tunnel,
+                ),
+              ),
+              country,
             ),
+            total > 0
+              ? el(
+                  "div",
+                  { class: "distribution-track", "aria-hidden": "true" },
+                  el("span", {
+                    class: "distribution-domain",
+                    style: `width:${(r.smart_domain * 100) / total}%`,
+                  }),
+                  el("span", {
+                    class: "distribution-ip",
+                    style: `width:${(r.smart_ip * 100) / total}%`,
+                  }),
+                )
+              : el(
+                  "span",
+                  { class: "distribution-unknown" },
+                  this.t("unknown"),
+                ),
             el(
               "span",
               { class: "counts" },
-              `${this.t("domain_short")}: ${r.smart_domain ?? "—"} · IP: ${r.smart_ip ?? "—"}`,
+              `${this.t("domain_short")}: ${r.smart_domain ?? this.t("unknown")} · IP: ${r.smart_ip ?? this.t("unknown")} · ${this.t("share")}: ${share}`,
             ),
-          ),
-        ),
+          );
+        }),
       ),
     );
   }
@@ -1510,20 +1539,12 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           ]
         : ["tunnel", "smart_domain", "smart_ip", "share"],
       (r) => [
-        this.button("smart_domain", () => {
-          this.view = "routing";
-          this.category = "smart_domain";
-          this.tunnel = r.tunnel;
-          this.page = 1;
-          this.load();
-        }),
-        this.button("smart_ip", () => {
-          this.view = "routing";
-          this.category = "smart_ip";
-          this.tunnel = r.tunnel;
-          this.page = 1;
-          this.load();
-        }),
+        this.button("smart_domain", () =>
+          this.navigate("routing", "smart_domain", r.tunnel),
+        ),
+        this.button("smart_ip", () =>
+          this.navigate("routing", "smart_ip", r.tunnel),
+        ),
       ],
     );
     main.append(el("section", { "data-tunnels": "true" }, tunnelTable));

@@ -84,3 +84,14 @@ or HARs. Outstanding tests move here; they are not claimed passed by mocks/scree
 - Check staged CSV/Preview flow, human-readable backup dates/sizes and settings
   interval in minutes. Compare against synthetic before/after screenshots without
   publishing private hardware data. Operational health and rule shares stay distinct.
+
+## PR #11/#12 review follow-up
+
+- Unsupported optional activeIp/count/region/country affects only that field;
+  distinguish missing Unknown from malformed Unavailable. Verify remaining tunnel
+  fields/counts remain visible. DNS failure must not produce a current snapshot.
+- If either Smart list is unavailable, overview explicitly marks distribution
+  partial, keeps known counts and does not claim a combined share. Complete
+  distribution shows percent and only metadata-confirmed local country labels.
+- Set restrictive routing search/region/country, visit tunnels, follow either rule
+  link: old filters/page must reset and Preview/comparison must be invalidated.
