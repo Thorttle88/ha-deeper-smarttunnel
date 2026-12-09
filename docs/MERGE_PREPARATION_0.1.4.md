@@ -61,7 +61,8 @@ PR before main contains its dependencies. It changes manifest to 0.1.4-alpha,
 current README/install/changelog/roadmap and Python/browser version expectations.
 Historical specs, reports, screenshots and hardware observations keep their
 original 0.1.3 labels. No runtime logic, endpoint, service/CSV/backup schema, entity
-identifier, security setting or CI definition changes. No new upstream/API
+identifier, security setting changes. CI validation jobs/matrix remain unchanged; only the
+installable ZIP filename/artifact label is updated to 0.1.4-alpha. No new upstream/API
 feature iteration is being claimed.
 
 Run the existing full CI matrix unchanged; record actual head/run/results in
