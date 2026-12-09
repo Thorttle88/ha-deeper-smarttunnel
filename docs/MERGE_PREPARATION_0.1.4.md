@@ -5,6 +5,29 @@ Status: ready for validation/review, **not permission to merge**. Owner source:
 [exact specification](specifications/v0.1.4-alpha-preparation.md).
 No auto-merge, main push, release, tag or AtomOS write is authorized now.
 
+## Execution status — 2026-12-09
+
+The owner explicitly authorized merging #10 → #11 → #12 → #13; see
+[recorded confirmation](https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/14#issuecomment-7546676010).
+All four were merged in order with successful current-head CI:
+
+| PR | Merge commit |
+| --- | --- |
+| #10 | 969e6761f4ffbb8858e40743d12f6a1ec354ef13 |
+| #11 | 84fe17bed0282d85d83bb15d70ee10c6f35984ad |
+| #12 | 14d8b0860368d63f1f7b875874fd3cbf1452e773 |
+| #13 | 89cb42722c6dd99a6d34f2f5bf1644487e04467a |
+
+#12 was retargeted to main only after #11, and tested again before merge.
+Document conflicts retained both sections using the approved reference.
+The resulting main tree is exactly 94146dc (tree hash
+1430aefd10b25c28e5cfe1129227c0bdaf1b23d1). The test branch was not merged wholesale.
+Version PR #15 is now based on actual main and includes it in its branch history;
+its runtime delta remains manifest/version metadata only. The original preparation
+procedure below is retained as an audit record, not an instruction to merge these
+four PRs again. **#15 remains open for its own review/merge decision**. No release,
+tag, hardware operation or automatic merge is authorized by the version task.
+
 ## Frozen approved inputs
 
 | PR | Head | Target/order |
