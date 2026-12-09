@@ -295,6 +295,11 @@ pending Direct/native-format/session-expiry acceptance remain unchanged.
 
 Issue #6 extends **read-only** observations for getDpnMode/nodeLbMode and the existing listTunnels extras. See DPN_TUNNELS.md for exact fields/evidence, separate availability and the disabled reinitialize contract. Existing tunnel-code and backup contracts stay unchanged. No operational field is claimed owner-hardware verified.
 
+## Issue #7
+
+Presentation-only changes reuse the existing cache and operational responses.
+No new requests, mutation endpoints or native import/export contracts.
+
 PR #11 review: optional listTunnels fields are independently validated. Missing
 fields are unknown; unsupported/malformed activeIp representations are explicitly
 unavailable without discarding valid activeNum/other rows. Safe per-field model

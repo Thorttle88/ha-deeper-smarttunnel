@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 root = Path("custom_components/deeper_smarttunnel")
@@ -59,3 +61,23 @@ for name, digest in build["modules"].items():
     ), name
 assert set(build["modules"]) == {"panel.js", "locales.js"}
 print("Runtime distribution resources verified, including frontend build hashes")
+
+# All country assets are local, licensed and free of executable/external content.
+flags = root / "frontend/flags"
+index = json.loads((flags / "index.json").read_text())
+assert index["license"] == "MIT" and index["version"] == "7.5.0"
+assert len(index["codes"]) == len(set(index["codes"])) == 249
+assert {p.stem.upper() for p in flags.glob("*.svg")} == set(index["codes"])
+assert "Panayiotis Lipiridis" in (flags / "LICENSE").read_text()
+for country in index["codes"]:
+    assert re.fullmatch(r"[A-Z]{2}", country)
+    path = flags / f"{country.lower()}.svg"
+    svg = ET.fromstring(path.read_bytes())
+    assert "@import" not in path.read_text()
+    for element in svg.iter():
+        assert element.tag.split("}")[-1] not in {"script", "foreignObject"}
+        for key, value in element.attrib.items():
+            assert not key.lower().startswith("on")
+            if key.endswith("href"):
+                assert value.startswith("#") or value.startswith("data:")
+print("249 local ISO SVG flags and MIT license verified")

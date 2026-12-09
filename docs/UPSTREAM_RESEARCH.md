@@ -155,6 +155,15 @@ Official pages re-fetched: [Mode](https://deeper-network-inc.gitbook.io/deeper-c
 
 Fresh Deeper Tools 4.1 raw download SHA256 `32f6cdea057624ee060d5a8586551e9c7fbd9bf4c3c7907e97293fe1a0368ac3`; code-page extraction differs only by generated downloadURL/updateURL headers. No runtime source was copied.
 
+## Issue #7 presentation audit — 2026-12-09
+
+The principal Deeper upstream revisions remain those refreshed for Issue #6;
+no new AtomOS contracts are introduced. Presentation source: flag-icons 7.5.0
+(https://github.com/lipis/flag-icons), npm package ISO country metadata, SVG
+assets and MIT license inspected. Only iso:true two-letter country assets are
+bundled, with local license and distribution safety validation. No website
+logos or vendor UI code copied. See UI_UX.md for privacy and evidence.
+
 PR #11 review re-examines the same pinned getDpnMode/nodeLbMode/listTunnels vendor
 consumers and upstream fixtures: activeIp's table use is not proof every firmware
 returns a singular string. Unsupported optional field types are surfaced per field,
