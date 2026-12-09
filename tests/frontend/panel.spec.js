@@ -432,12 +432,14 @@ test("Coordinator cache changes propagate automatically without device reads or 
   expect(
     await panel.evaluate((e) => [e.search, e.sort, e.descending, e.page]),
   ).toEqual(["service", "domain", true, 2]);
-  await panel.evaluate((e) => {
-    e.disconnectedCallback();
-    e.connectedCallback();
-    e.connectedCallback();
-  });
-  expect(await panel.evaluate((e) => !!e.pollTimer)).toBeTruthy();
+  expect(
+    await panel.evaluate((e) => {
+      e.disconnectedCallback();
+      e.connectedCallback();
+      e.connectedCallback();
+      return !!e.pollTimer;
+    }),
+  ).toBeTruthy();
   await expect.poll(() => panel.evaluate((e) => e.haConnected)).toBeTruthy();
 });
 
@@ -781,4 +783,43 @@ test("Operational failure changes cached view without erasing routing or inventi
   await expect
     .poll(() => panel.evaluate((e) => e.data.operational.dpn.status))
     .toBe("available");
+});
+
+test("Local flags, monograms and accessible actions never contact route domains", async ({
+  page,
+}) => {
+  const external = [];
+  page.on("request", (request) => {
+    if (
+      !request.url().startsWith("http://127.0.0.1:3000/") &&
+      !request.url().startsWith("ws://127.0.0.1:3000/")
+    )
+      external.push(request.url());
+  });
+  const panel = await open(page, "en");
+  await panel.evaluate((e) => e.navigate("routing"));
+  await expect(panel.locator("tbody tr")).toHaveCount(50);
+  await expect(panel.locator(".monogram").first()).toBeVisible();
+  await expect(panel.locator("img.flag").first()).toBeVisible();
+  await expect
+    .poll(() =>
+      panel
+        .locator("img.flag")
+        .first()
+        .evaluate((e) => e.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(panel.locator("tbody")).toContainText("Latvia (LV)");
+  expect(await panel.evaluate((e) => e.countryCell("ZZ"))).toBe("ZZ");
+  expect(await panel.evaluate((e) => e.countryCell("<script>"))).toBe(
+    "<script>",
+  );
+  const copy = panel
+    .getByRole("button", { name: "Copy service00000.example", exact: true })
+    .first();
+  await expect(copy).toHaveAttribute("title", "Copy");
+  await copy.focus();
+  await expect(copy).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect(external).toEqual([]);
 });

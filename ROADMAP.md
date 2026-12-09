@@ -15,3 +15,6 @@ Each phase requires passing applicable tests and explicit maintainer approval fo
 PR #5 review gate for v0.2 writes: independently journal deletion intent; reconcile/verify history after crashes, validate protected full payloads, complete the new hardware recovery/cache/async acceptance cases. v0.1.3 remains read-only; passing synthetic tests does not authorize writes.
 
 Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize contract documented separately in docs/DPN_TUNNELS.md. Owner decision/hardware confirmation required before any write implementation. UI #7 coordinates on this navigation.
+
+- Issue #7: compact, local-asset HA panel presentation; owner visual/hardware
+  acceptance remains required. Resource-pack research follows separately (#8).

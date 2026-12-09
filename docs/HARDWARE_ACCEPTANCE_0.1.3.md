@@ -72,3 +72,15 @@ or HARs. Outstanding tests move here; they are not claimed passed by mocks/scree
 - Under a deliberately delayed test response, change CSV/mode/category/device,
   drop another file, leave/reopen the panel and change comparison selection.
   Old results must never appear in the new context. No Apply or device writes.
+
+## Issue #7 presentation acceptance
+
+- Inspect all six sections in RU/EN, native light/dark themes and custom themes,
+  narrow mobile, tablet, desktop and wide desktop. Whole-page horizontal scroll
+  must be absent; wide tables may scroll locally. Keyboard focus and action names
+  must remain usable; copy/download/confirmed local delete must still work.
+- Confirm Smart/Direct category parity, correct ISO labels/flags and literal unknown
+  codes, local domain monograms and no external favicon/domain requests.
+- Check staged CSV/Preview flow, human-readable backup dates/sizes and settings
+  interval in minutes. Compare against synthetic before/after screenshots without
+  publishing private hardware data. Operational health and rule shares stay distinct.

@@ -2,6 +2,8 @@
 
 ## 0.1.3-alpha (proposed; unreleased)
 
+- Issue #7: compact HA panel hierarchy, accessible local icons/ISO flags, localized countries, sortable distribution bars, responsive tables, three-stage CSV workflow and human-readable backup/settings values. No external favicons or routing writes.
+
 - Issue #6: separate read-only DPN/node-selection/tunnel metadata, independent stale observations and UI; no reinitialize or other AtomOS writes.
 
 - PR #5 review: tolerate corrupt legacy originals, revalidate retention protection, reconcile history with independent deletion-intent journal and prevent compatibility-copy duplication/resurrection.

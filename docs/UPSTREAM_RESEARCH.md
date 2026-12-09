@@ -154,3 +154,12 @@ Vendor mode state proves raw `smart/full/disabled`, separate `tunnelCode`, `smar
 Official pages re-fetched: [Mode](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-mode.md), [Tunnel](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-tunnel.md). They corroborate UI modes, not a universal wire/API or precedence guarantee. Source samples remain upstream observations; new code has synthetic tests, not owner hardware verification. Deeper Tools code page re-fetched; no new mutation behavior adopted.
 
 Fresh Deeper Tools 4.1 raw download SHA256 `32f6cdea057624ee060d5a8586551e9c7fbd9bf4c3c7907e97293fe1a0368ac3`; code-page extraction differs only by generated downloadURL/updateURL headers. No runtime source was copied.
+
+## Issue #7 presentation audit — 2026-12-09
+
+The principal Deeper upstream revisions remain those refreshed for Issue #6;
+no new AtomOS contracts are introduced. Presentation source: flag-icons 7.5.0
+(https://github.com/lipis/flag-icons), npm package ISO country metadata, SVG
+assets and MIT license inspected. Only iso:true two-letter country assets are
+bundled, with local license and distribution safety validation. No website
+logos or vendor UI code copied. See UI_UX.md for privacy and evidence.

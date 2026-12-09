@@ -55,3 +55,9 @@ firmware capability claim or wire format was added. Owner hardware evidence and
 pending Direct/native-format/session-expiry acceptance remain unchanged.
 
 Issue #6 extends **read-only** observations for getDpnMode/nodeLbMode and the existing listTunnels extras. See DPN_TUNNELS.md for exact fields/evidence, separate availability and the disabled reinitialize contract. Existing tunnel-code and backup contracts stay unchanged. No operational field is claimed owner-hardware verified.
+
+## Issue #7 presentation
+
+Local ISO flags, localized country labels and compact operational cards add no
+AtomOS endpoint or hardware claim. Rule distribution remains distinct from
+health. See [UI design](UI_UX.md) and actual synthetic screenshot gallery.
