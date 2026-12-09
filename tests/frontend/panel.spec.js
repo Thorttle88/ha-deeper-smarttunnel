@@ -822,6 +822,8 @@ test("Local flags, monograms and accessible actions never contact route domains"
     .getByRole("button", { name: "Copy service00000.example", exact: true })
     .first();
   await expect(copy).toHaveAttribute("title", "Copy");
+  // focus() does not wait for enabled controls while cached navigation refreshes.
+  await expect(copy).toBeEnabled();
   await copy.focus();
   await expect(copy).toBeFocused();
   await page.keyboard.press("Tab");

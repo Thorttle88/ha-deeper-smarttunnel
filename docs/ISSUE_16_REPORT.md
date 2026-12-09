@@ -36,8 +36,8 @@ coordinator view is admin-authenticated and excluded from distribution.
   suites **418 / 422 passed** on HA 2026.10.4 / 2026.12.0. HA12 warnings retained
   (88 including two new WS fixture requests); no warning/plugin disabled.
 - Existing 25 browser scenarios retained, plus six Issue #16 scenarios = **31**.
-  Local full 31-scenario run passed before the final localization/layout refinements;
-  focused typed/header and native language/layout sweeps also passed. Final exact
+  Local final full 31-scenario run passed (4.5 minutes); focused typed/header and
+  native language/layout sweeps also passed. Final exact
   head full CI results are recorded in the PR and linked Actions runs.
 - New visual sweep checks all six sections × six widths
   390/768/1440/1920/2560/3440 × RU/EN × light/dark at normal 100% CSS scale.
@@ -47,7 +47,10 @@ coordinator view is admin-authenticated and excluded from distribution.
 - Ruff, format, frontend format/build, distribution (module hashes, flags/notices),
   and git diff --check pass locally. Both HA/record combinations remain in CI;
   no previous test/scenario/check is removed or weakened.
-- A test-only View/View content selector typo was corrected. Manual visual review
+- A test-only View/View content selector typo was corrected. CI also exposed an
+  existing focus test racing the disabled state during navigation refresh; it now
+  explicitly waits for the button to be enabled before the unchanged focus check.
+  No retries/skips/timeouts were added. Manual visual review
   also found the old sticky pager covering table rows; it is now static and has a
   dedicated rectangle-intersection regression. No phantom success or skipped gate.
 
