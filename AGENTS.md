@@ -7,6 +7,7 @@
 - English identifiers, English primary README and Russian README_RU; complete English and Russian UI translations. Respond to maintainer in Russian.
 
 ## Workflow
+- GitHub is the durable source of requirements/review: read the assigned Issue and all comments, linked PR reviews/comments, this file, ROADMAP.md and applicable specifications before work; never assume chat history is available. Follow [GitHub workflow](docs/GITHUB_WORKFLOW.md). Record conflicts/scope changes in the Issue and its linked specification.
 - Read relevant code, tests and applicable AGENTS.md before modifying. Check git status and preserve unrelated edits. Use the existing architecture and smallest coherent change; avoid gratuitous refactors.
 - For nontrivial changes define acceptance criteria, implement, add regression tests, run relevant checks and inspect the diff. Do not stop at a plan when implementation is requested.
 - Use task branches and PRs. Never force-push, merge to main, publish releases or change repository visibility without maintainer approval. Do not invent successful test results.
