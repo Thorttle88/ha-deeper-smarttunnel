@@ -56,3 +56,26 @@ manual read vs cache polling, reconnect, multiple devices, existing sensors/serv
 CSV/backup integrity and prior regression scenarios. Do not induce mutation for
 acceptance or publish actual device/IP/configuration lists. Synthetic captures
 exercise UI only and do not certify hardware compatibility.
+
+## PR #11 review correction
+
+Vendor `assets__state.eF2SevIn.js` / `assets__state.Bl-YjL3W.js`
+getDpnMode/nodeLbMode consumers and upstream sample objects establish the raw
+mode keys/enums; `assets__index.BEP5kNDm.js` consumes activeNum/activeIp in the
+listTunnels table. These are source/fixture evidence, not universal firmware
+schemas. activeIp may be missing or another type: only a valid singular literal
+string is supported; other nonempty representations are not guessed or coerced.
+
+Each TunnelInfo now has `unavailable_fields` (safe model field names only).
+Malformed optional region/country/count/IP clears only that field and marks it
+unavailable; missing/empty fields remain unknown. Valid activeNum (including 0)
+and other rows survive. The overall details observation means the structural
+list/code inventory was parsed, not that every optional field is available.
+No old value is substituted as current after malformed field input. Structural
+failure still uses the existing explicitly stale observation fallback.
+
+DnsError now propagates from firmware, category and operational reads, like
+unsafe DNS destination and TLS/auth failures. An ordinary optional endpoint
+failure remains isolated; failure to resolve the device invalidates the read.
+Regression tests cover mixed valid/missing/malformed values, list/dict activeIp,
+and DNS failure at each optional read boundary. Backup formats are unchanged.

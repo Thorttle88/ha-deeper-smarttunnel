@@ -1457,12 +1457,16 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     let rows = d.tunnels
       .map((t) => {
         const info = (details?.value || []).find((r) => r.code === t);
+        const field = (key) =>
+          info?.unavailable_fields?.includes(key)
+            ? this.t("unavailable")
+            : (info?.[key] ?? this.t("unknown"));
         return {
           tunnel: t,
-          region: info?.region ?? "—",
-          country: info?.country ?? "—",
-          active_ips: info?.active_ips ?? "—",
-          active_ip: info?.active_ip ?? "—",
+          region: field("region"),
+          country: field("country"),
+          active_ips: field("active_ips"),
+          active_ip: field("active_ip"),
           smart_domain: a?.[t] ?? (a ? 0 : "—"),
           smart_ip: b?.[t] ?? (b ? 0 : "—"),
           share:

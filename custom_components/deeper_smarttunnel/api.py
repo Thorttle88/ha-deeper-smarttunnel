@@ -360,7 +360,7 @@ class AtomOSClient:
                 software = await self._request("GET", SOFTWARE)
                 if isinstance(software, dict):
                     firmware = firmware_version(software.get("softwareVersion"))
-            except (AuthenticationError, UnsafeDestination, TlsError):
+            except (AuthenticationError, UnsafeDestination, DnsError, TlsError):
                 raise
             except ApiError:
                 pass  # Unknown firmware never implies unsupported list capability.
@@ -369,7 +369,7 @@ class AtomOSClient:
                 try:
                     records = await self._read_section(category, path)
                     sections.append(Section(category, "available", records))
-                except (AuthenticationError, UnsafeDestination, TlsError):
+                except (AuthenticationError, UnsafeDestination, DnsError, TlsError):
                     raise
                 except ApiError as err:
                     # No stable firmware capability map exists. A failed read is
@@ -392,7 +392,7 @@ class AtomOSClient:
                     observations.append(
                         observed(parser(await self._request("GET", path)))
                     )
-                except (AuthenticationError, UnsafeDestination, TlsError):
+                except (AuthenticationError, UnsafeDestination, DnsError, TlsError):
                     raise
                 except (ValueError, TypeError, KeyError, ApiError) as err:
                     observations.append(

@@ -163,3 +163,8 @@ no new AtomOS contracts are introduced. Presentation source: flag-icons 7.5.0
 assets and MIT license inspected. Only iso:true two-letter country assets are
 bundled, with local license and distribution safety validation. No website
 logos or vendor UI code copied. See UI_UX.md for privacy and evidence.
+
+PR #11 review re-examines the same pinned getDpnMode/nodeLbMode/listTunnels vendor
+consumers and upstream fixtures: activeIp's table use is not proof every firmware
+returns a singular string. Unsupported optional field types are surfaced per field,
+not generalized into a new schema. No endpoint or hardware claim added.

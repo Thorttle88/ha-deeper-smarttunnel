@@ -299,3 +299,10 @@ Issue #6 extends **read-only** observations for getDpnMode/nodeLbMode and the ex
 
 Presentation-only changes reuse the existing cache and operational responses.
 No new requests, mutation endpoints or native import/export contracts.
+
+PR #11 review: optional listTunnels fields are independently validated. Missing
+fields are unknown; unsupported/malformed activeIp representations are explicitly
+unavailable without discarding valid activeNum/other rows. Safe per-field model
+names are exposed in `unavailable_fields`; no invented IP collection schema.
+DnsError propagates at all optional read boundaries; no successful snapshot is
+reported for a device-resolution failure. See DPN_TUNNELS.md and operational tests.

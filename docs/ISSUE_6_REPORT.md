@@ -31,3 +31,8 @@ backup v1/v2 and history are unchanged. Screenshot uses synthetic documentation 
 Potential reinitialize is NOT enabled. Owner decision is requested separately in
 Issue #6 before any future mutation implementation/hardware action, not as a
 blocker for this completed read-only scope.
+
+PR #11 review follow-up: independent optional-field validation and explicit
+unavailable field names preserve other tunnel counts; DnsError propagates rather
+than becoming optional failure. Nine additional regressions cover mixed field
+representations and four DNS read boundaries. Current CI/report is in PR comments.
