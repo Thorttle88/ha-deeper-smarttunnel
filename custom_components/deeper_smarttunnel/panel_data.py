@@ -1,7 +1,9 @@
 """Pure panel views; no HTTP calls, secrets, or frontend business rules."""
 
+import json
 from collections import Counter
 from dataclasses import asdict
+from ipaddress import ip_address
 
 from .inventory import Category, record_key
 from .planning import fingerprint
@@ -17,13 +19,27 @@ def filtered_records(section, options):
         r for r in rows if search in str(r.get("domain", r.get("ip", ""))).casefold()
     ]
     key = options.get("sort", "domain")
-    return sorted(
-        rows,
-        key=lambda row: str(
-            row.get(key, row.get("domain", row.get("ip", "")))
-        ).casefold(),
-        reverse=options.get("descending", False),
-    )
+    # Old clients default to domain even for IP categories. Keep that contract,
+    # but order literal addresses numerically, not lexicographically.
+    if key == "domain" and section.category in {Category.SMART_IP, Category.DIRECT_IP}:
+        key = "ip"
+
+    def value(row):
+        item = row.get(key)
+        if key == "route_type":
+            item = "direct"
+        if item is None or item == "":
+            return None
+        if key == "ip":
+            address = ip_address(item)
+            return (address.version, int(address))
+        return str(item).casefold()
+
+    rows.sort(key=lambda row: json.dumps(row, sort_keys=True))
+    known = [row for row in rows if value(row) is not None]
+    unknown = [row for row in rows if value(row) is None]
+    known.sort(key=value, reverse=options.get("descending", False))
+    return known + unknown
 
 
 def difference(before, after):

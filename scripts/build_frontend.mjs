@@ -8,6 +8,17 @@ const files = readdirSync(root)
   .filter((name) => name.endsWith(".js"))
   .sort();
 for (const language of ["en", "ru"]) {
+  const codes = JSON.parse(
+    readFileSync(`${root}/flags/index.json`, "utf8"),
+  ).codes;
+  if (
+    codes.some(
+      (code) =>
+        typeof translations[language].country_names?.[code] !== "string",
+    )
+  )
+    throw Error(`Missing country label ${language}`);
+
   const native = JSON.parse(
     readFileSync(
       `custom_components/deeper_smarttunnel/translations/${language}.json`,

@@ -80,4 +80,5 @@ for country in index["codes"]:
             assert not key.lower().startswith("on")
             if key.endswith("href"):
                 assert value.startswith("#") or value.startswith("data:")
-print("249 local ISO SVG flags and MIT license verified")
+assert "UNICODE LICENSE" in (root / "frontend/COUNTRY_NAMES_LICENSE").read_text()
+print("249 local ISO SVG flags, MIT and Unicode notices verified")

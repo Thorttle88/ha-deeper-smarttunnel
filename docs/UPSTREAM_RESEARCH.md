@@ -208,3 +208,31 @@ No new runtime contract or hardware certification. The design separates native
 catalog, local packs, private optional observations and future approved writes;
 see RESOURCE_PACKS_DESIGN.md. DNS ownership, ACL/routing precedence and actual
 appsData rule representation/completeness remain unresolved.
+
+## Issue #16 acceptance correction audit — 2026-12-09
+
+Rechecked current HEADs: eneasz/ha-deeper-connect remains
+9454b57d9a044a2a9af484d38e6c60e622bdaea8 (MIT), router research remains
+0e13ea9c08257cd63b5576e713e0fcec4e5aecd0 (MIT research; vendor assets excluded).
+The earlier API/coordinator/tests/history/license review is retained; re-read
+getDpnMode consumers and native UI translation semantics at these revisions.
+Vendor state.eF2SevIn.js assigns dpnMode/tunnelCode/smartTunnel/fullTunnel
+separately. Vendor index.gHG1NCGy.js explains fullTunnel specifically for Full
+Routing mode and Smart backup separately. No vendor source/assets copied.
+
+Deeper Tools v4.1 raw script refetched: SHA256
+32f6cdea057624ee060d5a8586551e9c7fbd9bf4c3c7907e97293fe1a0368ac3 (unchanged).
+Official [DPN Mode](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-mode.md)
+refetched and read, SHA256
+05f3c66cb9b05edaef762dc8cd5c6d5fb3fbb14f25f47bad3433ae6c53ac97e3.
+DOC describes Smart/Full/Disabled; these findings do not establish active traffic,
+precedence or owner mode-switch hardware validation. No owner mode was changed.
+
+Native HA frontend testing exposed its Intl.DisplayNames polyfill having only
+the host language loaded; explicitly requesting ru can then resolve to en.
+Country labels are now bundled RU/EN ISO names generated offline with Node
+24.22.3 / ICU 78.3 / Unicode 17.0, using the existing 249 ISO flag codes.
+Unicode License v3 and both third-party notices are bundled; regeneration is
+explicit scripts/update_country_names.mjs, never a runtime request or implicit
+build step. Unknown codes stay literal; no geography inferred from tunnel codes.
+The project remains MIT for original code. No CDN/favicon/vendor catalog reuse.
