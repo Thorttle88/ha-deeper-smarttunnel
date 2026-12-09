@@ -24,3 +24,5 @@ PR #5 review gate for v0.2 writes: independently journal deletion intent; reconc
 Each Issue gets its own branch/PR; this order does not authorize merges, tags,
 releases or device writes. Resource-pack research may be independent, but the
 current assignment requests it after UI/UX. See docs/GITHUB_WORKFLOW.md.
+
+Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize contract documented separately in docs/DPN_TUNNELS.md. Owner decision/hardware confirmation required before any write implementation. UI #7 coordinates on this navigation.
