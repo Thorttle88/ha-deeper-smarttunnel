@@ -2,6 +2,16 @@
 
 Read [AGENTS.md](AGENTS.md), [FIRST_TASK.md](FIRST_TASK.md) and [ATOMOS_API.md](ATOMOS_API.md). Work in task branches; never merge or release without approval. Use synthetic data only.
 
+## GitHub task workflow
+
+Requirements and reports live in GitHub; begin with the assigned Issue/comments,
+linked PR reviews, AGENTS.md, ROADMAP.md and applicable specifications.
+[Workflow and templates](docs/GITHUB_WORKFLOW.md) define the single-source process.
+Short instructions are sufficient:
+
+- `Выполни Issue #N, создай PR, не объединяй`.
+- `Исправь замечания PR #N, обнови PR`.
+
 ## Reproducible checks
 
 Baseline: Python 3.14, Home Assistant 2026.10.4, pytest-homeassistant-custom-component 0.13.375, Ruff 0.14.10. Direct development dependencies are pinned in requirements-dev.txt; the HA test plugin pins HA and its test tools. This is a mock-tested baseline, not a promise of firmware compatibility or support for untested HA versions.
@@ -24,8 +34,8 @@ GitHub Actions runs Ruff lint/format, pytest, runtime distribution checks, offic
 - `api.py`: bounded isolated aiohttp sessions, local-origin validation, login then protected inventory, strict schema and full pagination, no routing mutation methods.
 - `models.py`, `planning.py`: immutable normalized routes, strict CSV, deterministic merge/exact preview with initial-state fingerprint. Fingerprints are informational in this read-only alpha; there is no stale-plan execution path.
 - `coordinator.py`, `config_flow.py`, `sensor.py`, `__init__.py`: HA lifecycle, reauth/reconfigure, per-entry runtime state, availability, counts and administrator-only response actions.
-- `backup.py`: version-1 per-entry HA Store snapshot, read-back verification, no credentials. It is not a full HA backup; no restore/apply implementation exists.
-- Native HA forms/actions with complete English/Russian resources. No custom frontend, global device state, execution layer or fake controls.
+- `backup.py`, `history.py`: verified v1/v2 compatibility and retained private per-entry history/journal, cancellation drain and safe retention. Not a full HA backup; no device restore/Apply.
+- Native HA forms/actions and bundled admin panel with EN/RU resources; see docs/MANAGEMENT_PANEL.md and docs/BACKUP_HISTORY_RECOVERY.md. No execution layer or fake controls.
 
 Acceptance includes the synthetic 1053 → 955 regression (943 retained, 110 deleted, 12 added), encoding/normalization/conflicts, malformed/HTML/error responses, authentication/session expiry, repeated pages and inconsistent totals, timeout without retry, isolated devices and serialized reads, flow errors, reauth/reconfigure, reload/unload, unavailable states, admin permissions and backup verification/redaction. Partial writes, mutation capacity errors and recovery execution belong to v0.2; the alpha exposes no write execution to test. Exact preview is explicit and nonempty but cannot be confirmed into execution.
 
