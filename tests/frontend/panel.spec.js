@@ -98,7 +98,7 @@ test(`Native HA shell, four categories, ${RECORDS} rows, filtering sorting and p
   await expect(panel.locator("main")).toContainText("Список пуст");
   await shot(page, "05-direct-ip-empty");
   await nav(panel, "Туннели");
-  await expect(panel.locator("tbody tr")).toHaveCount(4);
+  await expect(panel.locator("[data-tunnels] tbody tr")).toHaveCount(4);
   await shot(page, "06-tunnels");
 });
 
@@ -731,4 +731,54 @@ test("Filtered download cannot complete into a changed filter context", async ({
   });
   expect(result).toBe("stale");
   expect(await panel.evaluate((e) => e.savedDownloads)).toBe(0);
+});
+
+test("Operational DPN and actual active IP counts are separate from routing counts", async ({
+  page,
+}) => {
+  const panel = await open(page, "en");
+  await expect(panel.locator("[data-operational]")).toContainText("Smart");
+  await expect(panel.locator("[data-operational]")).toContainText(
+    "Domain-aware",
+  );
+  await panel
+    .locator("nav")
+    .getByRole("button", { name: "Tunnels", exact: true })
+    .click();
+  await expect(
+    panel.getByRole("button", { name: "Refresh", exact: true }),
+  ).toBeEnabled();
+  await expect(panel.locator("[data-tunnels]")).toContainText("192.0.2.1");
+  await expect(panel.locator("[data-tunnels] tbody tr")).toHaveCount(4);
+  await panel.getByRole("textbox", { name: "Search", exact: true }).fill("JP");
+  await expect(panel.locator("[data-tunnels] tbody tr")).toHaveCount(1);
+  await expect(
+    panel.getByRole("button", { name: /reinitialize/i }),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: "test-results/screenshots/19-operational-tunnels.png",
+    fullPage: true,
+    animations: "disabled",
+  });
+});
+
+test("Operational failure changes cached view without erasing routing or inventing defaults", async ({
+  page,
+}) => {
+  const panel = await open(page, "en");
+  await panel.evaluate((e) => {
+    e.pollDelay = 100;
+    e.schedulePoll(0);
+  });
+  const count = await panel.evaluate((e) => e.data.counts.smart_domain);
+  await coordinator(page, panel, "operational_unavailable");
+  await expect(panel.locator("[data-operational]")).toContainText(
+    "Unavailable",
+  );
+  await expect(panel.locator("[data-operational]")).toContainText("Stale data");
+  expect(await panel.evaluate((e) => e.data.counts.smart_domain)).toBe(count);
+  await coordinator(page, panel, "restore");
+  await expect
+    .poll(() => panel.evaluate((e) => e.data.operational.dpn.status))
+    .toBe("available");
 });
