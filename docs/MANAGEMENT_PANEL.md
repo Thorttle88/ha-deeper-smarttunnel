@@ -1,4 +1,4 @@
-# Management panel — v0.1.3-alpha
+# Management panel — v0.1.4-alpha
 
 The sidebar **Deeper SmartTunnel** panel is installed with the integration. No
 Lovelace resource, add-on, CDN, Node.js or separate container is needed by users.
@@ -163,7 +163,7 @@ backups contain private routes, not an encrypted vault or a cryptographic signat
 
 ## Installation, migration and rollback
 
-Before merge, download the `deeper-smarttunnel-0.1.3-alpha` artifact from a successful PR GitHub Actions run (it contains the installable ZIP), or use the provided local ZIP from `feature/management-panel`: back up HA,
+Before merge, download the `deeper-smarttunnel-0.1.4-alpha` artifact from a successful PR GitHub Actions run (it contains the installable ZIP), or use the version PR branch ZIP from `chore/version-0.1.4-alpha`: back up HA,
 replace only `/config/custom_components/deeper_smarttunnel`, restart HA Core, and
 hard-refresh the browser if it retained an old module. Do not delete/re-create the
 config entry. All five old sensor identifiers, credentials, TLS settings and native

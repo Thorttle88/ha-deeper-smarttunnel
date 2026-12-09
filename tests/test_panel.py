@@ -76,7 +76,7 @@ async def test_panel_native_registration_reload_and_last_entry(hass, panel_entry
     entry, client = panel_entry
     panel = hass.data[DATA_PANELS][PANEL_PATH]
     assert panel.require_admin
-    assert panel.config["_panel_custom"]["module_url"].endswith("?v=0.1.3-alpha")
+    assert panel.config["_panel_custom"]["module_url"].endswith("?v=0.1.4-alpha")
     second = MockConfigEntry(
         domain=DOMAIN, title="Second", data={**DATA, "url": "http://second.local"}
     )
@@ -100,7 +100,7 @@ async def test_ws_admin_device_inventory_and_no_filter_network_reads(
     entry, client = panel_entry
     ws = await hass_ws_client(hass)
     devices = await ws_request(ws, "devices")
-    assert devices["success"] and devices["result"]["version"] == "0.1.3-alpha"
+    assert devices["success"] and devices["result"]["version"] == "0.1.4-alpha"
     assert len(devices["result"]["devices"]) == 1
     for category in Category:
         result = await ws_request(
