@@ -140,6 +140,35 @@ HA Store corruption handling (including automatic rename), executor semantics,
 coordinator cache metadata and HA frontend WebSocket ready/disconnected lifecycle
 were inspected for the storage/reconnect fixes.
 
+## Issue #6 audit (2026-12-09)
+
+Fetched all three upstream repositories again; HEADs remain eneasz `9454b57d9a044a2a9af484d38e6c60e622bdaea8`, router research `0e13ea9c08257cd63b5576e713e0fcec4e5aecd0`, Node-RED `615de018d90489efe1680e729866fca0bee94a54` (MIT licenses inspected). No upstream runtime code copied. Source files, not only README, reviewed:
+
+- `assets__state.eF2SevIn.js` SHA256 `2b4bb4c26a823561f19f99769c8f0cc1705fa8ea4c927e856f5a726e5bc45e0a`.
+- `assets__state.Bl-YjL3W.js` SHA256 `52d030a9725e7f593e81cddbec63501340381092594ee13c945aede7ca9987d6`.
+- `assets__index.BEP5kNDm.js` SHA256 `a62285e0fc8603491b1e8350c08dbec6d8a865570487d20d0b9a135e174af331`.
+- `assets__index.gHG1NCGy.js` SHA256 `e30a31b0d5a3a5882733a13407bde28ed56f9923039c983e2d61aada9ce93ac1`.
+
+Vendor mode state proves raw `smart/full/disabled`, separate `tunnelCode`, `smartTunnel`, `fullTunnel`; tunnel UI uses `activeNum` and singular `activeIp`, not rule counters. Node selection values `none/random/domain/rr` have vendor labels Regular/Random/Domain-Aware/Round-Robin. Reinitialize handler posts `{tunnelCode}`; switch-node uses `{tunnelCode,currentIp}` and is a distinct mutation. Vendor text mentions three IPs; this is not adopted as a firmware-independent constant. Upstream health inference from missing activeNum/activeIp is deliberately not copied.
+
+Official pages re-fetched: [Mode](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-mode.md), [Tunnel](https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-tunnel.md). They corroborate UI modes, not a universal wire/API or precedence guarantee. Source samples remain upstream observations; new code has synthetic tests, not owner hardware verification. Deeper Tools code page re-fetched; no new mutation behavior adopted.
+
+Fresh Deeper Tools 4.1 raw download SHA256 `32f6cdea057624ee060d5a8586551e9c7fbd9bf4c3c7907e97293fe1a0368ac3`; code-page extraction differs only by generated downloadURL/updateURL headers. No runtime source was copied.
+
+## Issue #7 presentation audit — 2026-12-09
+
+The principal Deeper upstream revisions remain those refreshed for Issue #6;
+no new AtomOS contracts are introduced. Presentation source: flag-icons 7.5.0
+(https://github.com/lipis/flag-icons), npm package ISO country metadata, SVG
+assets and MIT license inspected. Only iso:true two-letter country assets are
+bundled, with local license and distribution safety validation. No website
+logos or vendor UI code copied. See UI_UX.md for privacy and evidence.
+
+PR #11 review re-examines the same pinned getDpnMode/nodeLbMode/listTunnels vendor
+consumers and upstream fixtures: activeIp's table use is not proof every firmware
+returns a singular string. Unsupported optional field types are surfaced per field,
+not generalized into a new schema. No endpoint or hardware claim added.
+
 ## Issue #8 resource-pack audit — 2026-12-09
 
 Re-fetched upstream HEADs: eneasz/ha-deeper-connect remains

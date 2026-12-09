@@ -377,6 +377,11 @@ async def panel_command(hass, connection, msg):
                         {r.country for r in section.records if hasattr(r, "country")}
                     ),
                     **statistics(snapshot),
+                    "operational": {
+                        "dpn": asdict(snapshot.dpn),
+                        "node_selection": asdict(snapshot.node_selection),
+                        "tunnels": asdict(snapshot.tunnel_details),
+                    },
                     **metadata(coordinator),
                     "version": hass.data[DOMAIN]["version"],
                 }

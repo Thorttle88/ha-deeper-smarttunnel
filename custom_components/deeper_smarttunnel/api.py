@@ -31,6 +31,15 @@ from .errors import (
 from .inventory import Category, Section, firmware_version, parse_record, record_key
 from .models import Route, code
 from .network import DeviceResolver, validate_url
+from .operational import (
+    DPN_MODE,
+    NODE_MODE,
+    Observation,
+    dpn_mode,
+    node_mode,
+    observed,
+    tunnel_info,
+)
 from .response import check_business_error, response_shape, whitelist_page
 from .tls import TlsSettings, classify_tls_error
 
@@ -92,6 +101,9 @@ class Snapshot:
     tunnels: tuple[str, ...]
     sections: tuple[Section, ...] = ()
     firmware: str | None = None
+    dpn: Observation = Observation()
+    node_selection: Observation = Observation()
+    tunnel_details: Observation = Observation()
 
     def section(self, category):
         if category == Category.SMART_DOMAIN:
@@ -120,9 +132,12 @@ class AtomOSClient:
         password,
         *,
         expanded_inventory=False,
+        operational_inventory=False,
         tls_mode=TLS_STRICT,
         certificate_fingerprint=None,
     ):
+        self.operational_inventory = operational_inventory
+        self._operational = (Observation(), Observation(), Observation())
         self.expanded_inventory = expanded_inventory
         self.url = validate_url(url)
         self.tls = TlsSettings.for_url(self.url, tls_mode, certificate_fingerprint)
@@ -175,6 +190,8 @@ class AtomOSClient:
             TUNNELS: "tunnels",
             LOGIN: "login",
             SOFTWARE: "firmware",
+            DPN_MODE: "dpn_mode",
+            NODE_MODE: "node_selection",
         }.get(path, "other")
         self.last_operation = operation if operation != "other" else None
         self.http_status = None
@@ -343,7 +360,7 @@ class AtomOSClient:
                 software = await self._request("GET", SOFTWARE)
                 if isinstance(software, dict):
                     firmware = firmware_version(software.get("softwareVersion"))
-            except (AuthenticationError, UnsafeDestination, TlsError):
+            except (AuthenticationError, UnsafeDestination, DnsError, TlsError):
                 raise
             except ApiError:
                 pass  # Unknown firmware never implies unsupported list capability.
@@ -352,7 +369,7 @@ class AtomOSClient:
                 try:
                     records = await self._read_section(category, path)
                     sections.append(Section(category, "available", records))
-                except (AuthenticationError, UnsafeDestination, TlsError):
+                except (AuthenticationError, UnsafeDestination, DnsError, TlsError):
                     raise
                 except ApiError as err:
                     # No stable firmware capability map exists. A failed read is
@@ -360,7 +377,30 @@ class AtomOSClient:
                     sections.append(
                         Section(category, "unavailable", error=err.category)
                     )
-        return Snapshot(routes, codes, tuple(sections), firmware)
+        dpn, node, details = self._operational
+        if self.operational_inventory:
+            try:
+                details = observed(tunnel_info(tunnels))
+            except (ValueError, KeyError, TypeError, ApiError):
+                details = details.failed("unknown_response")
+            observations = []
+            for path, parser, previous in (
+                (DPN_MODE, dpn_mode, dpn),
+                (NODE_MODE, node_mode, node),
+            ):
+                try:
+                    observations.append(
+                        observed(parser(await self._request("GET", path)))
+                    )
+                except (AuthenticationError, UnsafeDestination, DnsError, TlsError):
+                    raise
+                except (ValueError, TypeError, KeyError, ApiError) as err:
+                    observations.append(
+                        previous.failed(getattr(err, "category", "unknown_response"))
+                    )
+            dpn, node = observations
+            self._operational = dpn, node, details
+        return Snapshot(routes, codes, tuple(sections), firmware, dpn, node, details)
 
     async def _read_section(self, category, path):
         records = {}
