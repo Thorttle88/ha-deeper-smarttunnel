@@ -29,3 +29,17 @@ Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize c
 
 - Issue #7: compact, local-asset HA panel presentation; owner visual/hardware
   acceptance remains required. Resource-pack research follows separately (#8).
+
+## Issue #8: resource packs (design delivered, implementation deferred)
+
+- Design local JSON pack registry, provenance/license/confidence, revision diff
+  and separate per-device typed bindings; no real catalog or collector now.
+- First future MVP: admin-only local import/validation and scoped Merge Preview,
+  synthetic fixtures and unknown/shared/manual ownership protection. Existing
+  CSV Exact remains full-category semantics; pack Exact needs a proven ledger.
+- Separate gates for cross-category Direct moves, native App Relocator/ACL
+  precedence, licensed curated catalogs, and opt-in private log observation.
+- Future Apply requires independently approved writes and owner acceptance of
+  verified retained backup/recovery. No native sentinels in Smart rules, no
+  domain-derived automatic favicon/source fetch or background collection.
+- See docs/RESOURCE_PACKS_DESIGN.md for staged acceptance and unresolved choices.
