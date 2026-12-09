@@ -1,6 +1,7 @@
 # Merge preparation and version 0.1.4-alpha
 
-Status: ready for validation/review, **not permission to merge**. Owner source:
+Status: version-only PR #15 is open for review; the four prior merges are completed
+as recorded below. **No permission to merge this version PR**. Owner source:
 [Issue #14](https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/14),
 [exact specification](specifications/v0.1.4-alpha-preparation.md).
 No auto-merge, main push, release, tag or AtomOS write is authorized now.
@@ -92,6 +93,21 @@ Run the existing full CI matrix unchanged; record actual head/run/results in
 Issue #14 and the version PR. Local checks: Ruff and format, pytest in both HA
 venvs, npm format/build/tests, distribution and git diff --check. Browser header
 and panel API/cache-buster tests must agree with the new manifest version.
+
+## Version-only follow-up and frontend build
+
+The owner reiterated version-only scope and full CI without merge/release:
+[Issue #14 amendment](https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/14#issuecomment-7550532844).
+PR #15 is reused instead of creating a duplicate version PR. CHANGELOG reflects
+the already merged baseline and does not present its features as new code here.
+
+The frontend modules and assets are unchanged from main. `npm run build` verifies
+the two self-contained modules and build.json SHA-256 values; a version-only
+manifest bump does not require changing module bytes/hashes. Backend supplies the
+panel version and versioned module URL; existing Python and real-browser tests
+assert 0.1.4-alpha. Current README/install instructions, manifest and CI ZIP/artifact
+names are aligned. Historical reports/screenshots keep their original labels.
+All CI checks/matrix remain enabled; actual fresh results are recorded in #14/#15.
 
 ## Install, rollback and hardware gate
 

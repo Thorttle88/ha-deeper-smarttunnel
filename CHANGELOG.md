@@ -2,9 +2,10 @@
 
 ## 0.1.4-alpha (proposed; unreleased)
 
-- Consolidates approved GitHub workflow (#10), read-only DPN/tunnel observations and review fixes (#11), panel UX and review fixes (#12), and resource-pack research only (#13).
-- Updates manifest, CI ZIP/artifact names, current installation documentation and version expectations to 0.1.4-alpha; no new AtomOS operations, entity/schema migration or backup format change.
-- Merge preparation is gated by explicit owner confirmation; no release or tag is published. Historical 0.1.3 specifications/evidence remain unchanged.
+- Packaging-only version bump for the already merged GitHub workflow (#10), read-only DPN/tunnel observations and review fixes (#11), panel UX and review fixes (#12), and resource-pack research only (#13); no new functionality.
+- Updates manifest, CI ZIP/artifact names, current installation documentation and existing version expectations to 0.1.4-alpha. Entity IDs, configuration, CSV and backup formats remain unchanged.
+- Frontend build verified: unchanged bundled modules obtain the version from backend manifest metadata; no JavaScript behavior or asset changes are needed.
+- The separate version PR remains open for review. No release or tag is published; historical 0.1.3 specifications/evidence and pending hardware acceptance are preserved.
 
 ## 0.1.3-alpha (proposed; unreleased)
 
