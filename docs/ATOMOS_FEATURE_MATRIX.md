@@ -61,3 +61,15 @@ Issue #6 extends **read-only** observations for getDpnMode/nodeLbMode and the ex
 Local ISO flags, localized country labels and compact operational cards add no
 AtomOS endpoint or hardware claim. Rule distribution remains distinct from
 health. See [UI design](UI_UX.md) and actual synthetic screenshot gallery.
+
+## Issue #8 research refinement
+
+- Native App Relocator: SRC/JS maps ZZ Not Set and LL Direct in its selector;
+  appsData normalized object is HW-upstream evidence, not owner/integration HW.
+  Empty sample rules do not establish rule item schema or completeness.
+- Resource packs: proposed **separate local module**, not native App Relocator;
+  design/prototype only, no runtime/catalog/collector/writes. Exact pack scope
+  requires ownership protection and is distinct from full-category Exact.
+- Access Control: client-level policy remains separate; cross-mechanism priority
+  and nonempty native app rule details need private, controlled future research.
+- See [design](RESOURCE_PACKS_DESIGN.md) and pinned [audit](UPSTREAM_RESEARCH.md).
