@@ -2,6 +2,10 @@
 
 ## 0.1.3-alpha (proposed; unreleased)
 
+- PR #11 review: preserve valid tunnel metadata when an optional field is malformed; expose per-field unavailability and propagate device DNS failures.
+
+- Issue #6: separate read-only DPN/node-selection/tunnel metadata, independent stale observations and UI; no reinitialize or other AtomOS writes.
+
 - PR #5 review: tolerate corrupt legacy originals, revalidate retention protection, reconcile history with independent deletion-intent journal and prevent compatibility-copy duplication/resurrection.
 - PR #5 review: lifecycle-owned backend-cache polling, HA/AtomOS/stale status separation and context/request-ID guards for Preview, comparisons, file/drop/download operations.
 - PR #5 review: executor-backed large snapshot computations, signature-validated metadata cache, real-file crash regressions, delayed-response browser tests and reproducible 20/200-copy heartbeat benchmarks. Retention settings explicitly defer cleanup until the next verified backup.

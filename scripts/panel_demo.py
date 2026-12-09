@@ -51,10 +51,28 @@ async def main(port, records, state_file):
         assert method == "GET" or (method == "POST" and path == LOGIN)
         if path == LOGIN:
             return {"success": True}
+        if path == "/api/smartRoute/getDpnMode":
+            return {
+                "dpnMode": "smart",
+                "tunnelCode": "LV",
+                "smartTunnel": "LV",
+                "fullTunnel": "US",
+            }
+        if path == "/api/smartRoute/nodeLbMode":
+            return {"mode": "domain"}
         if path == SOFTWARE:
             return {"softwareVersion": "2.0.7.h2"}
         if path == TUNNELS:
-            return [{"tunnelCode": c} for c in ("US", "LV", "DE", "JP")]
+            return [
+                {
+                    "tunnelCode": c,
+                    "regionCode": "EUN",
+                    "countryCode": c,
+                    "activeNum": i + 1,
+                    "activeIp": f"192.0.2.{i + 1}",
+                }
+                for i, c in enumerate(("US", "LV", "DE", "JP"))
+            ]
         start = (kwargs["params"]["pageNo"] - 1) * 100
         if path == WHITELIST:
             rows = [
@@ -131,6 +149,16 @@ async def main(port, records, state_file):
                     UpdateFailed(
                         translation_domain="deeper_smarttunnel",
                         translation_key="cannot_connect",
+                    )
+                )
+            elif data.get("state") == "operational_unavailable":
+                coordinator.async_set_updated_data(
+                    replace(
+                        coordinator.data,
+                        dpn=coordinator.data.dpn.failed("device_unavailable"),
+                        node_selection=coordinator.data.node_selection.failed(
+                            "unknown_response"
+                        ),
                     )
                 )
             elif data.get("state") in {"available", "restore"}:

@@ -689,6 +689,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   overview(main) {
+    this.operationalView(main);
     const d = this.data;
     main.append(
       el(
@@ -912,40 +913,175 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
     );
   }
+  operationalView(main) {
+    const op = this.data.operational || {};
+    const dpn = op.dpn || {},
+      node = op.node_selection || {};
+    const state = dpn.value || {};
+    const observationStatus = (o) =>
+      `${this.t(o.status || "unknown")}${o.error ? ` · ${translations[this.lang].errors[o.error] || this.t("error")}` : ""}`;
+    main.append(
+      el(
+        "section",
+        { class: "card", "data-operational": "true" },
+        el("h3", {}, this.t("dpn_state")),
+        this.table(
+          [
+            {
+              field: this.t("dpn_mode"),
+              value: state.mode
+                ? this.t(`dpn_${state.mode}`)
+                : this.t("unknown"),
+              status: observationStatus(dpn),
+              last_success: dpn.last_success
+                ? new Date(dpn.last_success).toLocaleString(this.lang)
+                : "—",
+            },
+            {
+              field: this.t("smart_backup"),
+              value: state.smart_backup ?? "—",
+              status: observationStatus(dpn),
+            },
+            {
+              field: this.t("full_target"),
+              value: state.full_target ?? "—",
+              status: observationStatus(dpn),
+            },
+            {
+              field: this.t("selected_tunnel"),
+              value: state.selected ?? "—",
+              status: observationStatus(dpn),
+            },
+            {
+              field: this.t("node_selection"),
+              value: node.value
+                ? this.t(`node_${node.value}`)
+                : this.t("unknown"),
+              status: observationStatus(node),
+              last_success: node.last_success
+                ? new Date(node.last_success).toLocaleString(this.lang)
+                : "—",
+            },
+          ],
+          ["field", "value", "status", "last_success"],
+        ),
+        dpn.stale || node.stale || this.data.stale
+          ? el("p", { class: "notice" }, this.t("stale"))
+          : null,
+        el("p", { class: "muted" }, this.t("operational_hint")),
+      ),
+    );
+  }
   tunnelsView(main) {
     const d = this.data;
     const a = d.distribution.smart_domain,
       b = d.distribution.smart_ip;
-    main.append(
-      this.table(
-        d.tunnels.map((t) => ({
+    const details = d.operational?.tunnels;
+    if (this.view === "tunnels") {
+      this.operationalView(main);
+      main.append(el("p", { class: "notice" }, this.t("active_not_health")));
+      main.append(
+        this.label(
+          "search",
+          el("input", {
+            value: this.tunnelSearch || "",
+            "data-focus": "tunnel-search",
+            oninput: (e) => {
+              this.tunnelSearch = e.target.value;
+              this.render();
+            },
+          }),
+        ),
+        this.label(
+          "sort",
+          this.selection(
+            "sort",
+            ["tunnel", "region", "country", "active_ips"].map((k) => [
+              k,
+              this.t(k),
+            ]),
+            (v) => {
+              this.tunnelSort = v;
+              this.render();
+            },
+            this.tunnelSort || "tunnel",
+          ),
+        ),
+      );
+    }
+    let rows = d.tunnels
+      .map((t) => {
+        const info = (details?.value || []).find((r) => r.code === t);
+        const field = (key) =>
+          info?.unavailable_fields?.includes(key)
+            ? this.t("unavailable")
+            : (info?.[key] ?? this.t("unknown"));
+        return {
           tunnel: t,
+          region: field("region"),
+          country: field("country"),
+          active_ips: field("active_ips"),
+          active_ip: field("active_ip"),
           smart_domain: a?.[t] ?? (a ? 0 : "—"),
           smart_ip: b?.[t] ?? (b ? 0 : "—"),
           share:
             a && b
               ? `${((((a[t] || 0) + (b[t] || 0)) * 100) / Math.max(1, d.counts.smart_domain + d.counts.smart_ip)).toFixed(1)}%`
               : "—",
-        })),
-        ["tunnel", "smart_domain", "smart_ip", "share"],
-        (r) => [
-          this.button("smart_domain", () => {
-            this.view = "routing";
-            this.category = "smart_domain";
-            this.tunnel = r.tunnel;
-            this.page = 1;
-            this.load();
-          }),
-          this.button("smart_ip", () => {
-            this.view = "routing";
-            this.category = "smart_ip";
-            this.tunnel = r.tunnel;
-            this.page = 1;
-            this.load();
-          }),
-        ],
-      ),
+        };
+      })
+      .filter((r) =>
+        Object.values(r)
+          .join(" ")
+          .toLowerCase()
+          .includes((this.tunnelSearch || "").toLowerCase()),
+      );
+    const sort = this.tunnelSort || "tunnel";
+    rows.sort((a, b) =>
+      typeof a[sort] === "number" && typeof b[sort] === "number"
+        ? b[sort] - a[sort]
+        : String(a[sort]).localeCompare(String(b[sort])),
     );
+    if (this.view === "tunnels" && details)
+      main.append(
+        el(
+          "p",
+          { class: "muted" },
+          `${this.t(details.status)} · ${this.t("last_success")}: ${details.last_success ? new Date(details.last_success).toLocaleString(this.lang) : "—"}${details.stale || d.stale ? ` · ${this.t("stale")}` : ""}`,
+        ),
+      );
+    const tunnelTable = this.table(
+      rows,
+      this.view === "tunnels"
+        ? [
+            "region",
+            "country",
+            "tunnel",
+            "active_ips",
+            "active_ip",
+            "smart_domain",
+            "smart_ip",
+            "share",
+          ]
+        : ["tunnel", "smart_domain", "smart_ip", "share"],
+      (r) => [
+        this.button("smart_domain", () => {
+          this.view = "routing";
+          this.category = "smart_domain";
+          this.tunnel = r.tunnel;
+          this.page = 1;
+          this.load();
+        }),
+        this.button("smart_ip", () => {
+          this.view = "routing";
+          this.category = "smart_ip";
+          this.tunnel = r.tunnel;
+          this.page = 1;
+          this.load();
+        }),
+      ],
+    );
+    main.append(el("section", { "data-tunnels": "true" }, tunnelTable));
   }
   importView(main) {
     this.categoryTabs(main);

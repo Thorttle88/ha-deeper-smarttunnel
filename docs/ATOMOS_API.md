@@ -292,3 +292,12 @@ PR #5 reliability review adds only HA-local history recovery/deletion intent,
 cache summaries and frontend lifecycle/context guards. No AtomOS endpoint, write,
 firmware capability claim or wire format was added. Owner hardware evidence and
 pending Direct/native-format/session-expiry acceptance remain unchanged.
+
+Issue #6 extends **read-only** observations for getDpnMode/nodeLbMode and the existing listTunnels extras. See DPN_TUNNELS.md for exact fields/evidence, separate availability and the disabled reinitialize contract. Existing tunnel-code and backup contracts stay unchanged. No operational field is claimed owner-hardware verified.
+
+PR #11 review: optional listTunnels fields are independently validated. Missing
+fields are unknown; unsupported/malformed activeIp representations are explicitly
+unavailable without discarding valid activeNum/other rows. Safe per-field model
+names are exposed in `unavailable_fields`; no invented IP collection schema.
+DnsError propagates at all optional read boundaries; no successful snapshot is
+reported for a device-resolution failure. See DPN_TUNNELS.md and operational tests.

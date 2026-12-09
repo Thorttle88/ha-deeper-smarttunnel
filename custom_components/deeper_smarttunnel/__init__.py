@@ -154,6 +154,7 @@ async def async_setup_entry(hass, entry):
         entry.data[CONF_USERNAME],
         entry.data[CONF_PASSWORD],
         expanded_inventory=True,
+        operational_inventory=True,
         tls_mode=entry.data.get(CONF_TLS_MODE, TLS_STRICT),
         certificate_fingerprint=entry.data.get(CONF_CERTIFICATE_FINGERPRINT),
     )
