@@ -21,7 +21,7 @@ async function open(page, lang = "ru") {
   await page.goto("/deeper-smarttunnel");
   const panel = page.locator("deeper-smarttunnel-panel");
   await expect(panel).toBeVisible();
-  await expect(panel.locator("header")).toContainText("0.1.3-alpha");
+  await expect(panel.locator("header")).toContainText("0.1.4-alpha");
   const confirm = page.getByRole("button", { name: "Confirm", exact: true });
   await confirm.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
   if (await confirm.isVisible()) {
@@ -40,7 +40,7 @@ async function open(page, lang = "ru") {
     }),
   ).toBeEnabled();
   await expect(panel.locator("h1")).toContainText("Deeper SmartTunnel");
-  await expect(panel.locator("header")).toContainText("0.1.3-alpha");
+  await expect(panel.locator("header")).toContainText("0.1.4-alpha");
   return panel;
 }
 async function shot(page, name) {

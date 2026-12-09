@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4-alpha (proposed; unreleased)
+
+- Consolidates approved GitHub workflow (#10), read-only DPN/tunnel observations and review fixes (#11), panel UX and review fixes (#12), and resource-pack research only (#13).
+- Updates manifest/current installation documentation and version expectations to 0.1.4-alpha; no new AtomOS operations, entity/schema migration or backup format change.
+- Merge preparation is gated by explicit owner confirmation; no release or tag is published. Historical 0.1.3 specifications/evidence remain unchanged.
+
 ## 0.1.3-alpha (proposed; unreleased)
 
 - PR #12 review: partial Smart distributions remain unknown, complete shares show percentages/country metadata, and tunnel links reset filters through shared navigation.
