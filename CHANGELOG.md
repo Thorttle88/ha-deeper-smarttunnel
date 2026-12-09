@@ -2,6 +2,18 @@
 
 ## 0.1.4-alpha (proposed; unreleased)
 
+### UI acceptance corrections (#16; version unchanged)
+
+- Equal solid category borders and blue/green/purple/teal accents; responsive flag/country/domain/IPv6 layout and explicit distribution percentages without duplicate country codes.
+- Accessible ASC/DESC column headers in all data tables, raw typed ordering with unknown-last and stable ties; full cached server routing and full local preview/diff sorting before pagination, isolated sort state and no extra AtomOS reads.
+- Mode-aware DPN summary separates Smart backup and stored Full target/raw selection, with read-success wording and preserved stale/unavailable states. JSON size header matches human-readable units.
+- Bundle licensed RU/EN country names to avoid HA host-locale polyfill fallback; synthetic native Chromium visual/sort regressions, no device writes or version change.
+
+- PR #17 review: preserve DPN disclosure state per device/section through polling/reconnect; sort countries by visible RU/EN names across the full filtered inventory, and search localized tunnel countries. Legacy WebSocket requests without language keep ISO ordering.
+
+### Version packaging (#15)
+
+
 - Packaging-only version bump for the already merged GitHub workflow (#10), read-only DPN/tunnel observations and review fixes (#11), panel UX and review fixes (#12), and resource-pack research only (#13); no new functionality.
 - Updates manifest, CI ZIP/artifact names, current installation documentation and existing version expectations to 0.1.4-alpha. Entity IDs, configuration, CSV and backup formats remain unchanged.
 - Frontend build verified: unchanged bundled modules obtain the version from backend manifest metadata; no JavaScript behavior or asset changes are needed.

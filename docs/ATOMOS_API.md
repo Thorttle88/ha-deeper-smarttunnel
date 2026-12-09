@@ -322,3 +322,30 @@ priority relative to App Relocator/Smart/Direct/global DPN is unestablished.
 Proposed local JSON packs and typed device bindings are documented in
 [RESOURCE_PACKS_DESIGN.md](RESOURCE_PACKS_DESIGN.md). No service schema changes,
 pack Exact semantics, collection or future Apply are implemented by this research.
+
+## Issue #16 — cached presentation sorting and DPN labels
+
+No AtomOS endpoint/client or response-model change. Existing panel `sort` and
+`descending` remain backward compatible; `route_type` is additionally accepted
+for Direct tables. Routing sorts the **entire filtered coordinator inventory**
+before page slicing in the executor. IP literals use family/numeric address order;
+text uses casefold, ties are deterministic and missing values stay last in both
+directions. Sorting/filtering does not read AtomOS.
+
+Preview/comparison retain their existing full bounded report responses. Frontend
+sorts these complete filtered arrays **before** local pagination; raw values are
+used for numbers, percentages, IPs, creation dates and before/after record keys.
+No change to the preview plan or downloaded report content.
+
+`fullTunnel` remains a stored Full Route target, not a current global exit in
+Smart. Smart summary displays Smart backup; Full summary displays Full target;
+Disabled has no active target summary. Saved targets and raw `tunnelCode` are in
+explained details. A successful observation is labelled Read successfully, not
+Connected to that tunnel. Unknown/unavailable/stale states are preserved.
+
+
+PR #17 review: the local panel WebSocket accepts optional `language: en | ru`.
+For `sort: country`, it orders bundled visible country labels on the complete
+filtered snapshot before slicing a page. Omitting language preserves ISO ordering.
+This parameter is never sent to AtomOS; unsupported values are rejected. Country
+names load once in the existing inventory executor, not the HA event loop.

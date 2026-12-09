@@ -314,11 +314,40 @@ function icon(key) {
 const polish = `
 :host{font-size:14px;line-height:1.45}header{padding:10px 18px;gap:10px}header h1{font-size:18px}header .muted{font-size:12px}header .status{font-weight:600;border:1px solid var(--divider-color);border-radius:16px;padding:4px 10px}.status.connected{color:var(--success-color,#22863a)}.status.unavailable,.status.connection-lost{color:var(--warning-color,#a76200)}
 .layout{grid-template-columns:176px minmax(0,1fr)}main{min-width:0;overflow-wrap:anywhere;padding:18px 22px}nav{gap:5px;border-inline-end:1px solid var(--divider-color)}nav button{display:flex;align-items:center;gap:9px;text-align:start;border-radius:8px}nav button[aria-current=page]{background:var(--primary-color);color:var(--text-primary-color,#fff);font-weight:600}
-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.3}button svg{flex-shrink:0}.grid{gap:12px;margin:12px 0 20px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.metric{position:relative;text-align:start;display:grid;grid-template-columns:24px minmax(0,1fr);align-content:start;gap:6px 10px;padding:15px 16px;box-shadow:0 1px 3px #0001;border-inline-start:4px solid var(--primary-color)}.metric strong{grid-column:2;font-size:30px;font-weight:650;line-height:1.15}.metric[data-category^=direct]{border-inline-start-color:var(--success-color,#388e3c)}.metric[data-category$=_ip]{border-inline-start-style:double}.metric .action-icon{margin-top:3px}.metric:not([data-category]){display:flex;flex-direction:column;align-items:flex-start}.card{min-width:0;border-radius:10px;margin-bottom:14px}.toolbar{gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}.toolbar label{min-width:120px}.toolbar input{max-width:320px}input,select{min-height:38px}h2{font-size:22px;margin-bottom:14px}h3{font-size:16px;font-weight:600}p.muted{font-size:13px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.3}button svg{flex-shrink:0}.grid{gap:12px;margin:12px 0 20px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.metric{position:relative;text-align:start;display:grid;grid-template-columns:24px minmax(0,1fr);align-content:start;gap:6px 10px;padding:15px 16px;box-shadow:0 1px 3px #0001;border-inline-start:4px solid var(--primary-color)}.metric strong{grid-column:2;font-size:30px;font-weight:650;line-height:1.15}.metric[data-category^=direct]{border-inline-start-color:var(--success-color,#388e3c)}.metric .action-icon{margin-top:3px}.metric:not([data-category]){display:flex;flex-direction:column;align-items:flex-start}.card{min-width:0;border-radius:10px;margin-bottom:14px}.toolbar{gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}.toolbar label{min-width:120px}.toolbar input{max-width:320px}input,select{min-height:38px}h2{font-size:22px;margin-bottom:14px}h3{font-size:16px;font-weight:600}p.muted{font-size:13px}
 .table-wrap{max-width:100%;border:1px solid var(--divider-color);border-radius:9px;overflow:auto;max-height:68vh}table{font-size:14px;width:100%;table-layout:auto}th,td{padding:8px 11px}th{position:sticky;top:0;z-index:1;background:var(--secondary-background-color);font-size:13px}tbody tr:nth-child(even){background:color-mix(in srgb,var(--primary-text-color) 3%,transparent)}tbody tr:hover{background:color-mix(in srgb,var(--primary-color) 8%,transparent)}.col-domain{min-width:240px;max-width:450px}.col-ip{min-width:180px}.col-region,.col-country{max-width:200px}.col-status{white-space:normal;min-width:140px}.col-share,.col-active_ips{font-variant-numeric:tabular-nums}.actions{min-width:190px!important;white-space:nowrap!important}td.actions>button{margin:2px}.icon-action{min-width:32px;min-height:32px;padding:6px}.icon-action .button-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.icon-action[data-action=delete]{color:var(--error-color,#b3261e)}.flag{width:22px;height:16px;vertical-align:middle;border:1px solid var(--divider-color);margin-inline-end:7px}.monogram{display:inline-flex;width:24px;height:24px;border-radius:6px;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--secondary-background-color);color:var(--primary-color);margin-inline-end:8px}.pill{display:inline-block;padding:3px 7px;border-radius:5px;background:var(--secondary-background-color);font-size:13px}.tabs{gap:7px;flex-wrap:wrap;margin:12px 0}.tabs button[data-action^=smart]{border-inline-start:3px solid var(--primary-color)}.tabs button[data-action^=direct]{border-inline-start:3px solid var(--success-color,#388e3c)}.tabs button[aria-selected=true]{background:var(--primary-color);color:var(--text-primary-color,#fff)}
-.op-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.op-grid dl{margin:0;padding:10px;background:var(--secondary-background-color);border-radius:7px}.op-grid dt{font-size:12px;color:var(--secondary-text-color);margin-bottom:5px}.op-grid dd{margin:0;font-size:15px;font-weight:600}.op-grid small{display:block;color:var(--secondary-text-color);font-weight:400;font-size:12px;margin-top:5px}.distribution{display:grid;gap:10px;margin:12px 0}.distribution-row{display:grid;grid-template-columns:minmax(90px,130px) minmax(80px,1fr) minmax(110px,auto);align-items:center;gap:12px}.distribution-track{height:13px;border-radius:6px;overflow:hidden;display:flex;background:var(--secondary-background-color)}.distribution-domain{background:var(--primary-color)}.distribution-ip{background:var(--success-color,#388e3c)}.distribution-row .counts{font-size:13px;text-align:end;font-variant-numeric:tabular-nums}.section-step{display:flex;align-items:center;gap:8px;margin-top:20px}.settings-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.settings-list p{margin:0;padding:8px}.settings-list p span{display:block;color:var(--secondary-text-color);font-size:12px}code,pre{overflow-wrap:anywhere;max-width:100%}.pager{position:sticky;bottom:0;padding:10px 0;background:var(--primary-background-color);font-size:13px}.changes td{white-space:normal;overflow-wrap:anywhere}
+.op-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}.op-grid dl{margin:0;padding:10px;background:var(--secondary-background-color);border-radius:7px}.op-grid dt{font-size:12px;color:var(--secondary-text-color);margin-bottom:5px}.op-grid dd{margin:0;font-size:15px;font-weight:600}.op-grid small{display:block;color:var(--secondary-text-color);font-weight:400;font-size:12px;margin-top:5px}.distribution{display:grid;gap:10px;margin:12px 0}.distribution-track{height:13px;border-radius:6px;overflow:hidden;display:flex;background:var(--secondary-background-color)}.distribution-domain{background:var(--primary-color)}.distribution-ip{background:var(--success-color,#388e3c)}.distribution-row .counts{font-size:13px;text-align:end;font-variant-numeric:tabular-nums}.section-step{display:flex;align-items:center;gap:8px;margin-top:20px}.settings-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.settings-list p{margin:0;padding:8px}.settings-list p span{display:block;color:var(--secondary-text-color);font-size:12px}code,pre{overflow-wrap:anywhere;max-width:100%}.pager{position:static;padding:10px 0;background:var(--primary-background-color);font-size:13px}.changes td{white-space:normal;overflow-wrap:anywhere}
 @media(min-width:1700px){main{padding:20px 30px}.grid{grid-template-columns:repeat(4,minmax(170px,1fr))}.op-grid{grid-template-columns:repeat(5,minmax(150px,1fr))}}
-@media(max-width:760px){.layout{display:block}main{padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px 10px}.metric strong{font-size:25px}nav{border-inline-end:0;border-bottom:1px solid var(--divider-color)}nav button{font-size:13px;padding:8px}header{padding:10px}.toolbar>*{max-width:100%}.toolbar input,.toolbar select{max-width:100%}.table-wrap{max-width:calc(100vw - 24px)}.op-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.distribution-row{grid-template-columns:85px minmax(70px,1fr);gap:8px}.distribution-row .counts{grid-column:2}.card{padding:12px}.col-domain{min-width:230px}}
+@media(max-width:760px){.layout{display:block}main{padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px 10px}.metric strong{font-size:25px}nav{border-inline-end:0;border-bottom:1px solid var(--divider-color)}nav button{font-size:13px;padding:8px}header{padding:10px}.toolbar>*{max-width:100%}.toolbar input,.toolbar select{max-width:100%}.table-wrap{max-width:calc(100vw - 24px)}.op-grid{grid-template-columns:minmax(0,1fr)}.card{padding:12px}.col-domain{min-width:230px}}
+
+:host{--smart-domain:#087eae;--direct-domain:#287c38;--smart-ip:#7950c8;--direct-ip:#007f83}
+@media(prefers-color-scheme:dark){:host{--smart-domain:#64c8f3;--direct-domain:#83ce91;--smart-ip:#c5a5ff;--direct-ip:#64d6d5}}
+.metric[data-category],.tabs button[data-action]{border-inline-start-width:4px;border-inline-start-style:solid;border-radius:10px}
+.metric[data-category=smart_domain],.tabs button[data-action=smart_domain]{border-inline-start-color:var(--smart-domain)}
+.metric[data-category=direct_domain],.tabs button[data-action=direct_domain]{border-inline-start-color:var(--direct-domain)}
+.metric[data-category=smart_ip],.tabs button[data-action=smart_ip]{border-inline-start-color:var(--smart-ip)}
+.metric[data-category=direct_ip],.tabs button[data-action=direct_ip]{border-inline-start-color:var(--direct-ip)}
+.country-label,.domain-label,.tunnel-label{display:inline-flex;align-items:center;gap:7px;min-width:0;max-width:100%;vertical-align:middle}
+.country-label .flag{flex:0 0 22px;width:22px;height:16px;margin:0;object-fit:cover}
+.country-name,.domain-name{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.domain-label .monogram{flex:0 0 24px;margin:0}.domain-label{max-width:100%}.tunnel-label{flex-wrap:wrap}
+th .sort-header{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:3px;background:transparent;padding:3px 0;text-align:start;font-weight:600;white-space:normal;min-height:32px}
+th .sort-header span{flex:none}.distribution-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center;border-bottom:1px solid var(--divider-color);padding:10px 0;max-width:100%;min-width:0}
+.distribution-identity{display:flex;align-items:center;gap:10px;min-width:0;grid-column:1;grid-row:1}
+.distribution-track,.distribution-unknown{grid-column:1/-1;grid-row:2}.distribution-row .counts{grid-column:2;grid-row:1;margin:0;display:block;white-space:normal}
+.distribution-legend{display:flex;flex-wrap:wrap;gap:18px}.distribution-legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:7px}
+.distribution-legend [data-category=smart_domain]:before,.distribution-domain{background:var(--smart-domain)}
+.distribution-legend [data-category=smart_ip]:before,.distribution-ip{background:var(--smart-ip)}
+.distribution{max-width:1600px}.op-grid dd{overflow-wrap:anywhere}.op-grid details{min-width:0}.card details{margin:12px 0}.card summary{cursor:pointer}
+@media(max-width:767px){.distribution-row{grid-template-columns:minmax(0,1fr)}.distribution-identity{grid-column:1;grid-row:1}.distribution-row .counts{grid-column:1;grid-row:2;text-align:start}.distribution-track,.distribution-unknown{grid-column:1;grid-row:3}}
+
+[data-category=smart_domain],[data-action=smart_domain]{--category-color:var(--smart-domain)}
+[data-category=direct_domain],[data-action=direct_domain]{--category-color:var(--direct-domain)}
+[data-category=smart_ip],[data-action=smart_ip]{--category-color:var(--smart-ip)}
+[data-category=direct_ip],[data-action=direct_ip]{--category-color:var(--direct-ip)}
+.tabs button[aria-selected=true]{background:color-mix(in srgb,var(--category-color,var(--primary-color)) 20%,var(--card-background-color));color:var(--primary-text-color)}
+td.col-domain,td.col-ip,td.col-before,td.col-after,td.col-checksum{white-space:normal;overflow-wrap:anywhere;overflow:visible}
+.col-country{min-width:160px;max-width:320px}.col-ip{max-width:320px}
 `;
 
 function el(tag, attrs = {}, ...children) {
@@ -327,6 +356,7 @@ function el(tag, attrs = {}, ...children) {
     if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
     else if (key === "value") node.value = value;
     else if (key === "disabled") node.disabled = value;
+    else if (key === "open") node.open = value;
     else node.setAttribute(key, value);
   }
   for (const child of children.flat(Infinity))
@@ -337,6 +367,64 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+function ipValue(value) {
+  const text = String(value).toLowerCase();
+  if (!text.includes(":")) {
+    const parts = text.split(".");
+    if (parts.length !== 4 || parts.some((p) => !/^\d+$/.test(p) || +p > 255))
+      return null;
+    return [1, 4, parts.reduce((n, p) => n * 256n + BigInt(p), 0n)];
+  }
+  let input = text;
+  if (input.includes(".")) {
+    const i = input.lastIndexOf(":");
+    const v4 = ipValue(input.slice(i + 1));
+    if (!v4) return null;
+    input =
+      input.slice(0, i) +
+      ":" +
+      (v4[2] >> 16n).toString(16) +
+      ":" +
+      (v4[2] & 65535n).toString(16);
+  }
+  const halves = input.split("::");
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const parts =
+    halves.length === 2
+      ? [
+          ...left,
+          ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"),
+          ...right,
+        ]
+      : left;
+  if (parts.length !== 8 || parts.some((p) => !/^[0-9a-f]{1,4}$/.test(p)))
+    return null;
+  return [1, 6, parts.reduce((n, p) => n * 65536n + BigInt("0x" + p), 0n)];
+}
+function typedValue(value, key) {
+  if (value == null || value === "") return null;
+  if (typeof value === "object") {
+    if (value.ip) return ipValue(value.ip);
+    value = value.domain ?? JSON.stringify(value);
+  }
+  if (["ip", "active_ip"].includes(key)) return ipValue(value);
+  if (["created", "last_success"].includes(key)) {
+    const n = Date.parse(value);
+    return Number.isFinite(n) ? [0, n] : null;
+  }
+  if (typeof value === "number")
+    return Number.isFinite(value) ? [0, value] : null;
+  return [2, String(value).toLowerCase()];
+}
+function compareValues(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i] < b[i]) return -1;
+    if (a[i] > b[i]) return 1;
+  }
+  return 0;
+}
 class DeeperSmartTunnelPanel extends HTMLElement {
   constructor() {
     super();
@@ -369,6 +457,9 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.deviceFailures = {};
     this.haConnected = true;
     this.pollDelay = 15000;
+    this.tableSorts = new Map();
+    this.routingSorts = new Map();
+    this.disclosures = new Map();
   }
   connectedCallback() {
     this.bindConnection();
@@ -379,6 +470,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.schedulePoll();
   }
   disconnectedCallback() {
+    this.rememberDisclosures();
     clearTimeout(this.searchTimer);
     clearTimeout(this.pollTimer);
     this.pollTimer = null;
@@ -407,6 +499,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.size,
       this.descending,
       this.limit,
+      this.lang,
     ];
   }
   matches(context) {
@@ -469,7 +562,24 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
     return data;
   }
+  syncRoutingSort() {
+    const scope = `${this.entry}:${this.category}`;
+    if (this.routingScope === scope) return;
+    if (this.routingScope)
+      this.routingSorts.set(this.routingScope, {
+        key: this.sort,
+        descending: !!this.descending,
+      });
+    const state = this.routingSorts.get(scope) || {
+      key: this.category.endsWith("ip") ? "ip" : "domain",
+      descending: false,
+    };
+    this.sort = state.key;
+    this.descending = state.descending;
+    this.routingScope = scope;
+  }
   options() {
+    this.syncRoutingSort();
     return {
       page: this.page,
       size: this.size,
@@ -479,6 +589,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       country: this.country,
       sort: this.sort,
       descending: !!this.descending,
+      language: this.lang || "en",
     };
   }
   async pollCache() {
@@ -516,7 +627,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this._hass = value;
     this.bindConnection();
     this.lang = language;
-    if (first || changed) this.render();
+    if (changed && !first && this.initialized && this.entry) {
+      // Reject in-flight responses in the previous language and re-sort the full cache.
+      this.page = 1;
+      this.load();
+    } else if (first || changed) this.render();
     if (value.user?.is_admin && !this.initialized) {
       this.initialized = true;
       this.initialize();
@@ -633,16 +748,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.error = "";
     this.render();
     try {
-      const options = {
-        page: this.page,
-        size: this.size,
-        search: this.search,
-        tunnel: this.tunnel,
-        region: this.region,
-        country: this.country,
-        sort: this.sort,
-        descending: !!this.descending,
-      };
+      const options = this.options();
       const data = await this.request(action, options);
       if (generation !== this.generation || !this.isConnected) return;
       this.data = this.acceptInventory(data);
@@ -788,17 +894,20 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.fail({ code: "csv_invalid_encoding_or_csv" });
     }
   }
+  countryName(value) {
+    return (
+      translations[this.lang || "ru"].country_names?.[
+        String(value).toUpperCase()
+      ] || String(value ?? "")
+    );
+  }
   countryCell(value) {
     const code = String(value || "");
     if (!countryCodes.has(code)) return code || "—";
-    let name = code;
-    try {
-      name =
-        new Intl.DisplayNames([this.lang], { type: "region" }).of(code) || code;
-    } catch {}
+    const name = this.countryName(code);
     return el(
       "span",
-      {},
+      { class: "country-label", title: `${name} (${code})` },
       el("img", {
         class: "flag",
         src: `/deeper_smarttunnel/flags/${code.toLowerCase()}.svg`,
@@ -807,7 +916,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         width: "22",
         height: "16",
       }),
-      `${name} (${code})`,
+      el("span", { class: "country-name" }, name),
     );
   }
   bytes(value) {
@@ -822,75 +931,165 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     if (key === "domain")
       return el(
         "span",
-        {},
+        { class: "domain-label", title: String(row[key] ?? "") },
         el(
           "span",
           { class: "monogram", "aria-hidden": "true" },
           String(row[key] || "?")[0].toUpperCase(),
         ),
-        String(row[key] ?? "—"),
+        el("span", { class: "domain-name" }, String(row[key] ?? "—")),
       );
     if (key === "status")
       return el("span", { class: "pill" }, String(row[key] ?? "—"));
     return key === "route_type" ? this.t("direct") : String(row[key] ?? "—");
   }
-  table(rows, fields, actions) {
-    return el(
-      "div",
-      { class: "table-wrap" },
-      el(
-        "table",
-        {},
+  tableState(id, initial = {}) {
+    const scope = `${this.entry}:${this.category}:${id}`;
+    if (!this.tableSorts.has(scope))
+      this.tableSorts.set(scope, { key: null, descending: false, ...initial });
+    return this.tableSorts.get(scope);
+  }
+  sortedRows(rows, state) {
+    if (!state?.key) return [...rows];
+    const unknown = new Set([
+      "—",
+      this.t("unknown"),
+      this.t("unavailable"),
+      this.t("unknown_date"),
+    ]);
+    const raw = (r) =>
+      Object.hasOwn(r._sort || {}, state.key)
+        ? r._sort[state.key]
+        : unknown.has(r[state.key])
+          ? null
+          : r[state.key];
+    const tie = (r) =>
+      String(r.id ?? r.domain ?? r.ip ?? r.tunnel ?? JSON.stringify(r));
+    return rows
+      .map((row) => ({
+        row,
+        value: typedValue(
+          state.key === "country" && raw(row) != null
+            ? this.countryName(raw(row))
+            : raw(row),
+          state.key,
+        ),
+        tie: tie(row),
+      }))
+      .sort((a, b) => {
+        if (a.value == null && b.value != null) return 1;
+        if (b.value == null && a.value != null) return -1;
+        const order = a.value == null ? 0 : compareValues(a.value, b.value);
+        return (
+          (state.descending ? -order : order) || compareValues([a.tie], [b.tie])
+        );
+      })
+      .map((item) => item.row);
+  }
+
+  table(rows, fields, actions, options = {}) {
+    const id = options.id || `${this.view}:${fields.join(",")}`;
+    const state = options.state || this.tableState(id, options.initial);
+    const wrap = el("div", { class: "table-wrap", "data-table": id });
+    const draw = () => {
+      const displayed = options.preSorted ? rows : this.sortedRows(rows, state);
+      wrap.replaceChildren(
         el(
-          "thead",
+          "table",
           {},
           el(
-            "tr",
+            "thead",
             {},
-            fields.map((k) => el("th", {}, this.t(k))),
-            actions ? el("th", {}, "") : null,
-          ),
-        ),
-        el(
-          "tbody",
-          {},
-          rows.map((row) =>
             el(
               "tr",
               {},
-              fields.map((key) =>
-                el(
-                  "td",
-                  { class: `col-${key}` },
-                  this.cell(row, key),
-                  key === "domain" || key === "ip"
-                    ? this.button(
-                        "copy",
-                        () => this.copy(String(row[key] ?? "")),
-                        {
-                          "aria-label": `${this.t("copy")} ${String(row[key] ?? "")}`,
-                        },
-                      )
-                    : null,
-                ),
-              ),
-              actions
-                ? el(
+              fields.map((key) => {
+                const active = state.key === key;
+                return el(
+                  "th",
+                  {
+                    "data-column": key,
+                    "aria-sort": active
+                      ? state.descending
+                        ? "descending"
+                        : "ascending"
+                      : "none",
+                  },
+                  el(
+                    "button",
+                    {
+                      class: "sort-header",
+                      "aria-label": this.t(key),
+                      title: `${this.t("sort_by")} ${this.t(key)}`,
+                      "data-focus": `sort:${id}:${key}`,
+                      onclick: () => {
+                        state.descending = active ? !state.descending : false;
+                        state.key = key;
+                        if (options.onSort) options.onSort(state);
+                        else {
+                          draw();
+                          wrap
+                            .querySelector(`th[data-column="${key}"] button`)
+                            ?.focus();
+                        }
+                      },
+                    },
+                    this.t(key),
+                    el(
+                      "span",
+                      { "aria-hidden": "true" },
+                      active ? (state.descending ? " ↓" : " ↑") : " ↕",
+                    ),
+                  ),
+                );
+              }),
+              actions ? el("th", {}, this.t("actions")) : null,
+            ),
+          ),
+          el(
+            "tbody",
+            {},
+            displayed.map((row) =>
+              el(
+                "tr",
+                {},
+                fields.map((key) =>
+                  el(
                     "td",
-                    { class: "actions" },
-                    actions(row).map((button) => {
-                      button.classList.add("icon-action");
-                      return button;
-                    }),
-                  )
-                : null,
+                    { class: `col-${key}`, title: String(row[key] ?? "") },
+                    this.cell(row, key),
+                    key === "domain" || key === "ip"
+                      ? this.button(
+                          "copy",
+                          () => this.copy(String(row[key] ?? "")),
+                          {
+                            "aria-label": `${this.t("copy")} ${String(row[key] ?? "")}`,
+                          },
+                        )
+                      : null,
+                  ),
+                ),
+                actions
+                  ? el(
+                      "td",
+                      { class: "actions" },
+                      actions(row).map((button) => {
+                        button.classList.add("icon-action");
+                        return button;
+                      }),
+                    )
+                  : null,
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    };
+    draw();
+    return wrap;
   }
   render() {
+    this.rememberDisclosures();
     const focus = this.shadowRoot.activeElement;
     const focusKey = focus?.dataset.focus;
     const cursor = focus?.selectionStart;
@@ -1192,26 +1391,6 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             )
           : []),
         this.label(
-          "sort",
-          this.selection(
-            "sort",
-            fields.filter((f) => f !== "route_type").map((f) => [f, this.t(f)]),
-            (v) => {
-              this.sort = v;
-              this.load();
-            },
-            this.sort,
-          ),
-        ),
-        this.button(
-          this.descending ? "↑" : "↓",
-          () => {
-            this.descending = !this.descending;
-            this.load();
-          },
-          { "aria-label": this.t("sort_direction") },
-        ),
-        this.label(
           "size",
           this.selection(
             "size",
@@ -1256,7 +1435,22 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         { class: "muted" },
         `${this.t("found")}: ${d.total} / ${d.category_total}`,
       ),
-      d.rows.length ? this.table(d.rows, fields) : el("p", {}, this.t("empty")),
+      d.rows.length
+        ? this.table(d.rows, fields, null, {
+            id: "routing",
+            preSorted: true,
+            state: {
+              key: fields.includes(this.sort) ? this.sort : fields[0],
+              descending: !!this.descending,
+            },
+            onSort: (state) => {
+              this.sort = state.key;
+              this.descending = state.descending;
+              this.page = 1;
+              this.load();
+            },
+          })
+        : el("p", {}, this.t("empty")),
     );
     main.append(
       el(
@@ -1327,10 +1521,13 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       );
     main.append(
       el(
-        "p",
-        { class: "muted" },
-        `${this.t("smart_domain")} · ${this.t("smart_ip")} — ${this.t("rules_not_health")}`,
+        "div",
+        { class: "distribution-legend" },
+        ["smart_domain", "smart_ip"].map((category) =>
+          el("span", { "data-category": category }, this.t(category)),
+        ),
       ),
+      el("p", { class: "muted" }, this.t("rules_not_health")),
       el(
         "div",
         { class: "distribution" },
@@ -1353,7 +1550,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             { class: "distribution-row" },
             el(
               "div",
-              {},
+              { class: "distribution-identity" },
               this.button(r.tunnel, () =>
                 this.navigate(
                   "routing",
@@ -1391,30 +1588,54 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
     );
   }
+  tunnelLabel(code) {
+    if (!code) return this.t("unknown");
+    const info = (this.data.operational?.tunnels?.value || []).find(
+      (r) => r.code === code,
+    );
+    return el(
+      "span",
+      { class: "tunnel-label", title: code },
+      info &&
+        !info.unavailable_fields?.includes("country") &&
+        countryCodes.has(info.country)
+        ? this.countryCell(info.country)
+        : null,
+      el("code", {}, code),
+    );
+  }
+  rememberDisclosures() {
+    // Capture synchronously too: native toggle events may still be queued.
+    for (const details of this.shadowRoot.querySelectorAll(
+      "details[data-disclosure-scope]",
+    ))
+      this.disclosures.set(details.dataset.disclosureScope, details.open);
+  }
+  disclosure(id, ...children) {
+    const scope = `${this.entry}:${this.view}:${id}`;
+    return el(
+      "details",
+      {
+        "data-disclosure": id,
+        "data-disclosure-scope": scope,
+        open: this.disclosures.get(scope) || false,
+        ontoggle: (event) => {
+          if (event.target.isConnected)
+            this.disclosures.set(scope, event.target.open);
+        },
+      },
+      children,
+    );
+  }
   operationalView(main) {
     const op = this.data.operational || {},
       dpn = op.dpn || {},
       node = op.node_selection || {},
       state = dpn.value || {};
     const status = (o) =>
-      `${this.t(o.status || "unknown")}${o.error ? ` · ${translations[this.lang].errors[o.error] || this.t("error")}` : ""}`;
-    const fields = [
-      [
-        "dpn_mode",
-        state.mode ? this.t(`dpn_${state.mode}`) : this.t("unknown"),
-        dpn,
-      ],
-      ["smart_backup", state.smart_backup ?? "—", dpn],
-      ["full_target", state.full_target ?? "—", dpn],
-      ["selected_tunnel", state.selected ?? "—", dpn],
-      [
-        "node_selection",
-        node.value ? this.t(`node_${node.value}`) : this.t("unknown"),
-        node,
-      ],
-    ];
-    const tiles = fields.map(([label, value, observation]) => {
-      return el(
+      `${o.status === "available" ? this.t("read_success") : this.t(o.status || "unknown")}${o.error ? ` · ${translations[this.lang].errors[o.error] || this.t("error")}` : ""}`;
+    const tile = ([label, value, o]) =>
+      el(
         "dl",
         {},
         el("dt", {}, this.t(label)),
@@ -1422,26 +1643,64 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           "dd",
           {},
           value,
-          el("small", {}, status(observation)),
-          observation.last_success
+          el("small", {}, status(o)),
+          o.last_success
             ? el(
                 "small",
                 {},
-                new Date(observation.last_success).toLocaleString(this.lang),
+                new Date(o.last_success).toLocaleString(this.lang),
               )
             : null,
         ),
       );
-    });
+    const fields = [
+      [
+        "dpn_mode",
+        state.mode ? this.t(`dpn_${state.mode}`) : this.t("unknown"),
+        dpn,
+      ],
+      [
+        "node_selection",
+        node.value ? this.t(`node_${node.value}`) : this.t("unknown"),
+        node,
+      ],
+    ];
+    if (state.mode === "smart")
+      fields.splice(1, 0, [
+        "smart_backup",
+        this.tunnelLabel(state.smart_backup),
+        dpn,
+      ]);
+    if (state.mode === "full")
+      fields.splice(1, 0, [
+        "full_route_target",
+        this.tunnelLabel(state.full_target),
+        dpn,
+      ]);
+    const saved = [
+      ["full_target", this.tunnelLabel(state.full_target), dpn],
+      ["saved_smart_backup", this.tunnelLabel(state.smart_backup), dpn],
+      ["selected_tunnel", state.selected ?? this.t("unknown"), dpn],
+    ];
     main.append(
       el(
         "section",
         { class: "card", "data-operational": "true" },
         el("h3", {}, this.t("dpn_state")),
-        el("div", { class: "op-grid" }, tiles),
+        el(
+          "div",
+          { class: "op-grid", "data-dpn-summary": "true" },
+          fields.map(tile),
+        ),
         dpn.stale || node.stale || this.data.stale
           ? el("p", { class: "notice" }, this.t("stale"))
           : null,
+        this.disclosure(
+          "dpn",
+          el("summary", {}, this.t("dpn_details")),
+          el("p", { class: "muted" }, this.t("saved_target_hint")),
+          el("div", { class: "op-grid" }, saved.map(tile)),
+        ),
         el("p", { class: "muted" }, this.t("operational_hint")),
       ),
     );
@@ -1466,21 +1725,6 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             },
           }),
         ),
-        this.label(
-          "sort",
-          this.selection(
-            "sort",
-            ["tunnel", "region", "country", "active_ips"].map((k) => [
-              k,
-              this.t(k),
-            ]),
-            (v) => {
-              this.tunnelSort = v;
-              this.render();
-            },
-            this.tunnelSort || "tunnel",
-          ),
-        ),
       );
     }
     let rows = d.tunnels
@@ -1491,6 +1735,23 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             ? this.t("unavailable")
             : (info?.[key] ?? this.t("unknown"));
         return {
+          _sort: {
+            region: info?.region,
+            country: info?.unavailable_fields?.includes("country")
+              ? null
+              : info?.country
+                ? this.countryName(info.country)
+                : null,
+            active_ips: info?.active_ips,
+            active_ip: info?.active_ip,
+            smart_domain: a ? a[t] || 0 : null,
+            smart_ip: b ? b[t] || 0 : null,
+            share:
+              a && b && d.counts.smart_domain + d.counts.smart_ip > 0
+                ? (((a[t] || 0) + (b[t] || 0)) * 100) /
+                  (d.counts.smart_domain + d.counts.smart_ip)
+                : null,
+          },
           tunnel: t,
           region: field("region"),
           country: field("country"),
@@ -1499,29 +1760,26 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           smart_domain: a?.[t] ?? (a ? 0 : "—"),
           smart_ip: b?.[t] ?? (b ? 0 : "—"),
           share:
-            a && b
+            a && b && d.counts.smart_domain + d.counts.smart_ip > 0
               ? `${((((a[t] || 0) + (b[t] || 0)) * 100) / Math.max(1, d.counts.smart_domain + d.counts.smart_ip)).toFixed(1)}%`
-              : "—",
+              : this.t("unknown"),
         };
       })
       .filter((r) =>
-        Object.values(r)
+        Object.entries(r)
+          .filter(([k]) => k !== "_sort")
+          .map(([, v]) => v)
+          .concat(r._sort.country || "")
           .join(" ")
           .toLowerCase()
           .includes((this.tunnelSearch || "").toLowerCase()),
       );
-    const sort = this.tunnelSort || "tunnel";
-    rows.sort((a, b) =>
-      typeof a[sort] === "number" && typeof b[sort] === "number"
-        ? b[sort] - a[sort]
-        : String(a[sort]).localeCompare(String(b[sort])),
-    );
     if (this.view === "tunnels" && details)
       main.append(
         el(
           "p",
           { class: "muted" },
-          `${this.t(details.status)} · ${this.t("last_success")}: ${details.last_success ? new Date(details.last_success).toLocaleString(this.lang) : "—"}${details.stale || d.stale ? ` · ${this.t("stale")}` : ""}`,
+          `${details.status === "available" ? this.t("read_success") : this.t(details.status)} · ${this.t("last_success")}: ${details.last_success ? new Date(details.last_success).toLocaleString(this.lang) : "—"}${details.stale || d.stale ? ` · ${this.t("stale")}` : ""}`,
         ),
       );
     const tunnelTable = this.table(
@@ -1546,6 +1804,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           this.navigate("routing", "smart_ip", r.tunnel),
         ),
       ],
+      { id: "tunnels", initial: { key: "tunnel" } },
     );
     main.append(el("section", { "data-tunnels": "true" }, tunnelTable));
   }
@@ -1727,11 +1986,24 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         }),
       ),
     );
-    const rows = (report[this.previewKind] || []).filter((r) =>
-      JSON.stringify(r)
-        .toLowerCase()
-        .includes(this.previewSearch.toLowerCase()),
-    );
+    const id = `diff:${this.view}:${this.compareId || "csv"}:${this.compareOther || "current"}:${this.previewKind}`;
+    const state = this.tableState(id);
+    let rows = (report[this.previewKind] || [])
+      .map((r) =>
+        Array.isArray(r)
+          ? {
+              before: this.recordLabel(r[0]),
+              after: this.recordLabel(r[1]),
+              _sort: { before: r[0], after: r[1] },
+            }
+          : r,
+      )
+      .filter((r) =>
+        JSON.stringify(r)
+          .toLowerCase()
+          .includes(this.previewSearch.toLowerCase()),
+      );
+    rows = this.sortedRows(rows, state);
     const page = rows.slice((this.previewPage - 1) * 50, this.previewPage * 50);
     main.append(
       el(
@@ -1739,15 +2011,20 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         { class: `card ${this.previewKind}` },
         page.length
           ? this.table(
-              this.previewKind === "changes"
-                ? page.map(([before, after]) => ({
-                    before: this.recordLabel(before),
-                    after: this.recordLabel(after),
-                  }))
-                : page,
+              page,
               this.previewKind === "changes"
                 ? ["before", "after"]
-                : Object.keys(page[0]),
+                : Object.keys(page[0]).filter((k) => k !== "_sort"),
+              null,
+              {
+                id,
+                state,
+                preSorted: true,
+                onSort: () => {
+                  this.previewPage = 1;
+                  this.render();
+                },
+              },
             )
           : el("p", {}, this.t("empty")),
       ),
@@ -1796,6 +2073,13 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.table(
         this.history.map((row) => ({
           ...row,
+          _sort: {
+            created: row.created,
+            backup_size: row.size,
+            status: row.status,
+            format: row.format,
+            firmware: row.firmware,
+          },
           created: row.created
             ? new Date(row.created).toLocaleString(this.lang)
             : this.t("unknown_date"),

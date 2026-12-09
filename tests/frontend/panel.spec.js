@@ -809,7 +809,11 @@ test("Local flags, monograms and accessible actions never contact route domains"
         .evaluate((e) => e.naturalWidth),
     )
     .toBeGreaterThan(0);
-  await expect(panel.locator("tbody")).toContainText("Latvia (LV)");
+  await expect(panel.locator("tbody")).toContainText("Latvia");
+  await expect(panel.locator(".country-label").first()).toHaveAttribute(
+    "title",
+    "Latvia (LV)",
+  );
   expect(await panel.evaluate((e) => e.countryCell("ZZ"))).toBe("ZZ");
   expect(await panel.evaluate((e) => e.countryCell("<script>"))).toBe(
     "<script>",
@@ -818,6 +822,8 @@ test("Local flags, monograms and accessible actions never contact route domains"
     .getByRole("button", { name: "Copy service00000.example", exact: true })
     .first();
   await expect(copy).toHaveAttribute("title", "Copy");
+  // focus() does not wait for enabled controls while cached navigation refreshes.
+  await expect(copy).toBeEnabled();
   await copy.focus();
   await expect(copy).toBeFocused();
   await page.keyboard.press("Tab");
@@ -831,7 +837,7 @@ for (const missing of ["smart_domain", "smart_ip"]) {
     const panel = await open(page, "en");
     await expect(panel.locator(".distribution-track")).toHaveCount(4);
     await expect(panel.locator(".distribution")).toContainText("%");
-    await expect(panel.locator(".distribution")).toContainText("Latvia (LV)");
+    await expect(panel.locator(".distribution")).toContainText("Latvia");
     await panel.evaluate((e, missing) => {
       e.data.counts[missing] = null;
       e.data.distribution[missing] = null;

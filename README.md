@@ -124,3 +124,7 @@ Branding: [verified native image endpoints and legacy HACS CDN limitation](docs/
 Additional protocol research: [eneasz/ha-deeper-connect](https://github.com/eneasz/ha-deeper-connect) (MIT). Its insecure transport and write methods are not used; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 PR #5 reliability model and recovery/retention behavior: [Backup history recovery](docs/BACKUP_HISTORY_RECOVERY.md). The panel checks the backend cache every 15 seconds, without triggering AtomOS reads. Retention setting changes apply after the next verified backup.
+
+Issue #16 adds sortable table headers, responsive long labels, four category accents
+and clearer mode-aware DPN summaries in the same 0.1.4-alpha. See docs/UI_UX.md
+and the hardware acceptance plan; native Windows Edge verification remains pending.
