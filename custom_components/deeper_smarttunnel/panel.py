@@ -455,7 +455,9 @@ def metadata(coordinator):
         "firmware": coordinator.data.firmware,
         "last_success": last.isoformat() if last else None,
         "available": coordinator.last_update_success,
-        "last_error": getattr(coordinator.last_exception, "translation_key", None),
+        "last_error": getattr(coordinator.last_exception, "translation_key", None)
+        if not coordinator.last_update_success
+        else None,
         "stale": any(
             row["state"] in {"pending", "unknown"}
             and not row["reconciled"]

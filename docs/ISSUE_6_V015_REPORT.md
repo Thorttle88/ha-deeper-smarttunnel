@@ -36,3 +36,10 @@ Local backend full baseline integration runs initially passed 467/471 tests befo
 additional strict-envelope/reconciliation cases. Final exact-head totals and full
 CI links are recorded in the PR. Browser validation uses native HA with synthetic
 data, never an owner device. Native Windows Edge/hardware acceptance is not claimed.
+
+
+Manual review of actual synthetic screenshots found a historical coordinator
+exception being displayed as a current AtomOS error after successful recovery.
+Panel metadata now exposes last_error only while the last update failed; a real
+WS regression verifies failure → successful readback clears that banner without
+changing the operation's own unknown/acknowledged/rejected state.

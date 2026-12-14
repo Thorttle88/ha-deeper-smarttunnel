@@ -133,3 +133,24 @@ async def test_ws_challenge_single_post_cache_state_and_replay_block(
         "preview",
     }
     await ws.close()
+
+
+async def test_successful_readback_clears_current_error_banner(
+    hass, panel_entry, hass_ws_client
+):
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    entry, _ = panel_entry
+    coordinator = entry.runtime_data
+    coordinator.async_set_update_error(
+        UpdateFailed(
+            translation_domain="deeper_smarttunnel", translation_key="cannot_connect"
+        )
+    )
+    ws = await hass_ws_client(hass)
+    failed = (await ws_request(ws, "inventory", entry.entry_id))["result"]
+    assert not failed["available"] and failed["last_error"] == "cannot_connect"
+    coordinator.async_set_updated_data(coordinator.data)
+    recovered = (await ws_request(ws, "inventory", entry.entry_id))["result"]
+    assert recovered["available"] and recovered["last_error"] is None
+    await ws.close()
