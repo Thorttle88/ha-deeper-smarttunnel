@@ -1,0 +1,56 @@
+[
+  {
+    "id": "newsletter",
+    "url": "https://deeper.io/blogs/newsletters/deeper-network-bi-monthly-newsletter-2026-9-01-2026-10-31",
+    "status": 200,
+    "sha256": "2209cacf0393907ac8e74ff7e7fff8d6d0a5497a6dac01ea45ce07a8dddc054d"
+  },
+  {
+    "id": "query",
+    "url": "https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-routing/query.md",
+    "error": "HTTPError"
+  },
+  {
+    "id": "mode",
+    "url": "https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/dpn-mode.md",
+    "error": "HTTPError"
+  },
+  {
+    "id": "apps",
+    "url": "https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/atom-os-functions/dpn/app-relocator.md",
+    "error": "HTTPError"
+  },
+  {
+    "id": "index",
+    "url": "https://deeper-network-inc.gitbook.io/deeper-connect-knowledge-base/llms.txt",
+    "error": "HTTPError"
+  },
+  {
+    "id": "assets__index.DstDD4yz.js",
+    "revision": "0e13ea9c08257cd63b5576e713e0fcec4e5aecd0",
+    "repository": "https://github.com/lReDragol/deeper-router-api-research",
+    "sha256": "61ee567a982ae16ea255e319c7ffe4ff6f89aff3e997a87295eeaee2ee45d199",
+    "evidence": "vendor source, not owner hardware; proprietary asset not redistributed"
+  },
+  {
+    "id": "assets__index.Dr-ktp7K.js",
+    "revision": "0e13ea9c08257cd63b5576e713e0fcec4e5aecd0",
+    "repository": "https://github.com/lReDragol/deeper-router-api-research",
+    "sha256": "88e69a9e21b20cf5a171e28a47ae8d5b70e5026b3492f16a45fa654b052d928f",
+    "evidence": "vendor source, not owner hardware; proprietary asset not redistributed"
+  },
+  {
+    "id": "assets__index.BhYV-5Mr.js",
+    "revision": "0e13ea9c08257cd63b5576e713e0fcec4e5aecd0",
+    "repository": "https://github.com/lReDragol/deeper-router-api-research",
+    "sha256": "f045d14feb09797b545ef0da86a6ae71822bd21af505409863834aa30f2dbf82",
+    "evidence": "vendor source, not owner hardware; proprietary asset not redistributed"
+  },
+  {
+    "id": "assets__index.B0IPt6Tx.js",
+    "revision": "0e13ea9c08257cd63b5576e713e0fcec4e5aecd0",
+    "repository": "https://github.com/lReDragol/deeper-router-api-research",
+    "sha256": "b2f83cd2be04cde155cf989602b06d3872625d46cb43b04aaeae2bbc9740a61c",
+    "evidence": "vendor source, not owner hardware; proprietary asset not redistributed"
+  }
+]

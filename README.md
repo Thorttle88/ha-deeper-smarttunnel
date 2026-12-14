@@ -124,3 +124,5 @@ Branding: [verified native image endpoints and legacy HACS CDN limitation](docs/
 Additional protocol research: [eneasz/ha-deeper-connect](https://github.com/eneasz/ha-deeper-connect) (MIT). Its insecure transport and write methods are not used; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 PR #5 reliability model and recovery/retention behavior: [Backup history recovery](docs/BACKUP_HISTORY_RECOVERY.md). The panel checks the backend cache every 15 seconds, without triggering AtomOS reads. Retention setting changes apply after the next verified backup.
+
+Issue #18 research: [local Windows differential protocol and offline tools](docs/research/issue18/REPORT.md). No runtime collector or hardware root-cause claim.

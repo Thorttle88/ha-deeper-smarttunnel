@@ -322,3 +322,7 @@ priority relative to App Relocator/Smart/Direct/global DPN is unestablished.
 Proposed local JSON packs and typed device bindings are documented in
 [RESOURCE_PACKS_DESIGN.md](RESOURCE_PACKS_DESIGN.md). No service schema changes,
 pack Exact semantics, collection or future Apply are implemented by this research.
+
+## Issue #18 source-only diagnostic consumers
+
+Pinned vendor Query JS calls GET `/api/smartRoute/getRoutingRecord/{domain|ip}` with `params.routingAddress`; consumes domain/ip/tunnelCode/blocked and treats ZZ as not-found. Dashboard polls GET `/api/inform`, maps rgn/app arrays to Domain-IP/Application relocation messages. These are source discoveries only, not proven per-request traffic/precedence/completeness contracts. No endpoints added to runtime or invoked on owner hardware. See research/issue18/REPORT.md and sources.json for hashes and privacy boundaries.
