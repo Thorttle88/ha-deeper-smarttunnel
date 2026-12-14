@@ -179,5 +179,5 @@ test("Inspector rejects delayed file after edits and marks old report stale", as
       exact: true,
     }),
   ).toBeDisabled();
-  await expect(panel.locator("main")).toContainText("stale");
+  await expect(panel.locator("main")).toContainText("Stale data");
 });
