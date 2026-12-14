@@ -197,3 +197,7 @@ The native browser fixture additionally needs component dependencies omitted fro
 Reliability regressions: `tests/test_history_recovery.py` uses real private HA Store files (including raw JSON corruption), while original memory-storage tests remain. `scripts/benchmark_history.py` measures 20/200 snapshots at 1053/10000 synthetic routes and a 10 ms heartbeat; both Python CI environments publish its JSONL artifact. Browser tests include coordinator updates via a development-only admin-authenticated fixture and delayed response/file races; no control endpoint is distributed. See docs/BACKUP_HISTORY_RECOVERY.md.
 
 Issue #16 browser regressions: tests/frontend/issue16.spec.js (sorting and 100% width/theme/language sweep). Country labels regenerate explicitly with node scripts/update_country_names.mjs; never implicitly in CI builds. See docs/ISSUE_16_REPORT.md.
+
+## v0.1.5 tunnel executor
+
+See docs/TUNNEL_REINITIALIZATION.md and ISSUE_6_V015_REPORT.md. Run tests/test_reinitialize_regressions.py, tests/test_reinitialize_ws.py and tests/frontend/reinitialize.spec.js plus the full existing CI matrices. Firmware-policy injection is confined to synthetic tests/dev-only demo; never use it on hardware. Build rejects duplicate frontend methods. No hardware enabling is authorized by this implementation.

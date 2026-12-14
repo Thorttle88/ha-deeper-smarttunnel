@@ -29,6 +29,7 @@ from .history import (
 from .inventory import Category
 from .panel_data import compare_snapshots, difference, filtered_records, statistics
 from .panel_privacy import RESPONSE_MARKER, install_panel_privacy
+from .reinitialize import ReinitializeError
 
 PANEL_PATH = "deeper-smarttunnel"
 ASSET_PATH = "/deeper_smarttunnel/panel.js"
@@ -97,6 +98,11 @@ SCHEMA = {
     vol.Required("type"): COMMAND,
     vol.Required("action"): vol.In(
         [
+            "tunnel_state",
+            "tunnel_configure",
+            "tunnel_prepare",
+            "tunnel_execute",
+            "tunnel_reconcile",
             "devices",
             "inventory",
             "refresh",
@@ -137,6 +143,9 @@ SCHEMA = {
     vol.Optional("summary", default=False): bool,
     vol.Optional("limit"): vol.All(strict_integer, vol.Range(min=2, max=200)),
     vol.Optional("confirm", default=False): bool,
+    vol.Optional("enabled"): bool,
+    vol.Optional("confirmation"): vol.All(str, vol.Match(r"^[a-f0-9]{32}$")),
+    vol.Optional("operation_id"): vol.All(str, vol.Match(r"^[a-f0-9]{32}$")),
     vol.Optional("other_id"): vol.All(str, vol.Match(r"^[a-f0-9]{32}$")),
     vol.Optional("backup_id"): vol.All(str, vol.Match(r"^[a-f0-9]{32}$")),
 }
@@ -166,6 +175,9 @@ async def panel_command(hass, connection, msg):
                         {
                             "entry_id": item.entry_id,
                             "title": item.title or "Deeper SmartTunnel",
+                            "reinitialize": coordinator.reinitialize.view(
+                                coordinator.data.firmware
+                            ),
                             "firmware": coordinator.data.firmware,
                             "last_success": coordinator.last_success.isoformat()
                             if coordinator.last_success
@@ -190,7 +202,24 @@ async def panel_command(hass, connection, msg):
         ):
             raise ValueError("Entry unavailable")
         coordinator = entry.runtime_data
-        if action == "backup":
+        if action.startswith("tunnel_"):
+            manager = coordinator.reinitialize
+            if action == "tunnel_state":
+                result = manager.view(coordinator.data.firmware)
+            elif action == "tunnel_configure":
+                result = await manager.configure(msg["enabled"], msg["confirm"])
+            elif action == "tunnel_prepare":
+                result = await manager.prepare(msg["tunnel"], connection.user.id)
+            elif action == "tunnel_execute":
+                result = await manager.execute(
+                    msg["tunnel"],
+                    msg["confirmation"],
+                    connection.user.id,
+                    msg["confirm"],
+                )
+            else:
+                result = await manager.reconcile(msg["operation_id"], msg["confirm"])
+        elif action == "backup":
             result = await coordinator.backups.create(coordinator.client)
         elif action in {"backups", "download", "compare", "delete", "settings"}:
             async with coordinator.backups.lock:
@@ -407,6 +436,8 @@ async def panel_command(hass, connection, msg):
         )
     except PreviewValidationError as err:
         connection.send_error(msg["id"], err.category, err.category)
+    except ReinitializeError as err:
+        connection.send_error(msg["id"], err.category, err.category)
     except HistoryError as err:
         connection.send_error(msg["id"], err.category, err.category)
     except OSError:
@@ -420,11 +451,19 @@ async def panel_command(hass, connection, msg):
 def metadata(coordinator):
     last = coordinator.last_success
     return {
+        "reinitialize": coordinator.reinitialize.view(coordinator.data.firmware),
         "firmware": coordinator.data.firmware,
         "last_success": last.isoformat() if last else None,
         "available": coordinator.last_update_success,
         "last_error": getattr(coordinator.last_exception, "translation_key", None),
-        "stale": not coordinator.last_update_success
+        "stale": any(
+            row["state"] in {"pending", "unknown"}
+            and not row["reconciled"]
+            and not row["post_read"]
+            and (last is None or row["started"] >= last.timestamp())
+            for row in coordinator.reinitialize.records
+        )
+        or not coordinator.last_update_success
         or last is None
         or (dt_util.utcnow() - last).total_seconds() > 600,
     }

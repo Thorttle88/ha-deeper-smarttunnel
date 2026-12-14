@@ -10,6 +10,7 @@ from homeassistant.util import dt as dt_util
 from .api import ApiError, AuthenticationError
 from .backup import BackupManager
 from .const import DOMAIN
+from .reinitialize import ReinitializeManager
 
 
 class InventoryCoordinator(DataUpdateCoordinator):
@@ -27,6 +28,7 @@ class InventoryCoordinator(DataUpdateCoordinator):
         self.backups = BackupManager(hass, entry.entry_id)
         self._initial_snapshot = None
         self.last_success = None
+        self.reinitialize = ReinitializeManager(hass, entry, self)
 
     async def _fetch(self, *, initial=False):
         try:
@@ -46,6 +48,7 @@ class InventoryCoordinator(DataUpdateCoordinator):
 
     async def _async_setup(self):
         self._initial_snapshot = await self._fetch(initial=True)
+        await self.reinitialize.load()
 
     async def _async_update_data(self):
         if self._initial_snapshot is not None:

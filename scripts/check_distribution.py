@@ -20,6 +20,7 @@ for name in (
     "models.py",
     "inventory.py",
     "operational.py",
+    "reinitialize.py",
     "category_csv.py",
     "planning.py",
     "backup.py",

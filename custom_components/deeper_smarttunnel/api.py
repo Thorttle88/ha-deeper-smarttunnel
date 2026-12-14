@@ -55,6 +55,7 @@ WHITELIST = "/api/smartRoute/getRoutingWhitelist/domain"
 TUNNELS = "/api/smartRoute/listTunnels"
 LOGIN = "/api/admin/login"
 SOFTWARE = "/api/system-info/software-info"
+REFRESH_TUNNEL = "/api/smartRoute/refreshTunnel"
 ROUTING_PATHS = {
     Category.DIRECT_DOMAIN: "/api/smartRoute/getRoutingBlacklist/domain",
     Category.SMART_IP: "/api/smartRoute/getRoutingWhitelist/ip",
@@ -192,6 +193,7 @@ class AtomOSClient:
             SOFTWARE: "firmware",
             DPN_MODE: "dpn_mode",
             NODE_MODE: "node_selection",
+            REFRESH_TUNNEL: "tunnel_reinitialize",
         }.get(path, "other")
         self.last_operation = operation if operation != "other" else None
         self.http_status = None
@@ -236,7 +238,7 @@ class AtomOSClient:
                     and data.get("error") == "DPN.CustomDomain.reachedMax"
                 ):
                     self.business_error_code = "DPN.CustomDomain.reachedMax"
-                if path != LOGIN:
+                if path not in {LOGIN, REFRESH_TUNNEL}:
                     check_business_error(data)
                 return data
         except (
@@ -316,27 +318,51 @@ class AtomOSClient:
     async def read(self):
         """Read, or recover an expired session exactly once inside the lock."""
         async with self.lock:
-            if self._reauth_required:
-                # Preserve the specific rejected-login diagnostic for queued
-                # callers; do not overwrite decryption/protocol evidence.
-                self.last_error = self.last_error or "authentication_error"
-                raise AuthenticationError()
+            return await self._read_under_lock()
+
+    async def _read_under_lock(self):
+        """Same read recovery, caller must already own the operation lock."""
+        if self._reauth_required:
+            # Preserve the specific rejected-login diagnostic for queued
+            # callers; do not overwrite decryption/protocol evidence.
+            self.last_error = self.last_error or "authentication_error"
+            raise AuthenticationError()
+        try:
             try:
+                result = await self._read_inventory()
+            except SessionExpired:
+                self.last_auth_event = "session_expired"
                 try:
-                    result = await self._read_inventory()
-                except SessionExpired:
-                    self.last_auth_event = "session_expired"
-                    try:
-                        result = await self._login_and_read()
-                    except AuthenticationError:
-                        self._reauth_required = True
-                        raise
-                    self.recoveries += 1
-            except ApiError as err:
-                self.last_error = err.category
-                raise
-            self.last_error = None
-            return result
+                    result = await self._login_and_read()
+                except AuthenticationError:
+                    self._reauth_required = True
+                    raise
+                self.recoveries += 1
+        except ApiError as err:
+            self.last_error = err.category
+            raise
+        self.last_error = None
+        return result
+
+    async def _refresh_tunnel_once(self, tunnel):
+        """Fixed POST only; caller owns lock and persisted intent. No retries."""
+        code(tunnel)
+        data = await self._request("POST", REFRESH_TUNNEL, json={"tunnelCode": tunnel})
+        if not isinstance(data, dict) or type(data.get("success")) is not bool:
+            raise UnknownResponse()
+        # Only success/reason are evidenced by the native consumer. Contradictory
+        # or additional status/error envelopes cannot acknowledge a mutation.
+        if (
+            data.keys() - {"success", "reason"}
+            or (
+                "reason" in data
+                and data["reason"] is not None
+                and not isinstance(data["reason"], str)
+            )
+            or (data["success"] and data.get("reason"))
+        ):
+            raise UnknownResponse()
+        return data["success"]
 
     async def _read_inventory(self):
         """Fail closed if completeness cannot be proved; no inferred empty lists."""

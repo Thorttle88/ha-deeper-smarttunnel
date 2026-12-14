@@ -90,3 +90,7 @@ preview/comparison arrays before local pagination. No added AtomOS API or writes
 PR #17 review adds only local country-name ordering/search and remembered UI
 disclosures. AtomOS endpoints, operational observations and hardware compatibility
 claims are unchanged; Windows Edge remains manual acceptance.
+
+## v0.1.5-alpha
+
+Single refreshTunnel executor/UI: implemented and mock/synthetic tested, **firmware-policy locked and per-entry disabled by default**. No owner hardware mutation evidence. ActiveNum/activeIp readback is observation, not success/health; acknowledged/rejected/unknown explicit. switchNode, modes, tunnel list and routing mutations remain excluded. See TUNNEL_REINITIALIZATION.md.

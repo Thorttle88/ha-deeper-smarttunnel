@@ -305,6 +305,39 @@
     },
     "backup_missing": {
       "message": "The indexed backup file is missing."
+    },
+    "reinit_firmware_unverified": {
+      "message": "Firmware contract has not passed owner validation. Capability locked."
+    },
+    "reinit_disabled": {
+      "message": "Reinitialization is disabled for this device."
+    },
+    "reinit_cooldown": {
+      "message": "Cooldown is active; wait before preparing another operation."
+    },
+    "reinit_outcome_unknown": {
+      "message": "Outcome unknown. Explicit review is required before another request."
+    },
+    "reinit_journal_error": {
+      "message": "Operation journal unavailable or corrupt. Writes blocked."
+    },
+    "reinit_closed": {
+      "message": "Device entry is unloading."
+    },
+    "reinit_confirmation_required": {
+      "message": "Fresh, device-specific confirmation is required."
+    },
+    "reinit_membership_changed": {
+      "message": "Tunnel membership or confirmation context changed. Prepare again."
+    },
+    "reinit_observation_unavailable": {
+      "message": "Fresh DPN and tunnel observations are required."
+    },
+    "reinit_protected_tunnel": {
+      "message": "Selected or saved target/backup is protected. Choose a noncritical tunnel."
+    },
+    "reinit_backup_required": {
+      "message": "A complete verified local backup is required."
     }
   },
   "selector": {

@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant  # noqa: E402
 
 from custom_components.deeper_smarttunnel.api import (  # noqa: E402
     LOGIN,
+    REFRESH_TUNNEL,
     ROUTING_PATHS,
     SOFTWARE,
     TUNNELS,
@@ -44,10 +45,21 @@ async def main(port, records, state_file):
 
     network_calls = 0
     originals = {}
+    mutation_calls = 0
 
     async def request(self, method, path, **kwargs):
-        nonlocal network_calls
+        nonlocal network_calls, mutation_calls
         network_calls += 1
+        if method == "POST" and path == REFRESH_TUNNEL:
+            assert getattr(self, "_demo_reinitialize_allowed", False)
+            assert set(kwargs["json"]) == {"tunnelCode"}
+            mutation_calls += 1
+            outcome = getattr(self, "_demo_outcome", "acknowledged")
+            if outcome == "delayed":
+                await asyncio.sleep(1)
+            if outcome == "timeout":
+                raise TimeoutError()
+            return {"success": outcome != "failed"}
         assert method == "GET" or (method == "POST" and path == LOGIN)
         if path == LOGIN:
             return {"success": True}
@@ -144,7 +156,31 @@ async def main(port, records, state_file):
                 raise web.HTTPBadRequest
             coordinator = entry.runtime_data
             originals.setdefault(entry.entry_id, coordinator.data)
-            if data.get("state") == "unavailable":
+            if data.get("state") in {"reinit_mock", "reinit_reset"}:
+                from custom_components.deeper_smarttunnel.reinitialize import (
+                    VERIFIED_FIRMWARES,
+                )
+
+                manager = coordinator.reinitialize
+                async with manager.lock:
+                    manager.enabled = False
+                    manager.records = []
+                    manager.fault = False
+                    manager.ticket = None
+                    manager.verified = (
+                        frozenset({"2.0.7.h2"})
+                        if data["state"] == "reinit_mock"
+                        else VERIFIED_FIRMWARES
+                    )
+                    coordinator.client._demo_reinitialize_allowed = (
+                        data["state"] == "reinit_mock"
+                    )
+                    coordinator.client._demo_outcome = data.get(
+                        "outcome", "acknowledged"
+                    )
+                    await manager._save()
+                coordinator.async_set_updated_data(originals[entry.entry_id])
+            elif data.get("state") == "unavailable":
                 coordinator.async_set_update_error(
                     UpdateFailed(
                         translation_domain="deeper_smarttunnel",
@@ -241,7 +277,9 @@ async def main(port, records, state_file):
                 )
                 coordinator.last_success = dt_util.utcnow()
                 coordinator.async_set_updated_data(snapshot)
-            return web.json_response({"network_calls": network_calls})
+            return web.json_response(
+                {"network_calls": network_calls, "mutation_calls": mutation_calls}
+            )
 
     hass.http.register_view(CoordinatorView())
     ready_view = ReadyView()

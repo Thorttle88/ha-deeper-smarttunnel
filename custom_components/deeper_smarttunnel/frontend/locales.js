@@ -235,6 +235,25 @@ export const translations = {
       backup_index_corrupt:
         "Backup history index/journal could not be safely reconciled. Files were preserved.",
       backup_missing: "The indexed backup file is missing.",
+      reinit_firmware_unverified:
+        "Firmware contract has not passed owner validation. Capability locked.",
+      reinit_disabled: "Reinitialization is disabled for this device.",
+      reinit_cooldown:
+        "Cooldown is active; wait before preparing another operation.",
+      reinit_outcome_unknown:
+        "Outcome unknown. Explicit review is required before another request.",
+      reinit_journal_error:
+        "Operation journal unavailable or corrupt. Writes blocked.",
+      reinit_closed: "Device entry is unloading.",
+      reinit_confirmation_required:
+        "Fresh, device-specific confirmation is required.",
+      reinit_membership_changed:
+        "Tunnel membership or confirmation context changed. Prepare again.",
+      reinit_observation_unavailable:
+        "Fresh DPN and tunnel observations are required.",
+      reinit_protected_tunnel:
+        "Selected or saved target/backup is protected. Choose a noncritical tunnel.",
+      reinit_backup_required: "A complete verified local backup is required.",
     },
     sort: "Sort",
     sort_direction: "Sort direction",
@@ -502,6 +521,39 @@ export const translations = {
       ZM: "Zambia",
       ZW: "Zimbabwe",
     },
+    reinit_title: "Tunnel reinitialization",
+    reinit_action: "Reinitialize tunnel",
+    reinit_scope:
+      "Routing remains read-only. Only explicitly enabled, confirmed single-tunnel reinitialization may write to AtomOS.",
+    reinit_cooldown: "Cooldown",
+    reinit_enable: "Enable for this device",
+    reinit_disable: "Disable for this device",
+    reinit_enable_warning:
+      "This changes only local permission for future confirmed requests. No device operation is sent now.",
+    reinit_pending: "Request pending; do not repeat",
+    reinit_acknowledged:
+      "Device acknowledged the request; tunnel health is not verified",
+    reinit_failed: "Device reported rejection; no retry was sent",
+    reinit_unknown: "Outcome unknown; repeats are blocked",
+    reinit_reconcile: "Review unknown outcome",
+    reinit_reconciled: "Unknown outcome explicitly reviewed",
+    reinit_policy:
+      "Disabled by default. Requires separately approved firmware validation and per-device opt-in. Routing stays read only.",
+    reinit_risk:
+      "This sends one disruptive request. Connections may break. There is no automatic retry, guaranteed IP change or rollback.",
+    reinit_confirm:
+      "I understand the interruption risk and approve this one request",
+    reinit_send: "Send one request",
+    reinit_review_confirm:
+      "I reviewed the actual state; lift the block without claiming success",
+    reinit_review_hint:
+      "Read the current device state and review locally before lifting the block. Cooldown still applies. This does not replay the request.",
+    reinit_stale_confirmation:
+      "Device, page, language or connection changed. Close and prepare a new confirmation.",
+    reinit_read_done: "Actual tunnel data re-read",
+    reinit_read_missing: "Post-request data not yet verified",
+    reinit_optin_confirm:
+      "I have separate owner approval and verified firmware evidence for this device",
   },
   ru: {
     sort_by: "Сортировать по",
@@ -741,6 +793,25 @@ export const translations = {
       backup_index_corrupt:
         "Не удалось безопасно восстановить индекс/журнал истории. Файлы сохранены.",
       backup_missing: "Файл резервной копии отсутствует.",
+      reinit_firmware_unverified:
+        "Контракт прошивки не проверен владельцем. Возможность заблокирована.",
+      reinit_disabled: "Переинициализация выключена для этого устройства.",
+      reinit_cooldown:
+        "Действует пауза между операциями. Подождите перед новым подтверждением.",
+      reinit_outcome_unknown:
+        "Результат неизвестен. До нового запроса требуется явное рассмотрение.",
+      reinit_journal_error:
+        "Журнал недоступен или повреждён. Операции заблокированы.",
+      reinit_closed: "Запись устройства выгружается.",
+      reinit_confirmation_required:
+        "Требуется новое подтверждение для конкретного устройства.",
+      reinit_membership_changed:
+        "Состав туннелей или условия подтверждения изменились. Подготовьте операцию заново.",
+      reinit_observation_unavailable: "Нужны свежие сведения DPN и туннелей.",
+      reinit_protected_tunnel:
+        "Выбранный, целевой или резервный туннель защищён. Выберите малозначимый туннель.",
+      reinit_backup_required:
+        "Требуется полная проверенная локальная резервная копия.",
     },
     sort: "Сортировка",
     sort_direction: "Порядок сортировки",
@@ -1008,5 +1079,37 @@ export const translations = {
       ZM: "Замбия",
       ZW: "Зимбабве",
     },
+    reinit_title: "Переинициализация туннеля",
+    reinit_action: "Переинициализировать туннель",
+    reinit_scope:
+      "Маршрутизация остаётся только для чтения. Запись допускается только для отдельно включённой и подтверждённой переинициализации одного туннеля.",
+    reinit_cooldown: "Пауза перед повтором",
+    reinit_enable: "Разрешить для этого устройства",
+    reinit_disable: "Выключить для этого устройства",
+    reinit_enable_warning:
+      "Изменяется только локальное разрешение на будущие подтверждённые запросы. Сейчас операция устройству не отправляется.",
+    reinit_pending: "Запрос выполняется; не повторяйте",
+    reinit_acknowledged:
+      "Устройство подтвердило приём запроса; работоспособность туннеля не подтверждена",
+    reinit_failed: "Устройство сообщило об отказе; повтор не отправлялся",
+    reinit_unknown: "Результат неизвестен; повтор заблокирован",
+    reinit_reconcile: "Рассмотреть неизвестный результат",
+    reinit_reconciled: "Неизвестный результат явно рассмотрен",
+    reinit_policy:
+      "По умолчанию выключено. Нужны отдельно согласованная проверка прошивки и разрешение для устройства. Маршруты доступны только для чтения.",
+    reinit_risk:
+      "Будет отправлен один запрос, способный оборвать соединения. Нет автоматического повтора, гарантии смены IP или отката.",
+    reinit_confirm: "Я понимаю риск обрыва и разрешаю этот единственный запрос",
+    reinit_send: "Отправить один запрос",
+    reinit_review_confirm:
+      "Я проверил фактическое состояние; снять блокировку без утверждения об успехе",
+    reinit_review_hint:
+      "Перечитайте состояние устройства и проверьте его перед снятием блокировки. Пауза между операциями сохраняется. Запрос не повторяется.",
+    reinit_stale_confirmation:
+      "Устройство, страница, язык или соединение изменились. Закройте окно и подготовьте новое подтверждение.",
+    reinit_read_done: "Фактические данные туннеля перечитаны",
+    reinit_read_missing: "Данные после запроса ещё не подтверждены",
+    reinit_optin_confirm:
+      "Есть отдельное разрешение владельца и проверенный контракт прошивки для этого устройства",
   },
 };
