@@ -46,3 +46,32 @@ Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize c
 - See docs/RESOURCE_PACKS_DESIGN.md for staged acceptance and unresolved choices.
 
 - Issue #16: 0.1.4-alpha UI acceptance corrections, full cached typed table sorting and mode-aware DPN labels; native Windows Edge/owner acceptance remains pending. No new AtomOS writes.
+
+## Maintainer-approved development direction — 2026-12-13
+
+This sequencing supersedes the earlier high-level future-version bullets, while
+retaining their historical context and all safety gates. Version labels are
+planning targets, not releases or permission to mutate the device.
+
+| Target | Scope and gate |
+| --- | --- |
+| v0.1.4-alpha | Finish Issue #16 / PR #17 review and owner hardware acceptance; verify history, UI, read-only inventory and DPN fields. |
+| v0.1.5-alpha | Tunnel reinitialization research and narrowly scoped management (Issue #6); explicit owner approval and verified API contract before enabling writes. Single bounded operation, journal, confirmation, cooldown, no ambiguous retry, re-read verification. |
+| v0.2.0-alpha | Four-category route management: add/change/delete, incremental synchronization, bulk import, fresh Preview → verified retained Backup → explicit Apply; independently verified history and recovery prerequisites, concurrency and ambiguity handling. |
+| v0.2.1-alpha | Explicit recovery/restore and reconciliation, tested failure scenarios. Minimum safe recovery plan is a prerequisite to v0.2.0 writes, not deferred to this milestone. |
+| v0.3.0-alpha | Local resource-pack/App Relocator MVP building on Issue #8: import/validation, per-device bindings, ownership/conflict-aware Merge Preview; writes only via approved executor. |
+| v0.4.0-alpha | HA entities, monitoring, automations and separately approved DPN control; no unattended disruptive operations by default. |
+| v0.5.0-alpha | Opt-in local resource discovery and routing diagnostics, source provenance and privacy boundaries. |
+| v1.0.0 | Verified firmware compatibility, regression and hardware acceptance, stable public HACS release only with owner approval. |
+
+### Parallel research: Gemini routing discrepancy
+
+- [Issue #18](https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/18):
+  differential diagnosis of AtomOS Smart Routing versus Full Route and the
+  standalone DPN App. Research can run now, independently of mutation milestones.
+- Use local, owner-authorized Codex Computer Use/browser diagnostics and
+  metadata-only captures. No public raw logs, credentials, private routes or IPs.
+- Compare actual routing, DNS, protocol and endpoint behavior; distinguish
+  hypotheses from demonstrated findings. Feed validated methods into the
+  resource-pack design and future diagnostics milestone, not automatic rules.
+- No production writes, collector, release or tag authorized by this roadmap.
