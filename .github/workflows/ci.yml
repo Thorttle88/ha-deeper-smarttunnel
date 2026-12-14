@@ -88,5 +88,6 @@ jobs:
           name: panel-${{ matrix.requirements }}-${{ matrix.records }}
           path: |
             test-results/screenshots/*.png
+            test-results/issue16/*.png
             test-results/**/test-failed-*.png
           if-no-files-found: warn

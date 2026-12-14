@@ -1,3 +1,4 @@
+import { nativeLanguage } from "./native.js";
 import { test, expect } from "@playwright/test";
 import { readFileSync, mkdirSync } from "node:fs";
 
@@ -74,6 +75,7 @@ test("Visual acceptance sweep: six sections, languages, themes and viewport size
   for (const c of configurations) {
     await page.setViewportSize({ width: c.width, height: c.height });
     await page.emulateMedia({ colorScheme: c.theme });
+    await nativeLanguage(page, panel, c.lang);
     for (const view of [
       "overview",
       "routing",

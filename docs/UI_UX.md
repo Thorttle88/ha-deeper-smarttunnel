@@ -58,3 +58,55 @@ shown only from validated country metadata, never inferred from a tunnel code.
 Tunnel/distribution links use the same navigation helper as the sidebar: reset
 search/region/country/page, select the requested category/tunnel, invalidate
 Preview/comparison and ignore old in-flight contexts. CSV remains intact.
+
+## Issue #16: hardware acceptance follow-up
+
+Four solid 4px category accents: Smart Domain blue, Direct Domain green, Smart IP
+purple, Direct IP teal; theme-adapted colours supplement names/icons. The graph
+only contains applicable Smart Domain/IP series and their matching labelled legend.
+Country/flag labels use bounded flex text with a nonshrinking local flag, full
+accessible title and wrapping. No duplicate country code beside the tunnel code.
+Distribution identity is above the full-width bar, with counts/percent alongside
+or on a separate line on narrow screens; max width 1600px prevents ultrawide
+country spacing. Long domains/IDNA and IPv6 wrap within locally scrollable tables.
+
+Every data column header is a keyboard button, toggles ASC/DESC and exposes
+aria-sort/active arrow. Action columns are not sortable. Local tables compare raw
+numbers/percentages/IP/date values, keep unknown last (distinct from zero) and
+use deterministic ties. Preview/comparison filter and sort all results before
+pagination. Routing uses existing WS sort parameters on the whole cached filtered
+server set in executor before pagination, with no AtomOS read. Header sorting
+resets the page, preserves filters and survives cache polling. States are isolated
+by table/device/category; routing sort restores on category/device switches.
+The redundant routing/tunnel dropdowns are removed; the graph retains its selector.
+
+Country names are bundled for RU/EN because HA's Intl.DisplayNames polyfill may
+lack an explicitly requested secondary locale. See UPSTREAM_RESEARCH.md and
+frontend/COUNTRY_NAMES_LICENSE; optional offline regeneration:
+`node scripts/update_country_names.mjs` then npm format/build. No runtime network.
+
+Smart DPN summary shows Smart mode, backup with country/flag and node selection;
+Full shows its Full target; Disabled does not claim stored targets are active.
+Native details explain stored Full/Smart targets and raw tunnelCode. Read-success
+text is not a tunnel connection/quality claim. No backend field or mode mutation.
+
+Manual visual review found the previous sticky pager overlapping table rows;
+pagers now stay in normal flow. The visual regression rejects pager/table
+intersection in addition to flag/text/cell/page overflow.
+
+
+### PR #17 review corrections
+
+DPN detail disclosures remember both open and closed state per entry/section in
+panel memory. A synchronous snapshot before render/disconnect also handles queued
+native toggle events; polling, reconnect and device/view switching reuse the state.
+A complete browser reload creates a new panel and uses collapsed defaults.
+
+Country headers sort the names actually displayed in the selected RU/EN language.
+Routing sends optional `language` to backend, which sorts the whole filtered cache
+in the executor before pagination. The generated bundled country_names.json uses
+the same labels as locales.js, with build hashes and distribution coverage checks.
+Requests omitting language retain legacy ISO ordering. Tunnel country headers and
+search use the same visible names, retaining ISO/code search too. Language changes
+invalidate pending results, reset routing page and read only backend cache again;
+header direction/filter/category scope is retained.

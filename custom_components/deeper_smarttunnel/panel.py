@@ -127,9 +127,10 @@ SCHEMA = {
     vol.Optional("csv"): vol.All(str, vol.Length(max=2_000_000)),
     vol.Optional("format", default="csv"): vol.In(["csv", "json"]),
     vol.Optional("sort", default="domain"): vol.In(
-        ["domain", "region", "country", "tunnel", "ip"]
+        ["domain", "region", "country", "tunnel", "ip", "route_type"]
     ),
     vol.Optional("descending", default=False): bool,
+    vol.Optional("language"): vol.In(["en", "ru"]),
     vol.Optional("region", default=""): vol.All(str, vol.Length(max=64)),
     vol.Optional("country", default=""): vol.All(str, vol.Length(max=64)),
     vol.Optional("filtered", default=False): bool,

@@ -44,3 +44,5 @@ Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize c
   verified retained backup/recovery. No native sentinels in Smart rules, no
   domain-derived automatic favicon/source fetch or background collection.
 - See docs/RESOURCE_PACKS_DESIGN.md for staged acceptance and unresolved choices.
+
+- Issue #16: 0.1.4-alpha UI acceptance corrections, full cached typed table sorting and mode-aware DPN labels; native Windows Edge/owner acceptance remains pending. No new AtomOS writes.
