@@ -208,3 +208,7 @@ No new runtime contract or hardware certification. The design separates native
 catalog, local packs, private optional observations and future approved writes;
 see RESOURCE_PACKS_DESIGN.md. DNS ownership, ACL/routing precedence and actual
 appsData rule representation/completeness remain unresolved.
+
+## Issue #18 (2026-12-14)
+
+Re-fetched principal upstreams; HEADs remain eneasz 9454b57d9a044a2a9af484d38e6c60e622bdaea8 and research 0e13ea9c08257cd63b5576e713e0fcec4e5aecd0. Re-inspected vendor Query index.DstDD4yz.js, dashboard index.Dr-ktp7K.js and import consumers; no vendor assets copied. Dynamic Query path is missed by a simple literal endpoint listing. Newsletter fetched successfully; current knowledge-base Markdown access failed, cached earlier Query text used with that limitation. Research report/source manifest preserve exact hashes and source-vs-hardware distinction. MIT original tools, existing upstream notices retained.

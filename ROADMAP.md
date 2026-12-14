@@ -44,3 +44,7 @@ Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize c
   verified retained backup/recovery. No native sentinels in Smart rules, no
   domain-derived automatic favicon/source fetch or background collection.
 - See docs/RESOURCE_PACKS_DESIGN.md for staged acceptance and unresolved choices.
+
+## Issue #18 research delivery
+
+Local-only Smart/Full/App differential protocol and offline metadata analyzer are in docs/research/issue18/REPORT.md. Owner Windows/LAN evidence remains required; no mode changes or runtime collector. Independent of pending roadmap PR #19; its proposed sequencing is not altered here.

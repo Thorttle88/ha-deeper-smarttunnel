@@ -1,0 +1,31 @@
+{
+  "research_only": true,
+  "apply": false,
+  "observed_candidates": [],
+  "synthetic_example": [
+    {
+      "type": "domain_exact",
+      "value": "ai.example",
+      "category": "smart_domain",
+      "target": null,
+      "confidence": "candidate",
+      "ownership": "unknown",
+      "provenance": "synthetic only; not Gemini evidence"
+    }
+  ],
+  "conflicts": {
+    "manual_smart_direct": "unknown; inventory not read",
+    "app_relocator_builtin_acl": "unknown; precedence not established",
+    "resolved_ip_freezing": "not proposed",
+    "wildcards": "not proposed"
+  },
+  "capacity": {
+    "current_counts": null,
+    "remaining_headroom": null,
+    "maximum_limit": null,
+    "last_import_status": null,
+    "1060_source": "unconfirmed",
+    "reason": "No local device access; no mutation/import test authorized"
+  },
+  "next_action": "Private review, known-current inventory/conflicts and existing Merge Preview only; no Apply"
+}

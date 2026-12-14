@@ -1,0 +1,15 @@
+name: Research script safety
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows-read-only:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse and test local metadata-only script (no AtomOS or DNS access)
+        shell: ${{ matrix.shell }}
+        run: ./tests/research/Check-PowerShell.ps1

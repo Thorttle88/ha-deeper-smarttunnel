@@ -73,3 +73,5 @@ health. See [UI design](UI_UX.md) and actual synthetic screenshot gallery.
 - Access Control: client-level policy remains separate; cross-mechanism priority
   and nonempty native app rule details need private, controlled future research.
 - See [design](RESOURCE_PACKS_DESIGN.md) and pinned [audit](UPSTREAM_RESEARCH.md).
+
+Issue #18: native Query and Smart Route Logs have distinct source consumers; no demonstrated packet-level correlation. DPN App AI improvements are vendor evidence, not AtomOS parity. Owner Gemini discrepancy remains reported/unreproduced; no missing-domain or capacity conclusion. See research/issue18/REPORT.md.
