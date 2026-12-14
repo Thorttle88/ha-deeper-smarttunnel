@@ -2363,6 +2363,27 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   settingsView(main) {
+    const identity = this.data?.identity;
+    if (identity)
+      main.append(
+        el(
+          "section",
+          { class: "card", "data-identity": "status" },
+          el("h3", {}, this.t("physical_identity")),
+          el("p", {}, this.t("identity_" + identity.status)),
+          el(
+            "p",
+            {},
+            identity.stale ? this.t("stale") : this.t("identity_observed"),
+          ),
+          el(
+            "p",
+            {},
+            `${this.t("last_success")}: ${identity.last_verified ? new Date(identity.last_verified).toLocaleString(this.lang) : "—"}`,
+          ),
+          el("p", { class: "notice" }, this.t("identity_policy")),
+        ),
+      );
     this.reinitializeView(main, true);
     main.append(el("p", { class: "notice" }, this.t("retention_deferred")));
     main.append(

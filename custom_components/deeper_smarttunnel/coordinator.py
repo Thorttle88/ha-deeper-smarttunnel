@@ -10,6 +10,7 @@ from homeassistant.util import dt as dt_util
 from .api import ApiError, AuthenticationError
 from .backup import BackupManager
 from .const import DOMAIN
+from .identity import Identity
 from .reinitialize import ReinitializeManager
 
 
@@ -28,19 +29,23 @@ class InventoryCoordinator(DataUpdateCoordinator):
         self.backups = BackupManager(hass, entry.entry_id)
         self._initial_snapshot = None
         self.last_success = None
+        self.identity = Identity(hass, entry, client)
         self.reinitialize = ReinitializeManager(hass, entry, self)
 
     async def _fetch(self, *, initial=False):
         try:
             snapshot = await (self.client.login() if initial else self.client.read())
+            await self.identity.refresh()
             self.last_success = dt_util.utcnow()
             return snapshot
         except AuthenticationError as err:
+            self.identity.available = False
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN,
                 translation_key=err.category,
             ) from None
         except ApiError as err:
+            self.identity.available = False
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key=err.category,

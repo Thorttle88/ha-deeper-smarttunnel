@@ -77,7 +77,10 @@
       "rsa_key_error": "The AtomOS login public key is invalid or incompatible with RSA-2048. Check firmware compatibility; no plaintext fallback is allowed.",
       "atomos_decryption_error": "AtomOS could not decrypt the login password (decryptionError). Automatic login attempts stopped. Check the firmware/public-key compatibility.",
       "login_request_error": "AtomOS rejected the login request (HTTP 400). Check the required credentials and protocol compatibility.",
-      "login_response_error": "The login response has no supported boolean success result. Authentication was not accepted; no protected snapshot is assumed."
+      "login_response_error": "The login response has no supported boolean success result. Authentication was not accepted; no protected snapshot is assumed.",
+      "identity_duplicate": "This device is already bound to another entry. Resolve the alias manually; writes remain blocked.",
+      "identity_changed": "Device identity changed. Automatic replacement is prohibited.",
+      "identity_unknown": "Changing the address requires verified identity of the same device."
     },
     "abort": {
       "already_configured": "Device already configured.",

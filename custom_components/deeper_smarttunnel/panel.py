@@ -453,6 +453,7 @@ def metadata(coordinator):
     return {
         "reinitialize": coordinator.reinitialize.view(coordinator.data.firmware),
         "firmware": coordinator.data.firmware,
+        "identity": coordinator.identity.view(),
         "last_success": last.isoformat() if last else None,
         "available": coordinator.last_update_success,
         "last_error": getattr(coordinator.last_exception, "translation_key", None)

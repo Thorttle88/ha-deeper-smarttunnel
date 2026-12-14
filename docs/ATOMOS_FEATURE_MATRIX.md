@@ -96,3 +96,7 @@ claims are unchanged; Windows Edge remains manual acceptance.
 Single refreshTunnel executor/UI: implemented and mock/synthetic tested, **firmware-policy locked and per-entry disabled by default**. No owner hardware mutation evidence. ActiveNum/activeIp readback is observation, not success/health; acknowledged/rejected/unknown explicit. switchNode, modes, tunnel list and routing mutations remain excluded. See TUNNEL_REINITIALIZATION.md.
 
 PR #21 review: write preparation/dispatch require complete protected-target/country/metric evidence. Per-entry locking is not a verified physical-device/URL-alias lock; identity/alias behavior remains an enabling prerequisite. Firmware allowlist stays empty.
+
+## Issue #22 narrowed identity prerequisite
+
+Two identity endpoints owner-observed on one AtomOS 2.0.7.h2 in one session; integration binding/quarantine/reconfigure/privacy tests synthetic only. ID stability and cross-controller arbitration unverified; all device writes stay blocked. No hardware telemetry/monitoring/sensors implemented.

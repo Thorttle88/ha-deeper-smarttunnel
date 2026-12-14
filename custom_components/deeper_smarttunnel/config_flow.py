@@ -27,6 +27,7 @@ from .const import (
 )
 from .diagnostics import sanitize_diagnostics
 from .errors import InvalidCertificateFingerprint, SessionExpired
+from .identity import FIELD, registry
 from .tls import TlsSettings, normalize_certificate_fingerprint
 
 _LOGGER = logging.getLogger(__name__)
@@ -112,7 +113,11 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self._main_form()
         try:
             url = validate_url(user_input[CONF_URL])
-            if self._entry is not None and url != self._entry.unique_id:
+            if (
+                self._entry is not None
+                and url != self._entry.data[CONF_URL]
+                and (step != "reconfigure" or not self._entry.data.get(FIELD))
+            ):
                 raise ValueError
         except ValueError:
             return self._main_form({"base": "invalid_url"}, user_input)
@@ -191,6 +196,31 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 certificate_fingerprint=settings.certificate_fingerprint,
             )
             await client.login()
+            digest = None
+            try:
+                digest = await client.identify()
+            except ApiError:
+                pass  # Optional identity cannot break older firmware reads.
+            state = await registry(self.hass).check_flow(
+                self._entry, digest, self.flow_id
+            )
+            if state in {"duplicate", "identity_changed"}:
+                return self._main_form(
+                    {
+                        "base": "identity_duplicate"
+                        if state == "duplicate"
+                        else "identity_changed"
+                    },
+                    self._pending,
+                )
+            if (
+                self._entry is not None
+                and self._pending[CONF_URL] != self._entry.data[CONF_URL]
+                and state != "verified"
+            ):
+                return self._main_form({"base": "identity_unknown"}, self._pending)
+            if state == "verified":
+                self._pending[FIELD] = digest
         except ApiError as err:
             error = (
                 "invalid_auth"

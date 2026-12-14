@@ -18,6 +18,7 @@ async def async_get_config_entry_diagnostics(hass, entry):
     return {
         "format": 1,
         "loaded": True,
+        "identity": coordinator.identity.view(),
         "tunnel_operation": {
             "enabled": coordinator.reinitialize.enabled,
             "journal_fault": coordinator.reinitialize.fault,

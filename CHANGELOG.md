@@ -102,3 +102,7 @@
 ## Bootstrap
 
 - Prepared project documentation, API evidence, development rules, roadmap and original branding.
+
+## 0.1.6-alpha — unreleased (#22)
+
+- Add optional dual-endpoint physical identity, persistent private binding, alias/drift/legacy-journal quarantine, bounded session recovery and safe RU/EN status. Preserve existing per-entry journals/cooldowns/entities and ordinary reads; no CPU/RAM/temp monitoring or device writes. Independent single-controller policy and empty firmware allowlist keep mutations blocked.

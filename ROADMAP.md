@@ -79,3 +79,7 @@ planning targets, not releases or permission to mutate the device.
 ### v0.1.5-alpha implementation checkpoint
 
 Issue #6 scoped tunnel executor/UI proposed with default-off opt-in, empty verified-firmware gate, durable no-replay journal and first hardware protocol in docs/TUNNEL_REINITIALIZATION.md. This preserves the approved #19 sequencing; no device operation or release authorized. Gemini #18 remains deferred.
+
+## Owner priority amendment — 2026-12-14
+
+#23 Smart Routing Inspector and safe rule management precede hardware dashboards and do not depend on #22. #22 / 0.1.6-alpha is only read-only physical identity, alias quarantine and journal/cooldown safety. CPU/RAM/temp, sessions/traffic/graphs and hardware monitoring move to a future separate milestone. Device mutations remain locked by empty firmware policy and unverified single-controller/stability gates. Old ambiguous journals require explicit owner resolution, never automatic merging/replay.
