@@ -19,6 +19,7 @@ for name in (
     "diagnostics.py",
     "models.py",
     "inventory.py",
+    "inspector.py",
     "operational.py",
     "reinitialize.py",
     "category_csv.py",

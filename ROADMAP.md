@@ -79,3 +79,7 @@ planning targets, not releases or permission to mutate the device.
 ### v0.1.5-alpha implementation checkpoint
 
 Issue #6 scoped tunnel executor/UI proposed with default-off opt-in, empty verified-firmware gate, durable no-replay journal and first hardware protocol in docs/TUNNEL_REINITIALIZATION.md. This preserves the approved #19 sequencing; no device operation or release authorized. Gemini #18 remains deferred.
+
+## Current priority — 2026-12-14 (#23 / #22)
+
+Smart Routing Inspector and safe rule management precede hardware dashboards. #23 is independent read-only configuration evidence + scoped Merge Preview, reusing #8/#18/PR #20; native logs/Query need contracts and real fixtures. #22 is only identity/alias/journal safety prerequisite, without CPU/RAM/temp/session/traffic/graphs monitoring. Future Apply needs identity, verified add/delete/import/restore contracts, retained backup/recovery, hardware acceptance and separate owner permission. Hardware dashboards move to a later milestone; earlier sequencing is historical.

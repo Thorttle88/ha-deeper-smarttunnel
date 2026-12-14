@@ -102,3 +102,7 @@
 ## Bootstrap
 
 - Prepared project documentation, API evidence, development rules, roadmap and original branding.
+
+## Unreleased — Issue #23
+
+- Add read-only Smart Routing Inspector, bounded local resources, exact/overlap/conflict evidence and scoped Merge Preview; reuse offline #18 analyzer. Native Query/logs remain contract-gated, no traffic or mutation claims.

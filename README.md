@@ -130,3 +130,5 @@ and clearer mode-aware DPN summaries in the same 0.1.4-alpha. See docs/UI_UX.md
 and the hardware acceptance plan; native Windows Edge verification remains pending.
 
 See [gated tunnel operations and first hardware acceptance](docs/TUNNEL_REINITIALIZATION.md). Install the full PR artifact, retain config entry/history, restart HA and hard-refresh the browser. No device writes were performed by development/CI.
+
+Smart Routing Inspector: admin-only cached rule evidence and scoped Merge proposals; [usage and evidence limits](docs/SMART_ROUTING_INSPECTOR.md). No traffic probing or AtomOS writes.
