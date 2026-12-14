@@ -132,3 +132,4 @@ and the hardware acceptance plan; native Windows Edge verification remains pendi
 See [gated tunnel operations and first hardware acceptance](docs/TUNNEL_REINITIALIZATION.md). Install the full PR artifact, retain config entry/history, restart HA and hard-refresh the browser. No device writes were performed by development/CI.
 
 0.1.6-alpha (unreleased): private physical identity/alias safety, optional reads and explicit writer gates, **without hardware monitoring**. [Safety model and acceptance](docs/PHYSICAL_IDENTITY.md).
+Smart Routing Inspector: admin-only cached rule evidence and scoped Merge proposals; [usage and evidence limits](docs/SMART_ROUTING_INSPECTOR.md). No traffic probing or AtomOS writes.

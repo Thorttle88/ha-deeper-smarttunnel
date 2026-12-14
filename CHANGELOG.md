@@ -106,3 +106,6 @@
 ## 0.1.6-alpha — unreleased (#22)
 
 - Add optional dual-endpoint physical identity, persistent private binding, alias/drift/legacy-journal quarantine, bounded session recovery and safe RU/EN status. Preserve existing per-entry journals/cooldowns/entities and ordinary reads; no CPU/RAM/temp monitoring or device writes. Independent single-controller policy and empty firmware allowlist keep mutations blocked.
+## Unreleased — Issue #23
+
+- Add read-only Smart Routing Inspector, bounded local resources, exact/overlap/conflict evidence and scoped Merge Preview; reuse offline #18 analyzer. Native Query/logs remain contract-gated, no traffic or mutation claims.

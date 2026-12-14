@@ -203,3 +203,4 @@ Issue #16 browser regressions: tests/frontend/issue16.spec.js (sorting and 100% 
 See docs/TUNNEL_REINITIALIZATION.md and ISSUE_6_V015_REPORT.md. Run tests/test_reinitialize_regressions.py, tests/test_reinitialize_ws.py and tests/frontend/reinitialize.spec.js plus the full existing CI matrices. Firmware-policy injection is confined to synthetic tests/dev-only demo; never use it on hardware. Build rejects duplicate frontend methods. No hardware enabling is authorized by this implementation.
 
 Issue #22: `identity.py` is optional read-only observation plus hass-scoped private binding registry. Use synthetic IDs only. Synthetic executor fixtures explicitly substitute identity policy; production firmware gate stays empty and single-controller gate cannot be enabled. See docs/PHYSICAL_IDENTITY.md.
+Issue #23 adds executor-only `inspector.py` and native HA browser tests; offline metadata comparer/tests reused unchanged from PR #20. See docs/SMART_ROUTING_INSPECTOR.md.

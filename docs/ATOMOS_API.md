@@ -359,3 +359,6 @@ PR #21 review: optional DPN fields remain optional for read-only compatibility, 
 ## Issue #22 — minimal identity (2026-12-14)
 
 Fixed authenticated GET `/api/admin/getDeviceId` and `/api/system-info/hardware-info` only. Owner AtomOS 2.0.7.h2 observed matching full string deviceId once; hardware-info SN/CPU/memory/temp are deliberately ignored. Opaque case-sensitive equality, bounded schema, no SN/URL/certificate fallback. Optional failure blocks write eligibility, not inventory. No identity stability across aliases/restart/reset/firmware certified. See PHYSICAL_IDENTITY.md.
+## Issue #23 — Query and log boundary (2026-12-14)
+
+Vendor Query consumer: GET `/api/smartRoute/getRoutingRecord/{domain|ip}` query parameter `routingAddress`; consumes domain/ip/tunnelCode/blocked and ZZ not-found presentation. No real response contract/error fixtures verified here; runtime disabled. Vendor Smart Route Logs polls GET `/api/inform`, rendering `rgn`/`app`/DNS/HTTPS messages. Consumption, retention and traffic correlation unproved; no calls/collector. `/api/appRelocator/apps`/`appsData` remain source-only catalog evidence (rules sample empty); no precedence claim or new native calls. Inspector uses cached four-category inventory only.
