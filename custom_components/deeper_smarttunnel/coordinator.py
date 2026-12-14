@@ -1,4 +1,4 @@
-"""Home Assistant inventory polling and per-device backup ownership."""
+"""Home Assistant inventory polling and per-entry backup and operation ownership."""
 
 import logging
 from datetime import timedelta

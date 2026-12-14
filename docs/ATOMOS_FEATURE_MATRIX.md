@@ -94,3 +94,5 @@ claims are unchanged; Windows Edge remains manual acceptance.
 ## v0.1.5-alpha
 
 Single refreshTunnel executor/UI: implemented and mock/synthetic tested, **firmware-policy locked and per-entry disabled by default**. No owner hardware mutation evidence. ActiveNum/activeIp readback is observation, not success/health; acknowledged/rejected/unknown explicit. switchNode, modes, tunnel list and routing mutations remain excluded. See TUNNEL_REINITIALIZATION.md.
+
+PR #21 review: write preparation/dispatch require complete protected-target/country/metric evidence. Per-entry locking is not a verified physical-device/URL-alias lock; identity/alias behavior remains an enabling prerequisite. Firmware allowlist stays empty.

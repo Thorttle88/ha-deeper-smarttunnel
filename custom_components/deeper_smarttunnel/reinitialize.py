@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import time
+from ipaddress import ip_address
 from uuid import uuid4
 
 from homeassistant.helpers.storage import Store
@@ -16,6 +17,8 @@ from .const import DOMAIN
 from .errors import ApiError, AuthenticationError, HistoryError, UnknownResponse
 from .history import _verified_save, safe_load
 from .models import code
+from .operational import DpnMode, TunnelInfo
+from .panel_data import country_names
 
 # No owner firmware has passed the separately approved mutation acceptance yet.
 # This is a release policy, not a UI/config-entry flag that can bypass validation.
@@ -64,12 +67,15 @@ class ReinitializeManager:
         self.fault = False
         self.loaded = False
         self.closed = False
+        self.country_codes = frozenset()
 
     async def load(self):
         if self.loaded:
             return
         self.loaded = True
         try:
+            labels = await self.hass.async_add_executor_job(country_names)
+            self.country_codes = frozenset(labels["en"])
             data = await safe_load(self.hass, self.store)
             if data is None:
                 return
@@ -104,6 +110,24 @@ class ReinitializeManager:
                         type(row[k]) is not bool for k in ("reconciled", "post_read")
                     )
                     or not re.fullmatch(r"[a-f0-9]{64}", row["backup"])
+                ):
+                    raise ValueError
+                # These combinations can only arise from corruption/editing, not
+                # from our state machine. Never let them bypass unknown blocking.
+                if (
+                    (
+                        row["state"] == "pending"
+                        and (row["reconciled"] or row["post_read"])
+                    )
+                    or (
+                        row["state"] == "unknown"
+                        and row["reconciled"]
+                        and not row["post_read"]
+                    )
+                    or (
+                        row["state"] in {"acknowledged", "failed"}
+                        and (row["reconciled"] or not row["post_read"])
+                    )
                 ):
                     raise ValueError
                 code(row["tunnel"])
@@ -190,19 +214,45 @@ class ReinitializeManager:
         self.coordinator.async_set_updated_data(snapshot)
         return snapshot
 
-    async def _post_read(self, tunnel):
-        snapshot = await self._fresh()
+    def _info(self, snapshot, tunnel):
+        """Only explicit ISO country and validated current metrics can be confirmed."""
         details = snapshot.tunnel_details
-        info = next((t for t in details.value or () if t.code == tunnel), None)
         if (
             details.status != "available"
             or details.stale
-            or info is None
-            or info.active_ips is None
+            or not isinstance(details.value, tuple)
+        ):
+            raise UnknownResponse()
+        info = next(
+            (
+                t
+                for t in details.value
+                if isinstance(t, TunnelInfo) and t.code == tunnel
+            ),
+            None,
+        )
+        if (
+            info is None
+            or not isinstance(info.country, str)
+            or info.country not in self.country_codes
+            or type(info.active_ips) is not int
+            or info.active_ips < 0
             or info.unavailable_fields
             or (info.active_ips > 0 and info.active_ip is None)
         ):
             raise UnknownResponse()
+        if info.active_ip is not None:
+            if not isinstance(info.active_ip, str):
+                raise UnknownResponse()
+            try:
+                ip_address(info.active_ip)
+            except ValueError:
+                raise UnknownResponse() from None
+        return info
+
+    async def _post_read(self, tunnel):
+        snapshot = await self._fresh()
+        self._info(snapshot, tunnel)
         return snapshot
 
     def _target(self, snapshot, tunnel):
@@ -213,11 +263,28 @@ class ReinitializeManager:
         if any(o.status != "available" or o.stale for o in (dpn, details)):
             raise ReinitializeError("observation_unavailable")
         state = dpn.value
-        if tunnel in {state.selected, state.smart_backup, state.full_target}:
+        # Read models intentionally allow missing optional fields. Write safety
+        # cannot: no firmware/mode has verified an explicit "unset" encoding yet.
+        if not isinstance(state, DpnMode) or state.mode not in {
+            "smart",
+            "full",
+            "disabled",
+        }:
+            raise ReinitializeError("observation_unavailable")
+        protected = (state.selected, state.smart_backup, state.full_target)
+        for target in protected:
+            try:
+                code(target)
+            except (ValueError, TypeError):
+                raise ReinitializeError("observation_unavailable") from None
+            if target in {"ZZ", "LL"} or target not in snapshot.tunnels:
+                raise ReinitializeError("observation_unavailable")
+        if tunnel in protected:
             raise ReinitializeError("protected_tunnel")
-        info = next((t for t in details.value if t.code == tunnel), None)
-        if info is None:
-            raise ReinitializeError("membership_changed")
+        try:
+            info = self._info(snapshot, tunnel)
+        except UnknownResponse:
+            raise ReinitializeError("observation_unavailable") from None
         # No IPs, credentials, account data or route lists enter the challenge.
         target = {
             "tunnel": tunnel,

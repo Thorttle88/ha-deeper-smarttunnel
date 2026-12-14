@@ -353,3 +353,5 @@ names load once in the existing inventory executor, not the HA event loop.
 ## v0.1.5 scoped mutation boundary
 
 POST refreshTunnel is implemented behind an empty verified-firmware policy plus per-entry opt-in and fresh user-bound confirmation. Native caller payload is exactly {tunnelCode}; switchNode additionally takes currentIp and is not implemented. Response is strict boolean success with optional reason; conflicting/unknown envelopes yield unknown, not success. No auth/timeout POST retry; only subsequent reads may recover session. See TUNNEL_REINITIALIZATION.md for exact source hashes, state machine, readback and owner hardware gate. GET/manual coordinator refresh remains a read. No hardware contract is claimed verified.
+
+PR #21 review: optional DPN fields remain optional for read-only compatibility, but absence/null/sentinels never prove an unset protected target for writes. All modes currently require explicit valid protected members plus target country/metrics; no firmware-specific unset exception verified. See TUNNEL_REINITIALIZATION.md.

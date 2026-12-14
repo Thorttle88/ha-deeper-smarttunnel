@@ -133,6 +133,7 @@ async def test_restart_pending_never_replays_and_corrupt_file_is_preserved(opera
     plan = await ready(manager)
     await execute(manager, plan)
     manager.records[-1]["state"] = "pending"
+    manager.records[-1]["post_read"] = False
     await manager._save()
     restarted = ReinitializeManager(
         manager.hass, manager.entry, manager.coordinator, verified={"2.0.7.h2"}

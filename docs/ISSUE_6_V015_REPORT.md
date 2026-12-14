@@ -43,3 +43,24 @@ exception being displayed as a current AtomOS error after successful recovery.
 Panel metadata now exposes last_error only while the last update failed; a real
 WS regression verifies failure → successful readback clears that banner without
 changing the operation's own unknown/acknowledged/rejected state.
+
+
+## Review 7704393961 follow-up
+
+- reinitialize.py: all protected fields must be explicit valid fresh members in
+  Smart/Full/Disabled; no firmware-specific unset encoding has been verified.
+  Confirmation/readback require explicit country and current typed metrics.
+- Journal loading rejects pending/reconciled/post_read contradictions and reviewed
+  unknown without readback; preserves corrupt original and disables opt-in.
+- test_reinitialize_review.py adds 91 synthetic cases: raw absent fields in three
+  modes × prepare/execute, malformed/unset/absent member identities, country/metric
+  gaps, explicit zero, eight corrupt state combinations and six valid restart forms.
+  137 targeted tests including all previous executor/WS cases passed locally.
+- Existing restart fixture now models a real pending intent with post_read=false;
+  the impossible pending/post_read=true combination is separately a corruption test.
+- TUNNEL_REINITIALIZATION.md precisely scopes locks/journal/cooldown to config
+  entry, documents URL alias/multiple-instance risk and the additional identity
+  proof/serialization gate before future enabling. No physical-wide lock claimed.
+
+No frontend/business schema/version change, hardware enabling or operation. Gemini
+untouched. Final exact-head full CI results/links are recorded in the PR follow-up.

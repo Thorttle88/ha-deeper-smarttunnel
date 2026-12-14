@@ -33,7 +33,7 @@ eneasz `9454b57d9a044a2a9af484d38e6c60e622bdaea8`, research revision above.
 ## Architecture, locks and journal
 
 `AtomOSClient.read()` delegates to `_read_under_lock()` while owning its existing
-per-device lock. The same read/session recovery is reused by the operation; public
+per-config-entry client lock. The same read/session recovery is reused by the operation; public
 read is never recursively called while owning that lock. `_refresh_tunnel_once()`
 uses one fixed POST, strict response parsing, existing DNS/TLS/no-redirect/bounds,
 and **no auth recovery or retry for the POST**. A later GET may recover its session.
@@ -139,3 +139,58 @@ retaining storage; when returning to 0.1.5 its journal is reconciled, never repl
 Native Windows Edge and real AtomOS operation remain owner acceptance items.
 No routing writes, DPN-mode changes, reboot, restore, add/delete tunnels, switchNode,
 automatic refresh or background collector. Gemini #18 remains deferred.
+
+
+## PR #21 review: evidence required before any target can be confirmed
+
+No firmware/mode profile currently establishes an **explicitly unset** encoding.
+The ordinary read model keeps absent/null fields as None for compatibility; it
+cannot distinguish a verified unset from missing evidence. That never authorizes
+a write. Current conservative policy, including synthetic verified fixtures:
+
+| Mode | Required protection evidence | Unset exceptions |
+| --- | --- | --- |
+| Smart | selected, smart_backup and full_target are explicit valid codes in the fresh tunnel inventory | None verified |
+| Full | All three fields, including stored Smart backup, required | None verified |
+| Disabled | All three stored fields required; they are not called active routes | None verified |
+
+Missing/null, empty, malformed, ZZ/LL or an absent inventory member is unknown
+protection, not proof the candidate is unprotected. Both prepare and the final
+execute re-read reject such evidence before any intent/POST. Adding firmware to
+an allowlist must not turn absent fields into unset: any future exception requires
+mode-specific raw field-presence/encoding evidence, owner review and new tests.
+The release firmware allowlist remains empty.
+
+Confirmation also requires an explicit ISO country from the existing bundled
+249-code dataset, without inferring country from tunnel code. The dataset loads
+in the HA executor and is cached. Current target metrics must be complete: a
+nonnegative integer active count (not bool), valid literal IP when count is positive,
+and no unavailable fields. Explicit zero with no IP is known zero, not missing;
+it is not a health guarantee. These checks also apply to readback/reconciliation.
+
+The journal loader validates state semantics before assigning loaded opt-in/rows:
+pending must have reconciled=false and post_read=false; reviewed unknown requires
+post_read=true; acknowledged/failed require post_read=true and reconciled=false.
+An inconsistent original remains untouched; fault disables writes even when the
+file's enabled flag is true. Legitimate pending still becomes unknown without replay,
+and legitimate reviewed unknown retains its unknown label. Schema version and
+valid existing snapshots/services stay compatible.
+
+## Identity / alias gate before firmware enabling
+
+Client lock, manager lock, journal, cooldown, opt-in and challenges are scoped to
+**one config entry**, not to a proven physical-device identity. Config Flow's unique
+ID is the normalized URL. A hostname and a management address may point to the
+same router while creating independent entries/clients; different HA installations
+are independent too. There is no cross-entry/instance physical-wide serialization
+or deduplication in this build. DNS address or certificate equality alone is not
+verified identity proof; no device-ID endpoint/schema is invented.
+
+Therefore the AGENTS physical-device safety requirement for aliases remains an
+additional unresolved **enabling gate**, not permission to operate aliases as two
+devices. Before any future firmware approval/opt-in, privately inventory entry URL
+aliases and verify an enforceable canonical identity/cross-entry lock+cooldown
+policy (or an enforceable one-entry-per-physical-device restriction). Test alias,
+reload/restart and multiple-HA behavior first. Firmware API evidence alone is not
+sufficient for physical-device-wide safety. No alias claim is made by today's
+synthetic per-entry concurrency tests; all real writes remain release-policy blocked.
