@@ -38,10 +38,14 @@ def identity_digest(first, second):
         if data.keys() - allowed:
             raise UnknownResponse()
         value = data.get("deviceId")
-        if (
-            not isinstance(value, str)
-            or not 1 <= len(value.encode()) <= 256
-            or any(ord(c) < 33 or ord(c) == 127 for c in value)
+        if not isinstance(value, str):
+            raise UnknownResponse()
+        try:
+            encoded = value.encode()
+        except UnicodeError:
+            raise UnknownResponse() from None
+        if not 1 <= len(encoded) <= 256 or any(
+            ord(c) < 33 or ord(c) == 127 for c in value
         ):
             raise UnknownResponse()
     if first["deviceId"] != second["deviceId"]:

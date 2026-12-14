@@ -469,3 +469,8 @@ async def test_inconsistent_binding_state_fail_closed(hass, claims, quarantine):
     a = Identity(hass, entry(hass), client(digest()))
     await a.refresh()
     assert a.view()["status"] == "storage_error"
+
+
+def test_malformed_unicode_identifier_is_safe_optional_api_error():
+    with pytest.raises(UnknownResponse):
+        identity_digest({"deviceId": "\ud800"}, {"deviceId": "\ud800"})
