@@ -47,4 +47,4 @@ Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize c
 
 ## Issue #18 research delivery
 
-Local-only Smart/Full/App differential protocol and offline metadata analyzer are in docs/research/issue18/REPORT.md. Owner Windows/LAN evidence remains required; no mode changes or runtime collector. Independent of pending roadmap PR #19; its proposed sequencing is not altered here.
+Local-only Smart/Full/App differential protocol and offline metadata analyzer are in docs/research/issue18/REPORT.md. Smart and Full both returned Gemini 1060 in a signed-out session, matched exits and App evidence pending; no runtime collector. Independent of pending roadmap PR #19; its proposed sequencing is not altered here.

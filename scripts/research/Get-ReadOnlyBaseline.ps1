@@ -33,7 +33,13 @@ $acl.SetAccessRuleProtection($true, $false)
 $inherit = [Security.AccessControl.InheritanceFlags]'ContainerInherit,ObjectInherit'
 $rule = New-Object Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', $inherit, 'None', 'Allow')
 $acl.AddAccessRule($rule)
-Set-Acl -LiteralPath $folder -AclObject $acl
+# Persist only the changed sections without requesting audit privileges.
+$directory = [IO.DirectoryInfo]::new($folder)
+if ($PSVersionTable.PSEdition -eq 'Core') {
+    [IO.FileSystemAclExtensions]::SetAccessControl($directory, $acl)
+} else {
+    $directory.SetAccessControl($acl)
+}
 $keyPath = Join-Path $folder 'study.key'
 if (-not (Test-Path -LiteralPath $keyPath)) {
     $key = New-Object byte[] 32
@@ -54,8 +60,10 @@ function Get-Alias([string]$Kind, [string]$Value) {
 }
 $inventory = [ordered]@{ status = 'unavailable'; v4_default_routes = $null; v6_default_routes = $null }
 try {
-    $inventory.v4_default_routes = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop).Count
-    $inventory.v6_default_routes = @(Get-NetRoute -DestinationPrefix '::/0' -ErrorAction Stop).Count
+    # A prefix-filtered CIM query throws when a family has no default route.
+    $routes = @(Get-NetRoute -ErrorAction Stop)
+    $inventory.v4_default_routes = @($routes | Where-Object DestinationPrefix -eq '0.0.0.0/0').Count
+    $inventory.v6_default_routes = @($routes | Where-Object DestinationPrefix -eq '::/0').Count
     $inventory.status = 'read'
 } catch { $inventory.status = 'unavailable' }
 $dns = @()

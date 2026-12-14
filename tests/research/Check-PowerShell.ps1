@@ -21,6 +21,21 @@ try {
     try { & $script -StudyId $id -ResolveDns -DnsHosts @('https://not-approved.example/private') | Out-Null }
     catch { $rejected = $true }
     if (-not $rejected) { throw 'URLs must be rejected before DNS' }
+    & {
+        function Get-NetRoute {
+            [CmdletBinding()]
+            param([string]$DestinationPrefix)
+            if ($DestinationPrefix) { throw 'No matching prefix' }
+            [pscustomobject]@{ DestinationPrefix = '0.0.0.0/0' }
+            [pscustomobject]@{ DestinationPrefix = '::1/128' }
+        }
+        & $script -StudyId $id | Out-Null
+        $next = Get-ChildItem -LiteralPath $folder -Filter '*.json' | Where-Object Name -ne $files[0].Name
+        $inv = (Get-Content -LiteralPath $next.FullName -Raw | ConvertFrom-Json).inventory
+        if ($inv.status -ne 'read' -or $inv.v4_default_routes -ne 1 -or $inv.v6_default_routes -ne 0) {
+            throw 'Missing IPv6 default must count as zero'
+        }
+    }
     Write-Output 'PowerShell parser, private local default and rejected DNS inputs passed; no DNS queries executed.'
 } finally {
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }

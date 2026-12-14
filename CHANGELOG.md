@@ -2,6 +2,7 @@
 
 ## 0.1.4-alpha (proposed; unreleased)
 
+- Issue #18 Windows baseline now counts missing default routes as zero on single-stack hosts and reapplies study folder permissions without requiring audit privileges.
 - Issue #18 research only: local Windows read-only baseline protocol, offline metadata comparison, source audit and synthetic candidate/conflict/capacity design. No integration runtime, collector, mode changes or hardware root-cause claim.
 
 - Packaging-only version bump for the already merged GitHub workflow (#10), read-only DPN/tunnel observations and review fixes (#11), panel UX and review fixes (#12), and resource-pack research only (#13); no new functionality.

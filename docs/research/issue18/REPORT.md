@@ -1,11 +1,30 @@
 # Issue #18 — Gemini differential routing research
 
-Research date: 2026-12-14. **Source research and executable local protocol only;
-no owner Windows/LAN/browser/device observations were available in this chat.**
-The task explicitly permits this fallback. Current executor was verified Linux;
-no PowerShell executable or local Windows Computer/Browser Use was exposed.
-The Cloud browser is not a substitute for the owner's LAN. No mode, DPN App
-connection, routing rule or device setting was changed. No live login was attempted.
+Research date: 2026-12-14. The initial cloud study was followed by a bounded
+read-only Windows session. The diagnostic scripts do not change modes, DPN App connections, routing rules or device settings.
+
+## Local observations (Smart and Full)
+
+- AtomOS 2.0.7.h2 Dashboard showed Smart Routing in Virtual Wire mode. The AI
+  filter in App Relocator displayed only ChatGPT. This does not establish
+  Gemini coverage in the built-in rules.
+- Edge InPrivate reached the signed-out Gemini app and displayed its composer.
+  After a neutral arithmetic prompt the Gemini UI displayed a regional
+  availability error (1060). Loading the page alone missed this failure.
+  Smart Route Logs showed a US route for gemini.google.com during the session.
+  There was no request ID correlation or independent exit measurement.
+- After the owner switched to Full Routing, the AtomOS UI showed a US
+  tunnel. The same arithmetic prompt in the same signed-out Edge InPrivate
+  window produced the same Gemini regional error (1060). One trial per mode
+  did not reproduce the reported Full success. The session was reused,
+  connections may have persisted and the effective exit was not verified.
+  No DPN App comparison was performed. No rule changes are justified by this pair.
+- In Smart, Windows reported two IPv4 and zero IPv6 default routes. The system DNS A
+  query returned eight records. The AAAA query failed and a targeted retry
+  returned RCODE_REFUSED. Browser DNS and the source of the refusal are unknown.
+- The first baseline treated a missing IPv6 default as a failed inventory.
+  A second run with the same study ID also hit a Windows privilege error while
+  applying the folder ACL. Both cases now have a regression check.
 
 Requirements: [revisioned specification](../../specifications/issue-18-differential-diagnostics.md).
 Related: [#6 DPN/tunnels](../../DPN_TUNNELS.md), [#8 resource packs](../../RESOURCE_PACKS_DESIGN.md).
@@ -17,13 +36,13 @@ are not copied. Detailed source revision/hash evidence: [sources.json](sources.j
 
 | Finding | Evidence level | Limit |
 | --- | --- | --- |
-| Gemini fails Smart but works Full/App | Owner's Issue description | Not reproduced here; exact client/account/topology/exits/error unknown |
+| Gemini fails Smart but works Full/App | Owner's Issue description | Both Smart and Full failed in this session. App untested |
 | DPN App 3.0.8–3.0.9 expanded AI resources, including Gemini | Deeper newsletter, fetched HTTP 200 on research date, SHA recorded | Vendor statement, not proof of AtomOS parity or the cause of this case |
 | Newsletter also describes parallel probing/CDN fallback/cached entry points and unified Smart Route/new tunnel configuration sources | Same vendor article | App transport/entry infrastructure can differ; does not prove which feature affects Gemini |
 | Native Query consumer uses GET `/api/smartRoute/getRoutingRecord/{domain|ip}` with `params.routingAddress` | Vendor index.DstDD4yz.js in pinned research repository | No device request executed. Consumes domain/ip/tunnelCode/blocked; ZZ displayed as routing-not-found, not geography |
 | Smart Route Logs consumer polls GET `/api/inform` and reads arrays `rgn` and `app` | Vendor index.Dr-ktp7K.js: rgn → Domain/IP relocation; app → Application relocation; renders message text | Not a lossless per-request trace. No correlation/time/completeness contract established |
 | Native imports branch on response status `reachedMax`, imported count and domain translation `DPN.CustomDomain.reachedMax` | Domain/IP vendor consumers, hashes recorded | Not a demonstrated 1000/1024 capacity, and not a Gemini/browser error |
-| Meaning/source of numeric 1060 in the reported case | Unconfirmed | No captured import response or Gemini error available. A bare text grep hit in map geometry is not an error-code definition |
+| 1060 after submission | Observed in Gemini UI | Regional availability message. No AtomOS import involved. The specific signal used for region determination is unknown |
 | Manual Smart/Direct, built-in/App Relocator, ACL precedence | Unresolved, #8 already records uncertainty | No priority rule inferred from labels or one Query result |
 
 Primary upstream HEADs remain eneasz 9454b57d9a044a2a9af484d38e6c60e622bdaea8
@@ -88,6 +107,8 @@ A later HAR/NetLog/capture requires specific approval and local-only retention
 outside repo, with separate redaction review before any derived public evidence.
 
 ## Local Windows read-only commands
+
+A successful route table read reports zero for a missing default route in either family. A failed read reports unavailable. Counts do not identify the route used by a browser request.
 
 Review scripts first. In a local PowerShell, from the repository:
 
@@ -160,7 +181,6 @@ DNS inputs. This validates script mechanics, not owner hardware/DNS/browser/app.
 Final CI links/results are recorded in the research PR. Existing integration CI
 is preserved; custom_components and version are unchanged.
 
-Remaining: connect actual local Windows tools; approve a precise bounded baseline;
-collect read-only evidence; then request each mode/app/node/protocol change with a
-concrete return plan. No root cause, route priority, Gemini pack completeness,
-capacity limit, Windows Edge or AtomOS hardware result is claimed by this report.
+Remaining work requires matched Smart/Full/App trials with individual owner
+approval and a concrete return plan for each change. No root cause, route
+priority, Gemini pack completeness or capacity limit has been established.
