@@ -37,13 +37,14 @@ indefinitely. No new mutation endpoint or service is introduced.
 ## Private bindings, aliases and journal model
 
 HA-private Store `deeper_smarttunnel.physical_bindings` v1 contains at most 1000
-entry IDs and `{digest, quarantine}` bindings. No raw hardware identifier or serial
+entry IDs and `{digest, claims, quarantine}` bindings. No raw hardware identifier or serial
 number. First verified identity binds an entry only if its old per-entry journal
 is absent or has an explicitly empty records list. Nonempty/unknown/corrupt legacy
 journals are quarantined as `legacy_unbound`; their bytes and cooldown are retained,
 not guessed/migrated/merged. Old pending operations are never replayed. Pending
 becomes unknown on ordinary restart only when physical binding is already known.
 
+Up to eight observed identity claims are retained per entry for conservative alias detection, including replacement collisions; the original binding remains unchanged.
 Identity drift latches `identity_changed`; the original binding is never replaced,
 even if a later observation returns the old ID. Duplicate hashes across persisted
 bindings/config entries quarantine **all affected entries**, including existing

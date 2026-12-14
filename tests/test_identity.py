@@ -407,3 +407,29 @@ async def test_optional_identity_failure_does_not_break_five_sensors(hass):
         assert one.runtime_data.identity.view()["status"] == "unavailable"
         assert len(hass.states.async_all("sensor")) == 5
         assert await hass.config_entries.async_unload(one.entry_id)
+
+
+async def test_replacement_claim_quarantines_other_physical_alias(hass):
+    a = Identity(hass, entry(hass, "one"), client(digest()))
+    b = Identity(hass, entry(hass, "two"), client(digest("synthetic-B")))
+    await asyncio.gather(a.refresh(), b.refresh())
+    a.client.identify.return_value = digest("synthetic-B")
+    await a.refresh()
+    assert a.view()["status"] == "identity_changed"
+    assert b.view()["status"] == "duplicate"
+    a.client.identify.return_value = digest()
+    await a.refresh()
+    assert b.view()["status"] == "duplicate"
+
+
+def test_authentication_markers_or_unknown_fields_cannot_attest_identity():
+    with pytest.raises(UnknownResponse):
+        identity_digest(
+            {"deviceId": "synthetic-A", "notAuthenticated": True},
+            {"deviceId": "synthetic-A"},
+        )
+    with pytest.raises(UnknownResponse):
+        identity_digest(
+            {"deviceId": "synthetic-A"},
+            {"deviceId": "synthetic-A", "unknownMetadata": "unverified"},
+        )

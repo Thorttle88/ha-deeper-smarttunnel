@@ -30,6 +30,13 @@ def identity_digest(first, second):
         check_business_error(data)
         if not isinstance(data, dict) or len(data) > 32:
             raise UnknownResponse()
+        allowed = (
+            {"deviceId"}
+            if data is first
+            else {"deviceId", "SN", "cpuCount", "cpuModel", "totalMem", "tempInCelsius"}
+        )
+        if data.keys() - allowed:
+            raise UnknownResponse()
         value = data.get("deviceId")
         if (
             not isinstance(value, str)
@@ -79,9 +86,17 @@ class Registry:
                 if (
                     not ENTRY.fullmatch(entry_id)
                     or not isinstance(row, dict)
-                    or set(row) != {"digest", "quarantine"}
+                    or set(row) != {"digest", "claims", "quarantine"}
                     or not isinstance(row["digest"], str)
                     or not HASH.fullmatch(row["digest"])
+                    or not isinstance(row["claims"], list)
+                    or not 1 <= len(row["claims"]) <= 8
+                    or len(set(row["claims"])) != len(row["claims"])
+                    or any(
+                        not isinstance(v, str) or not HASH.fullmatch(v)
+                        for v in row["claims"]
+                    )
+                    or row["digest"] not in row["claims"]
                     or row["quarantine"]
                     not in {None, "identity_changed", "legacy_unbound"}
                 ):
@@ -109,7 +124,7 @@ class Registry:
             self.fault = True
 
     def duplicates(self, entry_id, digest):
-        known = {key for key, row in self.bindings.items() if row["digest"] == digest}
+        known = {key for key, row in self.bindings.items() if digest in row["claims"]}
         known.update(
             e.entry_id
             for e in self.hass.config_entries.async_entries(DOMAIN)
@@ -153,6 +168,11 @@ class Registry:
             if previous:
                 if previous["digest"] != digest:
                     previous["quarantine"] = "identity_changed"
+                    if digest not in previous["claims"]:
+                        if len(previous["claims"]) >= 8:
+                            self.fault = True
+                            return "storage_error"
+                        previous["claims"].append(digest)
                     await self._save()
             else:
                 if len(self.bindings) >= 1000:
@@ -183,6 +203,7 @@ class Registry:
                     return "storage_error"
                 self.bindings[entry.entry_id] = {
                     "digest": stored or digest,
+                    "claims": list(dict.fromkeys([stored or digest, digest])),
                     "quarantine": "identity_changed"
                     if stored and stored != digest
                     else "legacy_unbound"
