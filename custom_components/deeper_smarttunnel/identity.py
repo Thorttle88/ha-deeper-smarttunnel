@@ -97,6 +97,14 @@ class Registry:
                         for v in row["claims"]
                     )
                     or row["digest"] not in row["claims"]
+                    or (
+                        len(row["claims"]) > 1
+                        and row["quarantine"] != "identity_changed"
+                    )
+                    or (
+                        len(row["claims"]) == 1
+                        and row["quarantine"] == "identity_changed"
+                    )
                     or row["quarantine"]
                     not in {None, "identity_changed", "legacy_unbound"}
                 ):
@@ -190,9 +198,14 @@ class Registry:
                             private=True,
                         ),
                     )
-                    unbound = legacy is not None and (
-                        not isinstance(legacy, dict) or legacy.get("records") != []
+                    known_empty = (
+                        isinstance(legacy, dict)
+                        and set(legacy) == {"enabled", "records"}
+                        and type(legacy["enabled"]) is bool
+                        and isinstance(legacy["records"], list)
+                        and legacy["records"] == []
                     )
+                    unbound = legacy is not None and not known_empty
                 except (OSError, HistoryError, ValueError):
                     unbound = True
                 stored = entry.data.get(FIELD)

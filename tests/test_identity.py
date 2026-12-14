@@ -433,3 +433,39 @@ def test_authentication_markers_or_unknown_fields_cannot_attest_identity():
             {"deviceId": "synthetic-A"},
             {"deviceId": "synthetic-A", "unknownMetadata": "unverified"},
         )
+
+
+@pytest.mark.parametrize(
+    "legacy",
+    [
+        {"records": []},
+        {"enabled": 1, "records": []},
+        {"enabled": False, "records": [], "extra": True},
+    ],
+)
+async def test_only_valid_known_empty_legacy_can_bind(hass, legacy):
+    one = entry(hass)
+    store = Store(hass, 1, f"{DOMAIN}.{one.entry_id}.reinitialize", private=True)
+    await store.async_save(legacy)
+    a = Identity(hass, one, client(digest()))
+    await a.refresh()
+    assert a.view()["status"] == "legacy_unbound"
+    assert await store.async_load() == legacy
+
+
+@pytest.mark.parametrize(
+    "claims,quarantine",
+    [([digest(), digest("other")], None), ([digest()], "identity_changed")],
+)
+async def test_inconsistent_binding_state_fail_closed(hass, claims, quarantine):
+    reg = Registry(hass)
+    await reg.store.async_save(
+        {
+            "bindings": {
+                "one": {"digest": digest(), "claims": claims, "quarantine": quarantine}
+            }
+        }
+    )
+    a = Identity(hass, entry(hass), client(digest()))
+    await a.refresh()
+    assert a.view()["status"] == "storage_error"
