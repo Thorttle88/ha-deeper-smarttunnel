@@ -66,3 +66,10 @@ SOFTWARE.
 ## flag-icons 7.5.0
 
 ISO country SVG flags only, copied from https://github.com/lipis/flag-icons / npm flag-icons@7.5.0. MIT, copyright (c) 2013 Panayiotis Lipiridis. Full license: custom_components/deeper_smarttunnel/frontend/flags/LICENSE. Country labels use the browser Intl.DisplayNames API; no external geography/favicon service.
+
+## Local country display names
+
+RU/EN ISO country display labels are generated offline from Node ICU/CLDR data
+(Unicode data, Unicode License v3; https://www.unicode.org/license.txt).
+The full notice is bundled at frontend/COUNTRY_NAMES_LICENSE in the integration.
+Only country labels are included; no vendor application catalog/assets reused.

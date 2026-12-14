@@ -45,6 +45,7 @@ Issue #6: read-only DPN/tunnel operational observations proposed; reinitialize c
   domain-derived automatic favicon/source fetch or background collection.
 - See docs/RESOURCE_PACKS_DESIGN.md for staged acceptance and unresolved choices.
 
+- Issue #16: 0.1.4-alpha UI acceptance corrections, full cached typed table sorting and mode-aware DPN labels; native Windows Edge/owner acceptance remains pending. No new AtomOS writes.
 
 ## Maintainer-approved development direction — 2026-12-13
 
@@ -74,3 +75,4 @@ planning targets, not releases or permission to mutate the device.
   hypotheses from demonstrated findings. Feed validated methods into the
   resource-pack design and future diagnostics milestone, not automatic rules.
 - No production writes, collector, release or tag authorized by this roadmap.
+

@@ -161,6 +161,77 @@ async def main(port, records, state_file):
                         ),
                     )
                 )
+            elif data.get("state") == "rich_inventory":
+                from ipaddress import ip_address
+
+                from custom_components.deeper_smarttunnel.inventory import (
+                    DirectDomain,
+                    DirectIP,
+                    Section,
+                    SmartIP,
+                )
+                from custom_components.deeper_smarttunnel.models import Route
+                from custom_components.deeper_smarttunnel.operational import (
+                    DpnMode,
+                    TunnelInfo,
+                    observed,
+                )
+
+                codes = ("GB", "VC", "US", "LV", "XX")
+                routes = tuple(
+                    Route(
+                        f"{'longlabel' * 6}.{'synthetic' * 6}.service{i:05}.example",
+                        "EUN",
+                        codes[i % 4],
+                        codes[i % 4],
+                    )
+                    for i in range(records)
+                )
+                routes = (Route("aaa.пример.example", "EUN", "GB", "GB"),) + routes[1:]
+                addresses = ["192.0.2.2", "192.0.2.10"] + [
+                    str(ip_address(int(ip_address("2001:db8::")) + i))
+                    for i in range(1, 1052)
+                ]
+                snapshot = replace(
+                    originals[entry.entry_id],
+                    routes=routes,
+                    tunnels=codes,
+                    sections=(
+                        Section(
+                            Category.DIRECT_DOMAIN,
+                            "available",
+                            tuple(
+                                DirectDomain(f"direct{i:05}.example")
+                                for i in range(1053)
+                            ),
+                        ),
+                        Section(
+                            Category.SMART_IP,
+                            "available",
+                            tuple(SmartIP(ip, "GB") for ip in addresses),
+                        ),
+                        Section(
+                            Category.DIRECT_IP,
+                            "available",
+                            tuple(DirectIP(ip) for ip in addresses),
+                        ),
+                    ),
+                    dpn=observed(DpnMode("smart", "GB", "GB", "US")),
+                    tunnel_details=observed(
+                        tuple(
+                            TunnelInfo(
+                                c,
+                                "EUN",
+                                c if c != "XX" else None,
+                                n,
+                                "2001:db8::10" if n else None,
+                            )
+                            for c, n in zip(codes, (2, 10, 0, None, 1), strict=True)
+                        )
+                    ),
+                )
+                coordinator.last_success = dt_util.utcnow()
+                coordinator.async_set_updated_data(snapshot)
             elif data.get("state") in {"available", "restore"}:
                 original = originals[entry.entry_id]
                 snapshot = (

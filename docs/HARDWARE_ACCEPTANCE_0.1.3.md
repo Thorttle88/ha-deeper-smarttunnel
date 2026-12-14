@@ -95,3 +95,30 @@ or HARs. Outstanding tests move here; they are not claimed passed by mocks/scree
   distribution shows percent and only metadata-confirmed local country labels.
 - Set restrictive routing search/region/country, visit tunnels, follow either rule
   link: old filters/page must reset and Preview/comparison must be invalidated.
+
+## Issue #16 / unchanged 0.1.4-alpha acceptance
+
+Owner's installation is partial evidence only; do not publish private screenshots.
+At browser 100% in **Windows Edge/Chromium**, inspect all table/graph labels at
+390/768/1440/1920/2560/3440 CSS px, RU/EN, native light/dark. Linux headless Chromium
+is automated here; native Windows Edge is not available in the development cloud
+and is not claimed tested. Use synthetic data for public evidence.
+
+Verify four solid equal accents, no flag/text/domain overlap, full values/title,
+long country names/IDNA/IPv6, local table scroll without page overflow, and exact
+partial/unknown percentages. Click/Enter/Space each data header, verify arrows and
+aria-sort, numeric/IP/date order, unknown vs zero, page reset, preserved filters,
+polling and per-device/category isolation; action columns must not sort.
+Check history/raw sizes and date order, preview/diff sorting before page slicing.
+Compare existing mode display with native UI **without changing owner mode**:
+Smart backup is not Full target; saved Full target/raw tunnelCode only explained
+in details. Disabled must not present them as active. Do not induce mode changes,
+refresh nodes or routing writes for this read-only acceptance.
+
+
+PR #17 review acceptance: leave DPN details expanded through at least two 15s
+polls and an HA connection reconnect; verify independent open/closed state across
+devices and Overview/Tunnels. Check country ASC/DESC follows displayed RU/EN names
+over multiple pages, survives polling/category changes, and recalculates when HA
+language changes. Tunnel search must find localized country names and ISO codes.
+These are synthetic-browser regressions, not new hardware/Windows Edge evidence.

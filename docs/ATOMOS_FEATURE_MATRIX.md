@@ -73,3 +73,20 @@ health. See [UI design](UI_UX.md) and actual synthetic screenshot gallery.
 - Access Control: client-level policy remains separate; cross-mechanism priority
   and nonempty native app rule details need private, controlled future research.
 - See [design](RESOURCE_PACKS_DESIGN.md) and pinned [audit](UPSTREAM_RESEARCH.md).
+
+## Issue #16 — owner acceptance and presentation correction
+
+Owner reports partial 0.1.4-alpha acceptance on AtomOS 2.0.7.h2: panel, four
+categories, DPN/tunnel data, flags and two legacy backups are visible. This does
+not certify all workflows/firmwares; private route screenshots are not included.
+
+DOC/JS mode semantics confirm stored Full target only applies as a target in
+Full, not proof of actual traffic/exit in Smart or Disabled. The UI now separates
+summary from saved metadata without changing API fields or switching modes.
+Table sorting is cache-only; backend routes sort before pagination, frontend full
+preview/comparison arrays before local pagination. No added AtomOS API or writes.
+
+
+PR #17 review adds only local country-name ordering/search and remembered UI
+disclosures. AtomOS endpoints, operational observations and hardware compatibility
+claims are unchanged; Windows Edge remains manual acceptance.

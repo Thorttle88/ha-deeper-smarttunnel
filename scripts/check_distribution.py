@@ -30,6 +30,7 @@ for name in (
     "frontend/panel.js",
     "frontend/locales.js",
     "frontend/build.json",
+    "frontend/country_names.json",
     "config_flow.py",
     "coordinator.py",
     "sensor.py",
@@ -59,6 +60,8 @@ for name, digest in build["modules"].items():
     assert (
         hashlib.sha256((root / "frontend" / name).read_bytes()).hexdigest() == digest
     ), name
+for name, digest in build["resources"].items():
+    assert hashlib.sha256((root / "frontend" / name).read_bytes()).hexdigest() == digest
 assert set(build["modules"]) == {"panel.js", "locales.js"}
 print("Runtime distribution resources verified, including frontend build hashes")
 
@@ -80,4 +83,8 @@ for country in index["codes"]:
             assert not key.lower().startswith("on")
             if key.endswith("href"):
                 assert value.startswith("#") or value.startswith("data:")
-print("249 local ISO SVG flags and MIT license verified")
+names = json.loads((root / "frontend/country_names.json").read_text())
+assert set(names) == {"en", "ru"}
+assert all(set(labels) == set(index["codes"]) for labels in names.values())
+assert "UNICODE LICENSE" in (root / "frontend/COUNTRY_NAMES_LICENSE").read_text()
+print("249 local ISO SVG flags, MIT and Unicode notices verified")
