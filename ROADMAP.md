@@ -75,4 +75,3 @@ planning targets, not releases or permission to mutate the device.
   hypotheses from demonstrated findings. Feed validated methods into the
   resource-pack design and future diagnostics milestone, not automatic rules.
 - No production writes, collector, release or tag authorized by this roadmap.
-
