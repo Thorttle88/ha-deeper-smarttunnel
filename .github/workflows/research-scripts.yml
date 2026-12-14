@@ -5,11 +5,11 @@ permissions:
 jobs:
   windows-read-only:
     runs-on: windows-latest
-    strategy:
-      matrix:
-        shell: [powershell, pwsh]
     steps:
       - uses: actions/checkout@v4
-      - name: Parse and test local metadata-only script (no AtomOS or DNS access)
-        shell: ${{ matrix.shell }}
+      - name: Windows PowerShell 5.1 parser and no-DNS baseline
+        shell: powershell
+        run: ./tests/research/Check-PowerShell.ps1
+      - name: PowerShell 7 parser and no-DNS baseline
+        shell: pwsh
         run: ./tests/research/Check-PowerShell.ps1
