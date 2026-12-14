@@ -191,6 +191,7 @@ async def _reload(hass, entry):
 async def async_unload_entry(hass, entry):
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         remove_panel_entry(hass, entry.entry_id)
+        await entry.runtime_data.reinitialize.close()
         await entry.runtime_data.backups.close()
         await entry.runtime_data.client.close()
         entry.runtime_data = None

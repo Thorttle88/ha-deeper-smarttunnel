@@ -24,7 +24,7 @@ no device reads; manual Refresh reads, never reinitializes. Direct API callers k
 the old default; HA explicitly enables operational reads, adding exactly two GETs.
 Authentication, DNS and TLS failures still fail closed through the existing client.
 
-## Future reinitialize contract — NOT enabled
+## Reinitialize source contract — gated in v0.1.5-alpha
 
 Source evidence only: POST `/api/smartRoute/refreshTunnel` with JSON
 `{"tunnelCode":"<validated selected code>"}`. Vendor mutation handler inspects
@@ -79,3 +79,5 @@ unsafe DNS destination and TLS/auth failures. An ordinary optional endpoint
 failure remains isolated; failure to resolve the device invalidates the read.
 Regression tests cover mixed valid/missing/malformed values, list/dict activeIp,
 and DNS failure at each optional read boundary. Backup formats are unchanged.
+
+The executor/UI is now implemented but firmware policy and per-entry defaults block writes. The current authoritative implementation/acceptance contract is [TUNNEL_REINITIALIZATION.md](TUNNEL_REINITIALIZATION.md); earlier source-only descriptions above remain historical evidence, not permission to operate.

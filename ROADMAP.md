@@ -75,3 +75,7 @@ planning targets, not releases or permission to mutate the device.
   hypotheses from demonstrated findings. Feed validated methods into the
   resource-pack design and future diagnostics milestone, not automatic rules.
 - No production writes, collector, release or tag authorized by this roadmap.
+
+### v0.1.5-alpha implementation checkpoint
+
+Issue #6 scoped tunnel executor/UI proposed with default-off opt-in, empty verified-firmware gate, durable no-replay journal and first hardware protocol in docs/TUNNEL_REINITIALIZATION.md. This preserves the approved #19 sequencing; no device operation or release authorized. Gemini #18 remains deferred.

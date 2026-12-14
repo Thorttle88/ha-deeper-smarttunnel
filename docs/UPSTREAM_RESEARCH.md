@@ -243,3 +243,9 @@ PR #17 review follow-up (2026-12-09): rechecked upstream HEADs; eneasz remains
 0e13ea9c08257cd63b5576e713e0fcec4e5aecd0. The previously audited same-day sources
 and license findings still apply. Review changes use existing bundled Unicode
 labels and cached panel data only, with no new AtomOS contract or copied code.
+
+## v0.1.5 audit (2026-12-14)
+
+Re-fetched upstream HEADs: eneasz 9454b57d9a044a2a9af484d38e6c60e622bdaea8 and router research 0e13ea9c08257cd63b5576e713e0fcec4e5aecd0 unchanged. Re-inspected native state.Bl-YjL3W and index.BEP5kNDm consumer/caller: refreshTunnel POST {tunnelCode}, boolean-like success/reason handling; switchNode sends currentIp as well. Exact SHA256 and unknowns are in TUNNEL_REINITIALIZATION.md. Existing licenses/attribution retained, proprietary assets not copied. No production firmware is added to allowlist without separate owner/API acceptance.
+
+PR #21 review 7704393961: existing pinned vendor consumers show optional stored targets but do not establish absent/null/ZZ/LL as safe explicitly-unset protection for every mode/firmware, nor a canonical physical-device identity across URL aliases. No such inference or new endpoint is introduced. Source evidence remains distinct from hardware proof; conservative write validation and the identity gate are documented in TUNNEL_REINITIALIZATION.md.

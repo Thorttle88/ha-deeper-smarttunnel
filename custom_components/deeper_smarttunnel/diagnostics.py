@@ -18,6 +18,13 @@ async def async_get_config_entry_diagnostics(hass, entry):
     return {
         "format": 1,
         "loaded": True,
+        "tunnel_operation": {
+            "enabled": coordinator.reinitialize.enabled,
+            "journal_fault": coordinator.reinitialize.fault,
+            "latest_state": coordinator.reinitialize.records[-1]["state"]
+            if coordinator.reinitialize.records
+            else None,
+        },
         "firmware": firmware_version(coordinator.data.firmware),
         "routing_sections": {
             c.value: {
@@ -114,6 +121,7 @@ def sanitize_diagnostics(data):
                 "smart_ip",
                 "direct_ip",
                 "firmware",
+                "tunnel_reinitialize",
             },
         ),
         "http_status": data.get("http_status")
@@ -141,6 +149,7 @@ def sanitize_diagnostics(data):
                 "smart_ip",
                 "direct_ip",
                 "firmware",
+                "tunnel_reinitialize",
             )
             if isinstance(shapes, dict) and key in shapes
         },

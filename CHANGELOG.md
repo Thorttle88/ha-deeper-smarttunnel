@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.5-alpha (proposed; unreleased)
+
+- PR #21 review: reject incomplete protected-target evidence in all modes, require explicit country/current metrics, reject inconsistent journal state combinations, and document the unresolved URL-alias/physical-identity enabling gate.
+
+- Issue #6: separately gated single-tunnel reinitialization executor and EN/RU UI, disabled per device and blocked for all unverified firmware.
+- Durable intent journal, verified complete backup, fresh membership/protected-target confirmation, shared operation lock, 15s single POST, 300s cooldown and explicit unknown-result reconciliation without replay.
+- Native HA synthetic transport/storage/concurrency/auth/restart/browser regressions; preserve #17/#19 and all prior services, sensors, CSV/backups and security. No real device operation or release.
+
+
 ## 0.1.4-alpha (proposed; unreleased)
 
 ### UI acceptance corrections (#16; version unchanged)

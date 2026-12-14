@@ -479,6 +479,10 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.initialized = false;
     this.busy = false;
     this.unbindConnection();
+    for (const dialog of this.shadowRoot.querySelectorAll(
+      "dialog[data-operation-entry]",
+    ))
+      dialog.close();
   }
   context() {
     return [
@@ -1090,6 +1094,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
   }
   render() {
     this.rememberDisclosures();
+    for (const dialog of this.shadowRoot.querySelectorAll("dialog"))
+      dialog.operationUpdate?.();
     const focus = this.shadowRoot.activeElement;
     const focusKey = focus?.dataset.focus;
     const cursor = focus?.selectionStart;
@@ -1190,7 +1196,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
     );
     main.append(
-      el("div", { class: "muted" }, this.t("readonly")),
+      el(
+        "div",
+        { class: "muted" },
+        this.t(data?.reinitialize?.enabled ? "reinit_scope" : "readonly"),
+      ),
       el(
         "p",
         { class: "muted" },
@@ -1705,12 +1715,144 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
     );
   }
+  reinitializeView(main, settings = false) {
+    const op = this.data?.reinitialize;
+    if (!op) return;
+    const section = el(
+      "section",
+      { class: "card", "data-reinitialize": "true" },
+      el("h3", {}, this.t("reinit_title")),
+      el("p", { class: "muted" }, this.t("reinit_policy")),
+      op.blocked
+        ? el(
+            "p",
+            { class: "notice" },
+            translations[this.lang].errors[op.blocked] || this.t("error"),
+          )
+        : null,
+    );
+    if (settings && (op.firmware_verified || op.enabled))
+      section.append(
+        this.button(op.enabled ? "reinit_disable" : "reinit_enable", () => {
+          this.operationDialog(
+            "reinit_optin_confirm",
+            () =>
+              this.request("tunnel_configure", {
+                enabled: !op.enabled,
+                confirm: true,
+              }),
+            this.t("reinit_enable_warning"),
+          );
+        }),
+      );
+    if (op.retry_after)
+      section.append(
+        el("p", {}, `${this.t("reinit_cooldown")}: ${op.retry_after}s`),
+      );
+    const record = op.records?.at(-1);
+    if (record) {
+      section.append(
+        el(
+          "p",
+          {},
+          `${record.tunnel} · ${this.t(`reinit_${record.state}`)} · ${new Date(record.started * 1000).toLocaleString(this.lang)}`,
+        ),
+        el(
+          "small",
+          {},
+          this.t(record.post_read ? "reinit_read_done" : "reinit_read_missing"),
+        ),
+      );
+      if (record.reconciled)
+        section.append(el("p", {}, this.t("reinit_reconciled")));
+      else if (record.state === "unknown")
+        section.append(
+          this.button("reinit_reconcile", () => {
+            this.operationDialog(
+              "reinit_review_confirm",
+              () =>
+                this.request("tunnel_reconcile", {
+                  operation_id: record.id,
+                  confirm: true,
+                }),
+              this.t("reinit_review_hint"),
+            );
+          }),
+        );
+    }
+    main.append(section);
+  }
+  operationDialog(checkLabel, operation, description = this.t("reinit_risk")) {
+    const context = this.context();
+    const check = el("input", {
+      type: "checkbox",
+      "aria-label": this.t(checkLabel),
+    });
+    const warning = el(
+      "p",
+      { class: "notice", hidden: "" },
+      this.t("reinit_stale_confirmation"),
+    );
+    let dialog;
+    const send = el(
+      "button",
+      {
+        disabled: true,
+        "data-confirm-operation": "true",
+        onclick: () => {
+          if (!check.checked || !this.matches(context) || this.busy) return;
+          dialog.close();
+          this.run(async () => {
+            await operation();
+            await this.load();
+          });
+        },
+      },
+      this.t("reinit_send"),
+    );
+    const update = () => {
+      const stale = !this.matches(context);
+      send.disabled = stale || !check.checked || this.busy;
+      warning.hidden = !stale;
+    };
+    check.addEventListener("change", update);
+    dialog = this.dialog(
+      el(
+        "section",
+        {},
+        el("h3", {}, this.t("reinit_title")),
+        el("p", {}, description),
+        el("label", {}, check, this.t(checkLabel)),
+        warning,
+        send,
+      ),
+    );
+    dialog.operationUpdate = update;
+    update();
+    return dialog;
+  }
+  async prepareReinitialize(tunnel) {
+    this.run(async () => {
+      const prepared = await this.request("tunnel_prepare", { tunnel });
+      this.operationDialog(
+        "reinit_confirm",
+        () =>
+          this.request("tunnel_execute", {
+            tunnel,
+            confirmation: prepared.confirmation,
+            confirm: true,
+          }),
+        `${prepared.device} · ${this.countryName(prepared.country || this.t("unknown"))} · ${prepared.tunnel}. ${this.t("reinit_risk")}`,
+      );
+    });
+  }
   tunnelsView(main) {
     const d = this.data;
     const a = d.distribution.smart_domain,
       b = d.distribution.smart_ip;
     const details = d.operational?.tunnels;
     if (this.view === "tunnels") {
+      this.reinitializeView(main);
       this.operationalView(main);
       main.append(el("p", { class: "notice" }, this.t("active_not_health")));
       main.append(
@@ -1797,6 +1939,16 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           ]
         : ["tunnel", "smart_domain", "smart_ip", "share"],
       (r) => [
+        ...(this.view === "tunnels" &&
+        !this.data?.reinitialize?.blocked &&
+        this.data?.reinitialize?.enabled &&
+        !Object.values(d.operational?.dpn?.value || {}).includes(r.tunnel)
+          ? [
+              this.button("reinit_action", () =>
+                this.prepareReinitialize(r.tunnel),
+              ),
+            ]
+          : []),
         this.button("smart_domain", () =>
           this.navigate("routing", "smart_domain", r.tunnel),
         ),
@@ -2211,6 +2363,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   settingsView(main) {
+    this.reinitializeView(main, true);
     main.append(el("p", { class: "notice" }, this.t("retention_deferred")));
     main.append(
       el(

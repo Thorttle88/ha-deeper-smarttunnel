@@ -50,6 +50,11 @@ const hashes = {};
 for (const name of files) {
   execFileSync(process.execPath, ["--check", `${root}/${name}`]);
   const source = readFileSync(`${root}/${name}`, "utf8");
+  const methods = [...source.matchAll(/^  (?:async )?(\w+)\(/gm)].map(
+    (m) => m[1],
+  );
+  if (new Set(methods).size !== methods.length)
+    throw Error(`Duplicate class method in ${name}`);
   for (const [, dependency] of source.matchAll(/from ['"](.+?)['"]/g)) {
     if (
       !dependency.startsWith("./") ||

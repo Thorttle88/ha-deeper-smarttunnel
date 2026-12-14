@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" alt="Deeper SmartTunnel Manager" width="96" height="96">
 
-**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.4-alpha, read only**: no routing writes, reboot, DPN management or configuration restore. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
+**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.5-alpha, read-only by default**: no routing writes, reboot, DPN-mode changes or configuration restore. The single-tunnel reinitialization executor/UI is blocked until separate firmware acceptance (no firmware approved in this build) and per-device opt-in. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
 
 Test baselines: **HA Core 2026.10.4 and 2026.12.0 / Python 3.14**, aiohttp 3.14.5. Tests use synthetic data, including local HTTPS servers. Owner diagnostic scripts in HA Core 2026.12.0 confirmed ThreadedResolver and RSA login with a session cookie, 12 tunnels and whitelist total 1053. Installation and hardware validation **of this new integration version remain pending**; earlier browser pagination still has its documented interceptor caveat. No firmware compatibility is claimed. See [API evidence levels](ATOMOS_API.md).
 
@@ -128,3 +128,5 @@ PR #5 reliability model and recovery/retention behavior: [Backup history recover
 Issue #16 adds sortable table headers, responsive long labels, four category accents
 and clearer mode-aware DPN summaries in the same 0.1.4-alpha. See docs/UI_UX.md
 and the hardware acceptance plan; native Windows Edge verification remains pending.
+
+See [gated tunnel operations and first hardware acceptance](docs/TUNNEL_REINITIALIZATION.md). Install the full PR artifact, retain config entry/history, restart HA and hard-refresh the browser. No device writes were performed by development/CI.
