@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "trials": [
+    {
+      "id": "T1",
+      "pair": "P1",
+      "condition": "C1",
+      "mode": "smart",
+      "topology": "hardware_only",
+      "exit": null,
+      "requests": [
+        {
+          "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "step": "R1",
+          "status": 0,
+          "error": "timeout",
+          "protocol": "h3",
+          "family": "v6",
+          "duration_ms": 2000,
+          "route": "unknown",
+          "route_basis": "query_only"
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "pair": "P1",
+      "condition": "C1",
+      "mode": "full",
+      "topology": "hardware_only",
+      "exit": null,
+      "requests": [
+        {
+          "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "step": "R1",
+          "status": 200,
+          "error": "none",
+          "protocol": "h2",
+          "family": "v6",
+          "duration_ms": 2000,
+          "route": "unknown",
+          "route_basis": "query_only"
+        }
+      ]
+    }
+  ]
+}

@@ -26,6 +26,7 @@ from .history import (
     preserve_legacy,
     set_history_limit,
 )
+from .inspector import InspectorError, inspect, propose
 from .inventory import Category
 from .panel_data import compare_snapshots, difference, filtered_records, statistics
 from .panel_privacy import RESPONSE_MARKER, install_panel_privacy
@@ -98,6 +99,8 @@ SCHEMA = {
     vol.Required("type"): COMMAND,
     vol.Required("action"): vol.In(
         [
+            "inspect",
+            "inspect_preview",
             "tunnel_state",
             "tunnel_configure",
             "tunnel_prepare",
@@ -130,6 +133,7 @@ SCHEMA = {
     vol.Optional("search", default=""): vol.All(str, vol.Length(max=253)),
     vol.Optional("tunnel", default=""): vol.All(str, vol.Length(max=64)),
     vol.Optional("mode", default="merge"): vol.In(["merge", "exact"]),
+    vol.Optional("resources"): vol.All(str, vol.Length(max=30_000)),
     vol.Optional("csv"): vol.All(str, vol.Length(max=2_000_000)),
     vol.Optional("format", default="csv"): vol.In(["csv", "json"]),
     vol.Optional("sort", default="domain"): vol.In(
@@ -202,7 +206,32 @@ async def panel_command(hass, connection, msg):
         ):
             raise ValueError("Entry unavailable")
         coordinator = entry.runtime_data
-        if action.startswith("tunnel_"):
+        if action in {"inspect", "inspect_preview"}:
+            snapshot = coordinator.data
+            state = metadata(coordinator)
+            if action == "inspect_preview":
+                if state["stale"]:
+                    raise InspectorError("stale")
+                result = await hass.async_add_executor_job(
+                    propose,
+                    snapshot,
+                    msg["resources"],
+                    Category(msg["category"]),
+                    msg["tunnel"],
+                    msg["region"],
+                    msg["country"],
+                )
+                result["created"] = dt_util.utcnow().isoformat()
+            else:
+                result = await hass.async_add_executor_job(
+                    inspect, snapshot, msg["resources"]
+                )
+            if state != metadata(coordinator):
+                if action == "inspect_preview":
+                    raise InspectorError("stale")
+                state["stale"] = True
+            result.update(state)
+        elif action.startswith("tunnel_"):
             manager = coordinator.reinitialize
             if action == "tunnel_state":
                 result = manager.view(coordinator.data.firmware)
@@ -435,6 +464,8 @@ async def panel_command(hass, connection, msg):
             f"line:{err.line}" + (f";first:{err.first_line}" if err.first_line else ""),
         )
     except PreviewValidationError as err:
+        connection.send_error(msg["id"], err.category, err.category)
+    except InspectorError as err:
         connection.send_error(msg["id"], err.category, err.category)
     except ReinitializeError as err:
         connection.send_error(msg["id"], err.category, err.category)

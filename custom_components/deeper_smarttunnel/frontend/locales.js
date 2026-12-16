@@ -1,5 +1,33 @@
 export const translations = {
   en: {
+    inspector: "Route diagnostics",
+    inspect: "Inspect cached configuration",
+    inspector_resources:
+      "One domain or literal IP per line · up to 100 resources",
+    inspector_file: "Load local text list (UTF-8, up to 30 KB)",
+    inspector_boundary:
+      "Read-only configuration evidence. No DNS requests, external scans or traffic capture. Exact rules and possible overlaps do not prove the actual network route.",
+    inspector_unknown:
+      "Native Query contract is unverified; logs collection is disabled (consumption/retention unknown). App Relocator, built-in and ACL precedence, actual traffic route and capacity/headroom remain unknown. No exact rule does not mean direct routing.",
+    inspector_exact: "Exact configuration matches",
+    inspector_overlaps:
+      "Possible parent/subdomain overlaps (inheritance unproven)",
+    inspector_truncated: "First 30 matches shown; total count is above.",
+    inspector_invalid_line: "Invalid resource on line",
+    exact_configured: "Exact rule configured; traffic route not observed",
+    no_exact_rule: "No exact manual rule; route unknown",
+    category_unknown: "A relevant category is unavailable or unknown",
+    unknown_tunnel: "Unknown target tunnel",
+    potential_conflict: "Potential Smart/Direct overlap; precedence unknown",
+    smart_direct_conflict: "Exact Smart/Direct conflict; precedence unknown",
+    overlap_unproven:
+      "Parent/subdomain relationship; matching behavior unverified",
+    inspector_merge: "Scoped Merge proposal",
+    inspector_scope:
+      "Choose the Smart category and explicit tunnel. Blank region/country preserve existing metadata; new rules use optional manual codes, never inferred. Other types are excluded; Direct rules remain untouched. Conflicts require separate review. No Apply, no deletions. Unchanged rows refer only to this resource list.",
+    inspector_preview: "Calculate scoped Merge Preview",
+    inspector_excluded: "Resources of another type excluded",
+    inspector_conflicts: "Resources requiring review",
     sort_by: "Sort by",
     actions: "Actions",
     read_success: "Read successfully",
@@ -148,10 +176,14 @@ export const translations = {
       "Operation failed. Check device availability, selected category and backup integrity.",
     response_too_large:
       "Response exceeds the 8 MB limit. Use a smaller category or filtered export.",
-    unknown_tunnel: "Unknown target tunnel",
     empty_exact: "Exact requires a nonempty CSV",
     category_unavailable: "The category is unavailable; its content is unknown",
     errors: {
+      inspector_size: "Use 1–100 lines, at most 30 KB.",
+      inspector_invalid: "Correct resource errors before preview.",
+      inspector_target:
+        "Choose a Smart category, valid tunnel and matching resource type.",
+      inspector_stale: "Refresh device data before generating Preview.",
       not_loaded: "Device is not loaded.",
       operation_failed: "Unable to produce verified preview or backup.",
       unavailable: "Device inventory unavailable.",
@@ -556,6 +588,35 @@ export const translations = {
       "I have separate owner approval and verified firmware evidence for this device",
   },
   ru: {
+    inspector: "Диагностика маршрутов",
+    inspect: "Проверить кеш конфигурации",
+    inspector_resources: "Один домен или IP на строку · до 100 ресурсов",
+    inspector_file: "Загрузить локальный список (UTF-8, до 30 КБ)",
+    inspector_boundary:
+      "Только чтение конфигурации. Без DNS-запросов, сканирования внешних ресурсов и перехвата трафика. Правила и возможные пересечения не доказывают фактический сетевой маршрут.",
+    inspector_unknown:
+      "Контракт native Query не подтверждён; сбор журналов отключён (потребление и хранение неизвестны). Приоритеты App Relocator, встроенных правил и ACL, фактический маршрут и запас ёмкости неизвестны. Отсутствие точного правила не означает прямой маршрут.",
+    inspector_exact: "Точные совпадения конфигурации",
+    inspector_overlaps:
+      "Возможные пересечения доменов (наследование не доказано)",
+    inspector_truncated:
+      "Показаны первые 30 совпадений; полное количество указано выше.",
+    inspector_invalid_line: "Некорректный ресурс в строке",
+    exact_configured: "Точное правило настроено; маршрут трафика не наблюдался",
+    no_exact_rule: "Точного ручного правила нет; маршрут неизвестен",
+    category_unknown: "Связанная категория недоступна или неизвестна",
+    unknown_tunnel: "Неизвестный целевой туннель",
+    potential_conflict:
+      "Возможное пересечение Smart/Direct; приоритет неизвестен",
+    smart_direct_conflict: "Точный конфликт Smart/Direct; приоритет неизвестен",
+    overlap_unproven:
+      "Связь домен/поддомен; поведение сопоставления не подтверждено",
+    inspector_merge: "Предложение Merge для выбранных ресурсов",
+    inspector_scope:
+      "Выберите категорию Smart и конкретный туннель. Пустые регион/страна сохраняют имеющиеся данные; для новых правил коды вводятся вручную, без предположений. Другие типы исключаются; Direct не изменяется. Конфликты требуют отдельного разбора. Без Apply и удалений. Неизменённые строки относятся только к этому списку ресурсов.",
+    inspector_preview: "Рассчитать Merge Preview ресурсов",
+    inspector_excluded: "Ресурсов другого типа исключено",
+    inspector_conflicts: "Ресурсов требуют разбора",
     sort_by: "Сортировать по",
     actions: "Действия",
     read_success: "Успешно прочитано",
@@ -703,10 +764,14 @@ export const translations = {
       "Операция не выполнена. Проверьте доступность устройства, категорию и целостность копии.",
     response_too_large:
       "Ответ превышает 8 МБ. Выберите меньшую категорию или отфильтрованный экспорт.",
-    unknown_tunnel: "Неизвестный целевой туннель",
     empty_exact: "Для Exact требуется непустой CSV",
     category_unavailable: "Категория недоступна; её содержимое неизвестно",
     errors: {
+      inspector_size: "Допустимо 1–100 строк, не более 30 КБ.",
+      inspector_invalid: "Исправьте ошибки ресурсов перед Preview.",
+      inspector_target:
+        "Выберите категорию Smart, допустимый туннель и подходящий тип ресурсов.",
+      inspector_stale: "Обновите данные устройства перед Preview.",
       not_loaded: "Устройство не загружено.",
       operation_failed:
         "Не удалось получить проверенный предпросмотр или резервную копию.",
