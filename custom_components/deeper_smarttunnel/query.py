@@ -245,7 +245,13 @@ def selection(snapshot, text, category, tunnel):
         values = [query_resource(r["resource"]) for r in rows]
     else:
         values = list(eligible)[:MAX_BATCH]
-    if not values or len(values) > MAX_BATCH:
+    if not values:
+        raise AuditError(
+            "category_unavailable"
+            if any(v is None for v in counts.values())
+            else "empty"
+        )
+    if len(values) > MAX_BATCH:
         raise AuditError("limit")
     return values, {
         "category": category,

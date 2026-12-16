@@ -410,3 +410,16 @@ async def test_concurrent_queries_share_one_session_recovery():
         assert len(results) == 2 and c._login_and_read.await_count == 1
     finally:
         await c.close()
+
+
+@pytest.mark.parametrize(
+    "status,code",
+    [("unknown", "audit_category_unavailable"), ("available", "audit_empty")],
+)
+def test_unknown_sample_is_not_empty_configuration(status, code):
+    from custom_components.deeper_smarttunnel.inventory import Section
+
+    snapshot = replace(full_snapshot(), sections=(Section(Category.SMART_IP, status),))
+    with pytest.raises(AuditError) as err:
+        selection(snapshot, "", "smart_ip", "")
+    assert err.value.category == code
