@@ -132,3 +132,50 @@ test("Native Query cancel preserves unchecked and edits invalidate late context"
   });
   expect(await panel.count()).toBe(0);
 });
+
+test("Late audit start is cancelled at its original entry after context changes", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  for (const change of ["input", "device", "disconnect"]) {
+    const result = await panel.evaluate(async (e, change) => {
+      const hass = e._hass,
+        entry = e.entry,
+        text = e.inspectorText;
+      let release;
+      const wait = new Promise((resolve) => (release = resolve));
+      const calls = [];
+      e._hass = {
+        ...hass,
+        callWS: async (msg) => {
+          if (msg.action === "audit_start") {
+            await wait;
+            return { id: "a".repeat(32) };
+          }
+          if (msg.action === "audit_cancel") {
+            calls.push(msg);
+            return {};
+          }
+          return hass.callWS(msg);
+        },
+      };
+      const request = e.startAudit("known.example");
+      if (change === "input") e.inspectorText = "changed.example";
+      if (change === "device") e.entry = "other-context";
+      if (change === "disconnect") e.remove();
+      e.invalidate();
+      release();
+      await request;
+      const result = {
+        id: e.auditId,
+        cancelled: calls.length === 1 && calls[0].entry_id === entry,
+      };
+      e.entry = entry;
+      e.inspectorText = text;
+      e._hass = hass;
+      return result;
+    }, change);
+    expect(result.id).toBe(null);
+    expect(result.cancelled).toBe(true);
+  }
+});

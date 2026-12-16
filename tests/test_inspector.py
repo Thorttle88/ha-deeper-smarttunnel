@@ -75,11 +75,15 @@ def test_exact_conflicts_overlap_boundary_missing_tunnel_and_unknown():
 def test_overlaps_are_bounded_but_counted():
     snapshot = replace(
         full_snapshot(),
-        routes=tuple(Route(f"r{i}.example.com", "", "", "US") for i in range(10000)),
+        routes=tuple(
+            Route(f"r{i}.example.com", "", "", "DE" if i == 9999 else "US")
+            for i in range(10000)
+        ),
     )
     row = inspect(snapshot, "example.com")["rows"][0]
     assert row["overlap_count"] == 10000
     assert len(row["overlaps"]) == 30 and row["overlaps_truncated"]
+    assert "mixed_targets" in row["issues"]  # include targets beyond display cap
 
 
 @pytest.mark.parametrize(
