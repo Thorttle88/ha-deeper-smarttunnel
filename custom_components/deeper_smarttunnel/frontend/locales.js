@@ -254,6 +254,10 @@ export const translations = {
     empty_exact: "Exact requires a nonempty CSV",
     category_unavailable: "The category is unavailable; its content is unknown",
     errors: {
+      audit_category_unavailable:
+        "Selected configuration is unavailable; it is not an empty list.",
+      audit_empty:
+        "No configured resources in the selected available category/tunnel.",
       audit_busy: "An audit is already running or entry is closing.",
       audit_expired: "Audit expired or belongs to another context.",
       audit_limit: "Select 1–20 resources per audit.",
@@ -938,6 +942,10 @@ export const translations = {
     empty_exact: "Для Exact требуется непустой CSV",
     category_unavailable: "Категория недоступна; её содержимое неизвестно",
     errors: {
+      audit_category_unavailable:
+        "Выбранная конфигурация недоступна; это не пустой список.",
+      audit_empty:
+        "В выбранной доступной категории/туннеле нет настроенных ресурсов.",
       audit_busy: "Аудит уже выполняется или устройство выгружается.",
       audit_expired: "Аудит истёк или принадлежит другому контексту.",
       audit_limit: "Выберите 1–20 ресурсов на аудит.",

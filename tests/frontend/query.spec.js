@@ -73,6 +73,13 @@ test("Native Query 4/9 consistency, filters, details, export, themes and RU", as
   await expect(
     panel.locator('[data-audit-resource="192.0.2.5"]'),
   ).toContainText("user=false");
+  await expect
+    .poll(() =>
+      panel
+        .locator('[data-audit-resource="192.0.2.5"] details')
+        .evaluate((e) => e.getBoundingClientRect().height),
+    )
+    .toBeLessThanOrEqual(300);
   await panel.evaluate((e) => e.render());
   await expect(
     panel.locator('[data-audit-resource="192.0.2.5"] details'),

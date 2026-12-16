@@ -351,7 +351,7 @@ td.col-domain,td.col-ip,td.col-before,td.col-after,td.col-checksum{white-space:n
 .col-country{min-width:160px;max-width:320px}.col-ip{max-width:320px}
 `;
 
-const auditCss = `[data-table="native-query-audit"] table{min-width:1050px}[data-table="native-query-audit"] th .sort-header,[data-table="inspector-compact"] th .sort-header{white-space:nowrap;overflow-wrap:normal}[data-table="native-query-audit"] td.actions,[data-table="inspector-compact"] td.actions{min-width:180px!important;white-space:normal!important}[data-table="native-query-audit"] .col-resource,[data-table="inspector-compact"] .col-resource{min-width:150px;max-width:280px;white-space:normal;overflow-wrap:anywhere}[data-table="native-query-audit"] details{max-width:340px}[data-table="inspector-compact"] details{max-width:450px}`;
+const auditCss = `[data-table="native-query-audit"] table{min-width:1050px}[data-table="native-query-audit"] th .sort-header,[data-table="inspector-compact"] th .sort-header{white-space:nowrap;overflow-wrap:normal}[data-table="native-query-audit"] td.actions,[data-table="inspector-compact"] td.actions{min-width:180px!important;white-space:normal!important}[data-table="native-query-audit"] .col-resource,[data-table="inspector-compact"] .col-resource{min-width:150px;max-width:280px;white-space:normal;overflow-wrap:anywhere}[data-table="native-query-audit"] td{vertical-align:top}[data-table="native-query-audit"] details{max-width:340px}[data-table="native-query-audit"] details[open]{width:320px;max-height:300px;overflow:auto}[data-table="inspector-compact"] details{max-width:450px}`;
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
