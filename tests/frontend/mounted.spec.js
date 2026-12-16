@@ -305,15 +305,13 @@ test("Multiline CSV and native options survive cache errors and recovery", async
     transfer.items.add(
       new File(["dropped.example\n"], "routing.csv", { type: "text/csv" }),
     );
-    e.shadowRoot
-      .querySelector(".file")
-      .dispatchEvent(
-        new DragEvent("drop", {
-          dataTransfer: transfer,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+    e.shadowRoot.querySelector(".file").dispatchEvent(
+      new DragEvent("drop", {
+        dataTransfer: transfer,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
   await expect(text).toHaveValue("dropped.example\n");
   expect(
