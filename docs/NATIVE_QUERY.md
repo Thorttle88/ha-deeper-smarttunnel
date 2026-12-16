@@ -187,3 +187,52 @@ observations remain visible but the report does not claim unchanged verified
 runtime/matches. Compare the explicit completeness flags, separate configuration
 equality, reason and timestamps. Do not change routing/modes/node state to create
 failures; public automated tests use synthetic snapshots and injected exceptions.
+
+## Frontend mounted-control correction — review 7771127277
+
+The panel mounts its body once. `frontend/ui.js` reconciles keyed existing nodes
+against detached view descriptions, changes only differing attributes/text/data
+and replaces registered handlers without accumulating listeners. Correctly placed
+controls and their ancestors are never removed/reinserted on background updates.
+Audit status updates patch only the audit region (progress, metrics, rows); cache
+updates reconcile the current view. User navigation/device changes still select
+the appropriate view/context. Table sort callbacks resolve their mounted wrapper.
+
+Native input/textarea nodes own focus, selection ranges and scroll; details nodes
+own their open state. A focused native select keeps its existing options and
+uncommitted keyboard selection until native blur, when the latest option set is
+reconciled. This uses the control lifecycle, not a delay, forced reopening, fake
+menu or suspension of data updates. A missing selected inventory choice remains
+explicitly unavailable, without silently changing the filter.
+
+Audit and cache request schedules, terminal stale/expiry checks, rate limits,
+context fencing, cancellation, admin checks and disconnect cleanup are unchanged.
+There are no extra device reads. Local module inventory/build hashes include
+`ui.js`; HACS/ZIP installations need no extra frontend registration or dependency.
+
+### Owner Windows Edge acceptance (still required)
+
+1. Install the exact-head CI ZIP as described above; reload browser resources.
+   Confirm version 0.1.7-alpha, existing five sensors, identity and read-only state.
+2. In each section (Overview, Routing, Tunnels, Import/export, Inspector, Backups,
+   Settings), open every applicable native category/tunnel/mode/status/device
+   dropdown with mouse and keyboard. Leave it open across several cache polls
+   (15-second schedule), then select with arrows/Enter and mouse. Confirm the
+   choice applies once, remains selected and no popup closes unexpectedly.
+3. Run a bounded read-only Smart IP/domain audit. While it runs, and after completed
+   or cancelled, keep category/tunnel/status menus open across several one-second
+   status ticks. Confirm progress, counters and changed rows continue updating,
+   without losing native selection/focus. Do not write to AtomOS.
+4. Type/edit multiline CSV/Inspector text and search text with a nonempty selection;
+   preserve caret/range, scroll the table/page, open resource details and a local
+   backup dialog. Confirm they remain in place through status/cache ticks. Verify
+   sort, filter, pagination, Inspector/Merge Preview and backup comparison still
+   work after background ticks. Switch device and reconnect HA to check isolation.
+5. Observe natural availability/context drift, stale and expiry states without
+   changing device settings. They must still update after an audit has finished.
+
+`tests/frontend/mounted.spec.js` exercises production cache/status handlers and
+scheduled running/completed ticks, retains actual node references, uses native
+keyboard/pointer interaction and checks cancellation, filters, range, scroll and
+disclosures. Linux headless Chromium automation is synthetic evidence; it does
+not certify Windows Edge, owner hardware or actual packet routing.

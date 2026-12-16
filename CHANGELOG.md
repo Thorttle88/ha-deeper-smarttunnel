@@ -2,6 +2,8 @@
 
 ## 0.1.7-alpha (proposed; unreleased)
 
+- PR #28 blocking review 7771127277: keep native controls and table/disclosure nodes mounted across audit/status/cache updates; independently patch audit progress/results, preserve keyboard menus, caret, scroll and filters. Add real-browser same-node regressions without stopping polling or restoring focus artificially.
+
 - PR #28 review 7770205780: require complete fresh runtime context separately from configuration equality; invalidate runtime-only drift, bind executor checks to the exact snapshot, and terminate unexpected audit exceptions safely. Preserve all read-only features, version and gates.
 
 - Explicit no-cache domain/IPv4 Native Query, strict echoed response validation, bounded safe session recovery and one request/second. No packet route/precedence/cause claims.

@@ -32,6 +32,7 @@ for name in (
     "panel_data.py",
     "panel_privacy.py",
     "frontend/panel.js",
+    "frontend/ui.js",
     "frontend/locales.js",
     "frontend/build.json",
     "frontend/country_names.json",
@@ -66,7 +67,7 @@ for name, digest in build["modules"].items():
     ), name
 for name, digest in build["resources"].items():
     assert hashlib.sha256((root / "frontend" / name).read_bytes()).hexdigest() == digest
-assert set(build["modules"]) == {"panel.js", "locales.js"}
+assert set(build["modules"]) == {"panel.js", "locales.js", "ui.js"}
 print("Runtime distribution resources verified, including frontend build hashes")
 
 # All country assets are local, licensed and free of executable/external content.

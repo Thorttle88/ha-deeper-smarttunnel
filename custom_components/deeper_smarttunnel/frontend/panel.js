@@ -1,3 +1,4 @@
+import { listen, liveNode, patchChildren, patchNode } from "./ui.js";
 import { translations } from "./locales.js";
 
 const categories = ["smart_domain", "direct_domain", "smart_ip", "direct_ip"];
@@ -355,7 +356,7 @@ const auditCss = `[data-table="native-query-audit"] table{min-width:1050px}[data
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
-    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    if (key.startsWith("on")) listen(node, key.slice(2), value);
     else if (key === "value") node.value = value;
     else if (key === "disabled") node.disabled = value;
     else if (key === "open") node.open = value;
@@ -626,7 +627,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.lastSnapshot = this.data;
       this.haConnected = true;
       this.cacheError = "";
-      this.render();
+      this.refreshView();
     } catch (e) {
       if (!e?.stale) {
         if (this.data || this.lastSnapshot)
@@ -636,7 +637,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.cacheError = this.t(
           this.haConnected ? "cache_refresh_error" : "ha_transport_error",
         );
-        this.render();
+        this.refreshView();
       }
     } finally {
       this.schedulePoll();
@@ -679,7 +680,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     );
   }
   label(key, input) {
-    return el("label", {}, this.t(key), input);
+    return el("label", { "data-dom-key": "label:" + key }, this.t(key), input);
   }
   async initialize() {
     try {
@@ -881,16 +882,25 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   selection(key, values, callback, current) {
+    const missing =
+      current != null &&
+      String(current) !== "" &&
+      !values.some(([v]) => String(v) === String(current));
+    const choices = missing
+      ? [...values, [String(current), `${current} (${this.t("unavailable")})`]]
+      : values;
     return el(
       "select",
       {
         disabled: this.busy,
         "aria-label": this.t(key),
+        "data-control": key,
         onchange: (e) => callback(e.target.value),
       },
-      values.map(([value, label]) => {
+      choices.map(([value, label]) => {
         const option = el("option", { value }, label);
-        option.selected = value === String(current);
+        option.selected = String(value) === String(current);
+        option.disabled = missing && String(value) === String(current);
         return option;
       }),
     );
@@ -1015,7 +1025,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     const wrap = el("div", { class: "table-wrap", "data-table": id });
     const draw = () => {
       const displayed = options.preSorted ? rows : this.sortedRows(rows, state);
-      wrap.replaceChildren(
+      patchChildren(liveNode(wrap), [
         el(
           "table",
           {},
@@ -1050,9 +1060,6 @@ class DeeperSmartTunnelPanel extends HTMLElement {
                         if (options.onSort) options.onSort(state);
                         else {
                           draw();
-                          wrap
-                            .querySelector(`th[data-column="${key}"] button`)
-                            ?.focus();
                         }
                       },
                     },
@@ -1074,7 +1081,21 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             displayed.map((row) =>
               el(
                 "tr",
-                options.rowAttributes?.(row) || {},
+                {
+                  "data-dom-key":
+                    "row:" +
+                    String(
+                      row.id ??
+                        row.resource ??
+                        row.domain ??
+                        row.ip ??
+                        row.category ??
+                        row.tunnel ??
+                        row.key ??
+                        JSON.stringify(row),
+                    ),
+                  ...(options.rowAttributes?.(row) || {}),
+                },
                 fields.map((key) =>
                   el(
                     "td",
@@ -1106,28 +1127,35 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             ),
           ),
         ),
-      );
+      ]);
     };
     draw();
     return wrap;
   }
   render() {
-    this.rememberDisclosures();
-    for (const dialog of this.shadowRoot.querySelectorAll("dialog"))
-      dialog.operationUpdate?.();
-    const focus = this.shadowRoot.activeElement;
-    const focusKey = focus?.dataset.focus;
-    const cursor = focus?.selectionStart;
+    this.refreshView();
+  }
+  refreshView() {
+    const desired = this.buildView();
     let body = this.shadowRoot.querySelector("#panel-body");
     if (!body) {
       body = el("div", { id: "panel-body" });
       this.shadowRoot.append(el("style", {}, css + polish + auditCss), body);
     }
-    const root = el("div");
-    body.replaceChildren(root);
+    patchChildren(body, [desired]);
+  }
+  buildView() {
+    this.rememberDisclosures();
+    for (const dialog of this.shadowRoot.querySelectorAll("dialog"))
+      dialog.operationUpdate?.();
+    const root = el("div", {
+      "data-dom-key": this._hass?.user?.is_admin
+        ? "panel-admin"
+        : "panel-denied",
+    });
     if (!this._hass?.user?.is_admin) {
       root.append(el("p", { class: "error" }, this.t("admin")));
-      return;
+      return root;
     }
     const data = this.data;
     const device = this.devices.find((d) => d.entry_id === this.entry);
@@ -1197,7 +1225,9 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.button("refresh", () => this.load("refresh")),
       ),
     );
-    const main = el("main");
+    const main = el("main", {
+      "data-dom-key": `view:${this.entry}:${this.view}`,
+    });
     root.append(
       el(
         "div",
@@ -1228,24 +1258,33 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     );
     if (this.cacheError)
       main.append(
-        el("div", { class: "notice", role: "status" }, this.cacheError),
+        el(
+          "div",
+          { class: "notice", role: "status", "data-dom-key": "cache-error" },
+          this.cacheError,
+        ),
       );
     if (data?.last_error)
       main.append(
         el(
           "div",
-          { class: "notice" },
+          { class: "notice", "data-dom-key": "atomos-error" },
           `${this.t("atomos_error")}: ${translations[this.lang].errors[data.last_error] || this.t("unavailable")}`,
         ),
       );
     if (data?.stale)
       main.append(
-        el("div", { class: "notice", role: "status" }, this.t("stale")),
+        el(
+          "div",
+          { class: "notice", role: "status", "data-dom-key": "stale" },
+          this.t("stale"),
+        ),
       );
     if (this.busy)
       main.append(
         el("div", {
           class: "progress",
+          "data-dom-key": "busy-progress",
           role: "progressbar",
           "aria-label": this.t("loading"),
         }),
@@ -1254,20 +1293,23 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       main.append(
         el(
           "div",
-          { class: "error", role: "alert" },
+          { class: "error", role: "alert", "data-dom-key": "action-error" },
           this.error,
           this.button("retry", () =>
             this.entry ? this.load() : this.initialize(),
           ),
         ),
       );
-    if (this.notice) main.append(el("div", { role: "status" }, this.notice));
+    if (this.notice)
+      main.append(
+        el("div", { role: "status", "data-dom-key": "notice" }, this.notice),
+      );
     if (!this.entry) {
       main.append(el("p", {}, this.t("no_devices")));
-      return;
+      return root;
     }
     main.append(el("h2", {}, this.t(this.view)));
-    if (!data) return;
+    if (!data) return root;
     if (this.view === "overview") this.overview(main);
     if (this.view === "routing") this.routing(main);
     if (this.view === "tunnels") this.tunnelsView(main);
@@ -1275,14 +1317,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     if (this.view === "inspector") this.inspectorView(main);
     if (this.view === "backups") this.backupsView(main);
     if (this.view === "settings") this.settingsView(main);
-    if (focusKey) {
-      const input = this.shadowRoot.querySelector(`[data-focus="${focusKey}"]`);
-      if (input) {
-        input.focus();
-        if (typeof cursor === "number" && input.setSelectionRange)
-          input.setSelectionRange(cursor, cursor);
-      }
-    }
+    return root;
   }
   overview(main) {
     const d = this.data;
@@ -1368,7 +1403,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     main.append(
       el(
         "div",
-        { class: "toolbar" },
+        { class: "toolbar", "data-dom-key": "routing-toolbar-1" },
         this.label(
           "search",
           el("input", {
@@ -1438,7 +1473,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     main.append(
       el(
         "div",
-        { class: "toolbar" },
+        { class: "toolbar", "data-dom-key": "routing-toolbar-2" },
         this.button("export_csv", () => this.run(() => this.download())),
         this.button("export_filtered", () =>
           this.run(() => this.download("export", { filtered: true })),
@@ -2034,7 +2069,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
       el(
         "div",
-        { class: "toolbar" },
+        { class: "toolbar", "data-dom-key": "importView-toolbar-1" },
         this.selection(
           "mode",
           [
@@ -2072,7 +2107,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
       el(
         "div",
-        { class: "toolbar" },
+        { class: "toolbar", "data-dom-key": "importView-toolbar-2" },
         this.button("export_csv", () => this.run(() => this.download())),
         this.button("copy", () => this.copy(this.csv)),
       ),
@@ -2136,6 +2171,16 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.auditReport = result;
     this.scheduleAudit();
   }
+  updateAuditReport(report) {
+    this.auditReport = report;
+    const current = this.shadowRoot.querySelector('[data-ui-region="audit"]');
+    if (!current || this.auditEntry !== this.entry || this.view !== "inspector")
+      return;
+    this.rememberDisclosures();
+    const desired = el("section", { "data-ui-region": "audit" });
+    this.auditView(desired);
+    patchNode(current, desired);
+  }
   scheduleAudit() {
     clearTimeout(this.auditTimer);
     this.auditTimer = null;
@@ -2152,8 +2197,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         if (this.haConnected === false) return;
         const report = await this.request("audit_status", { audit_id: id });
         if (this.auditId === id) {
-          this.auditReport = report;
-          this.render();
+          this.updateAuditReport(report);
         }
       } catch (e) {
         if (e.code === "audit_expired") this.clearAudit();
@@ -2168,7 +2212,10 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       el("h3", {}, this.t("audit_title")),
       el("p", { class: "notice" }, this.t("audit_boundary")),
     );
-    const toolbar = el("div", { class: "toolbar" });
+    const toolbar = el("div", {
+      class: "toolbar",
+      "data-dom-key": "audit-controls",
+    });
     toolbar.append(
       this.selection(
         "category",
@@ -2206,7 +2253,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     main.append(
       el(
         "p",
-        { "data-audit-progress": "", role: "status" },
+        {
+          "data-audit-progress": "",
+          role: "status",
+          "data-dom-key": "audit-progress",
+        },
         `${this.t(report.state)} · ${report.counts.checked}/${report.counts.selected} · ${this.t(report.verification)}`,
       ),
     );
@@ -2232,7 +2283,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     main.append(
       el(
         "p",
-        { "data-audit-counts": "" },
+        { "data-audit-counts": "", "data-dom-key": "audit-counts" },
         Object.entries(report.counts)
           .map(([k, v]) => `${this.t("audit_" + k)}: ${v}`)
           .join(" · "),
@@ -2285,7 +2336,10 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
     );
     main.append(coverage);
-    const filters = el("div", { class: "toolbar" });
+    const filters = el("div", {
+      class: "toolbar",
+      "data-dom-key": "audit-filters",
+    });
     filters.append(
       this.label(
         "search",
@@ -2390,7 +2444,6 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         },
       ),
     );
-    this.scheduleAudit();
   }
   inspectorView(main) {
     main.append(el("p", { class: "notice" }, this.t("inspector_boundary")));
@@ -2537,12 +2590,14 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         ),
       );
     }
-    this.auditView(main);
+    const audit = el("section", { "data-ui-region": "audit" });
+    this.auditView(audit);
+    main.append(audit);
     main.append(
       el("h3", {}, this.t("inspector_merge")),
       el("p", {}, this.t("inspector_scope")),
     );
-    const toolbar = el("div", { class: "toolbar" });
+    const toolbar = el("div", { class: "toolbar", "data-dom-key": "controls" });
     toolbar.append(
       this.selection(
         "category",
@@ -2863,7 +2918,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       main.append(
         el(
           "div",
-          { class: "toolbar" },
+          { class: "toolbar", "data-dom-key": "backupsView-toolbar-1" },
           this.selection(
             "compare",
             [
