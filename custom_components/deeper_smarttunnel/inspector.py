@@ -79,16 +79,21 @@ def inspect(snapshot, text):
             if section.status != "available":
                 issues.add("category_unknown")
                 continue
+            targets = set()
             record = indexes[category].get(key)
             if record:
                 matched_categories.add(category)
                 exact.append({"category": category.value, **asdict(record)})
+                if hasattr(record, "tunnel"):
+                    targets.add(record.tunnel)
                 if hasattr(record, "tunnel") and record.tunnel not in snapshot.tunnels:
                     issues.add("unknown_tunnel")
             if kind == "domain":
                 for other, record in indexes[category].items():
                     if key.endswith("." + other) or other.endswith("." + key):
                         matched_categories.add(category)
+                        if hasattr(record, "tunnel"):
+                            targets.add(record.tunnel)
                         overlap_count += 1
                         if len(overlaps) < MAX_MATCHES:
                             overlaps.append(
@@ -99,6 +104,8 @@ def inspect(snapshot, text):
                             and record.tunnel not in snapshot.tunnels
                         ):
                             issues.add("unknown_tunnel")
+            if len(targets) > 1:
+                issues.add("mixed_targets")
         if overlap_count and len(matched_categories) == 2:
             issues.add("potential_conflict")
         if len(exact) == 2:

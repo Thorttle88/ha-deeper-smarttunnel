@@ -4,6 +4,7 @@ import asyncio
 import json
 import ssl
 from dataclasses import dataclass
+from time import monotonic
 
 import aiohttp
 
@@ -196,6 +197,8 @@ class AtomOSClient:
             DPN_MODE: "dpn_mode",
             NODE_MODE: "node_selection",
             REFRESH_TUNNEL: "tunnel_reinitialize",
+            "/api/smartRoute/getRoutingRecord/domain": "query_domain",
+            "/api/smartRoute/getRoutingRecord/ip": "query_ip",
         }.get(path, "other")
         self.last_operation = operation if operation != "other" else None
         self.http_status = None
@@ -216,6 +219,8 @@ class AtomOSClient:
                     if path == LOGIN:
                         raise AuthenticationError()
                     raise SessionExpired()
+                if response.status == 304 and operation in {"query_domain", "query_ip"}:
+                    raise UnknownResponse("Query has no validated cached body")
                 if 300 <= response.status < 400:
                     raise UnsafeDestination("Device redirect rejected")
                 if path == LOGIN and response.status in {400, 500}:
@@ -234,7 +239,13 @@ class AtomOSClient:
                         raise LoginRequestError()
                 if response.status != 200:
                     raise DeviceUnavailable("Unexpected HTTP status")
-                data = await self._read_json(response, operation)
+                data = await self._read_json(
+                    response,
+                    operation,
+                    limit=16_384
+                    if operation in {"query_domain", "query_ip"}
+                    else 2_000_000,
+                )
                 if (
                     isinstance(data, dict)
                     and data.get("error") == "DPN.CustomDomain.reachedMax"
@@ -345,6 +356,42 @@ class AtomOSClient:
             raise
         self.last_error = None
         return result
+
+    async def query(self, resource):
+        """Explicit domain/IPv4 lookup; one bounded auth recovery, no cache."""
+        from .query import QUERY_INTERVAL, QUERY_PATHS, parse_query, query_resource
+
+        kind, value = query_resource(resource)
+        async with self.lock:
+            if self._reauth_required:
+                raise AuthenticationError()
+            for attempt in range(2):
+                await asyncio.sleep(
+                    max(0, getattr(self, "_next_query", 0) - monotonic())
+                )
+                self._next_query = monotonic() + QUERY_INTERVAL
+                try:
+                    result = await self._request(
+                        "GET",
+                        QUERY_PATHS[kind],
+                        params={"routingAddress": value},
+                        headers={
+                            "Cache-Control": "no-cache, no-store",
+                            "Pragma": "no-cache",
+                        },
+                    )
+                    return parse_query(result, kind, value)
+                except SessionExpired:
+                    self.last_auth_event = "session_expired"
+                    if attempt:
+                        self._reauth_required = True
+                        raise
+                    try:
+                        await self._login_and_read()
+                    except AuthenticationError:
+                        self._reauth_required = True
+                        raise
+                    self.recoveries += 1
 
     async def identify(self):
         """Two fixed read-only identity observations; raw IDs never escape."""

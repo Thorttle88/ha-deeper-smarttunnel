@@ -11,6 +11,7 @@ from .api import ApiError, AuthenticationError
 from .backup import BackupManager
 from .const import DOMAIN
 from .identity import Identity
+from .query import AuditManager
 from .reinitialize import ReinitializeManager
 
 
@@ -30,6 +31,7 @@ class InventoryCoordinator(DataUpdateCoordinator):
         self._initial_snapshot = None
         self.last_success = None
         self.identity = Identity(hass, entry, client)
+        self.audit = AuditManager(hass, entry, self)
         self.reinitialize = ReinitializeManager(hass, entry, self)
 
     async def _fetch(self, *, initial=False):

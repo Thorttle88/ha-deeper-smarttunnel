@@ -476,6 +476,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.schedulePoll();
   }
   disconnectedCallback() {
+    this.clearAudit();
     this.rememberDisclosures();
     clearTimeout(this.searchTimer);
     clearTimeout(this.pollTimer);
@@ -515,12 +516,15 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.inspectorTunnel,
       this.inspectorRegion,
       this.inspectorCountry,
+      this.auditCategory,
+      this.auditTunnel,
     ];
   }
   matches(context) {
     return this.isConnected && context.every((v, i) => v === this.context()[i]);
   }
   invalidate() {
+    this.clearAudit();
     this.epoch++;
     this.preview = null;
     this.comparison = null;
@@ -1069,7 +1073,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             displayed.map((row) =>
               el(
                 "tr",
-                {},
+                options.rowAttributes?.(row) || {},
                 fields.map((key) =>
                   el(
                     "td",
@@ -2085,6 +2089,305 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       .map(([field, value]) => `${this.t(field)}: ${value}`)
       .join(" · ");
   }
+  clearAudit() {
+    clearTimeout(this.auditTimer);
+    this.auditTimer = null;
+    const id = this.auditId,
+      entry = this.auditEntry;
+    this.auditId = null;
+    this.auditReport = null;
+    if (id && entry && this._hass?.user?.is_admin)
+      this._hass
+        .callWS({
+          type: "deeper_smarttunnel/panel",
+          action: "audit_cancel",
+          entry_id: entry,
+          audit_id: id,
+        })
+        .catch(() => {});
+  }
+  async startAudit(resources = this.inspectorText) {
+    this.clearAudit();
+    const context = this.context(),
+      entry = this.entry;
+    const result = await this._hass.callWS({
+      type: "deeper_smarttunnel/panel",
+      action: "audit_start",
+      entry_id: entry,
+      resources,
+      audit_category: this.auditCategory || "all",
+      tunnel: this.auditTunnel || "",
+    });
+    if (!this.matches(context)) {
+      this._hass
+        .callWS({
+          type: "deeper_smarttunnel/panel",
+          action: "audit_cancel",
+          entry_id: entry,
+          audit_id: result.id,
+        })
+        .catch(() => {});
+      return;
+    }
+    this.auditId = result.id;
+    this.auditEntry = entry;
+    this.auditReport = result;
+    this.scheduleAudit();
+  }
+  scheduleAudit() {
+    clearTimeout(this.auditTimer);
+    this.auditTimer = null;
+    if (
+      !this.isConnected ||
+      this.view !== "inspector" ||
+      !this.auditId ||
+      this.auditEntry !== this.entry
+    )
+      return;
+    this.auditTimer = setTimeout(async () => {
+      const id = this.auditId;
+      try {
+        if (this.haConnected === false) return;
+        const report = await this.request("audit_status", { audit_id: id });
+        if (this.auditId === id) {
+          this.auditReport = report;
+          this.render();
+        }
+      } catch (e) {
+        if (e.code === "audit_expired") this.clearAudit();
+        if (!e.stale) this.fail(e);
+      } finally {
+        this.scheduleAudit();
+      }
+    }, 1000);
+  }
+  auditView(main) {
+    main.append(
+      el("h3", {}, this.t("audit_title")),
+      el("p", { class: "notice" }, this.t("audit_boundary")),
+    );
+    const toolbar = el("div", { class: "toolbar" });
+    toolbar.append(
+      this.selection(
+        "category",
+        ["all", "smart_domain", "direct_domain", "smart_ip", "direct_ip"].map(
+          (c) => [c, this.t(c)],
+        ),
+        (v) => {
+          this.clearAudit();
+          this.auditCategory = v;
+          this.render();
+        },
+        this.auditCategory || "all",
+      ),
+    );
+    toolbar.append(
+      this.selection(
+        "tunnel",
+        [["", this.t("all")], ...(this.data?.tunnels || []).map((t) => [t, t])],
+        (v) => {
+          this.clearAudit();
+          this.auditTunnel = v;
+          this.render();
+        },
+        this.auditTunnel || "",
+      ),
+    );
+    toolbar.append(
+      this.button("audit_start", () => this.run(() => this.startAudit())),
+      this.button("audit_sample", () => this.run(() => this.startAudit(""))),
+    );
+    main.append(toolbar);
+    const report = this.auditReport;
+    if (!report || this.auditEntry !== this.entry) return;
+    const active = ["preparing", "running", "verifying"].includes(report.state);
+    main.append(
+      el(
+        "p",
+        { "data-audit-progress": "", role: "status" },
+        `${this.t(report.state)} · ${report.counts.checked}/${report.counts.selected} · ${this.t(report.verification)}`,
+      ),
+    );
+    if (report.stale || this.data?.stale || this.haConnected === false)
+      main.append(el("p", { class: "notice" }, this.t("audit_provisional")));
+    if (active)
+      main.append(
+        this.button("audit_cancel", () =>
+          this.run(async () => {
+            this.auditReport = await this.request("audit_cancel", {
+              audit_id: this.auditId,
+            });
+          }),
+        ),
+      );
+    main.append(
+      this.button("audit_export", () =>
+        this.run(() =>
+          this.download("audit_export", { audit_id: this.auditId }),
+        ),
+      ),
+    );
+    main.append(
+      el(
+        "p",
+        { "data-audit-counts": "" },
+        Object.entries(report.counts)
+          .map(([k, v]) => `${this.t("audit_" + k)}: ${v}`)
+          .join(" · "),
+      ),
+    );
+    const coverage = el(
+      "details",
+      {},
+      el("summary", {}, this.t("audit_coverage")),
+    );
+    coverage.append(
+      el(
+        "p",
+        {},
+        `${this.t(report.scope.selection)} · ${this.t("audit_eligible")}: ${report.scope.eligible_resources ?? this.t("unknown")} · ${this.t("audit_exhaustive")}: ${this.t(report.scope.exhaustive ? "yes" : "no")}`,
+      ),
+    );
+    for (const [category, total] of Object.entries(
+      report.scope.category_totals,
+    ))
+      coverage.append(
+        el("p", {}, `${this.t(category)}: ${total ?? this.t("unknown")}`),
+      );
+    for (const [group, total] of Object.entries(
+      report.scope.group_totals || {},
+    )) {
+      const c = report.groups[group] || {
+        checked: 0,
+        matching: 0,
+        mismatching: 0,
+        unknown: 0,
+        unchecked: 0,
+      };
+      coverage.append(
+        el(
+          "p",
+          {},
+          `${group}: ${c.checked}/${total} · ${this.t("audit_matching")}: ${c.matching} · ${this.t("audit_mismatching")}: ${c.mismatching} · ${this.t("audit_unknown")}: ${c.unknown} · ${this.t("audit_unchecked")}: ${Math.max(0, total - c.checked)}`,
+        ),
+      );
+    }
+    coverage.append(
+      el(
+        "pre",
+        {},
+        JSON.stringify(
+          { before: report.before, after: report.after, error: report.error },
+          null,
+          2,
+        ),
+      ),
+    );
+    main.append(coverage);
+    const filters = el("div", { class: "toolbar" });
+    filters.append(
+      this.label(
+        "search",
+        el("input", {
+          value: this.auditSearch || "",
+          "data-focus": "audit-search",
+          oninput: (e) => {
+            this.auditSearch = e.target.value;
+            this.render();
+          },
+        }),
+      ),
+    );
+    filters.append(
+      this.selection(
+        "status",
+        ["all", "matching", "mismatching", "unknown", "unchecked"].map((s) => [
+          s,
+          this.t(s),
+        ]),
+        (v) => {
+          this.auditFilter = v;
+          this.render();
+        },
+        this.auditFilter || "all",
+      ),
+    );
+    main.append(filters);
+    const rows = report.rows
+      .filter(
+        (r) =>
+          (!this.auditSearch ||
+            r.resource.includes(this.auditSearch.trim().toLowerCase())) &&
+          (!this.auditFilter ||
+            this.auditFilter === "all" ||
+            r.state === this.auditFilter),
+      )
+      .map((r) => ({
+        ...r,
+        status: this.t(r.state),
+        query_tunnel: r.query
+          ? `${r.query.tunnel} · ${this.t(r.meaning)}`
+          : "—",
+        query_time: r.query?.observed_at,
+        expected: r.expected || this.t("unknown"),
+        actual_route: this.t("not_observed"),
+      }));
+    main.append(
+      this.table(
+        rows,
+        [
+          "resource",
+          "expected",
+          "query_tunnel",
+          "status",
+          "query_time",
+          "actual_route",
+        ],
+        (row) => {
+          const details = el(
+            "details",
+            {},
+            el("summary", {}, this.t("audit_details")),
+          );
+          if (row.target_differs)
+            details.append(el("p", {}, this.t("audit_target_differs")));
+          if (row.assignment_missing)
+            details.append(el("p", {}, this.t("audit_assignment_missing")));
+          const code = row.query?.tunnel;
+          const known = this.data?.operational?.tunnels?.value?.find(
+            (t) => t.code === code,
+          );
+          if (known?.country) details.append(this.countryCell(known.country));
+          details.append(
+            el(
+              "pre",
+              {},
+              JSON.stringify(
+                {
+                  configuration: row.exact,
+                  query: row.query,
+                  error: row.error,
+                },
+                null,
+                2,
+              ),
+            ),
+          );
+          return [
+            details,
+            this.button("audit_single", () =>
+              this.run(() => this.startAudit(row.resource)),
+            ),
+          ];
+        },
+        {
+          id: "native-query-audit",
+          rowAttributes: (r) => ({ "data-audit-resource": r.resource }),
+        },
+      ),
+    );
+    this.scheduleAudit();
+  }
   inspectorView(main) {
     main.append(el("p", { class: "notice" }, this.t("inspector_boundary")));
     const change = (key, value) => {
@@ -2176,48 +2479,61 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             .join(" · "),
         ),
       );
-      for (const row of report.rows) {
-        const card = el(
-          "section",
-          { class: "card", "data-resource": row.resource },
-          el("h3", {}, row.resource),
-          el("p", {}, this.t(row.coverage)),
-          row.issues.length
-            ? el(
-                "p",
-                { class: "notice" },
-                row.issues.map((k) => this.t(k)).join(" · "),
-              )
-            : null,
-        );
-        for (const [key, records] of [
-          ["inspector_exact", row.exact],
-          ["inspector_overlaps", row.overlaps],
-        ]) {
-          const details = el(
-            "details",
-            {},
-            el(
-              "summary",
+      const rows = report.rows.map((r) => ({
+        ...r,
+        coverage: this.t(r.coverage),
+        status: r.issues.map((k) => this.t(k)).join(" · "),
+      }));
+      main.append(
+        this.table(
+          rows,
+          ["resource", "coverage", "status"],
+          (r) => {
+            const details = el(
+              "details",
               {},
-              `${this.t(key)} (${key === "inspector_overlaps" ? row.overlap_count : records.length})`,
-            ),
-          );
-          for (const record of records)
+              el("summary", {}, this.t("audit_details")),
+            );
+            details.append(
+              el("p", {}, this.t("inspector_exact")),
+              el("pre", {}, JSON.stringify(r.exact, null, 2)),
+            );
+            const parent = r.overlaps.filter((o) =>
+                r.resource.endsWith("." + o.domain),
+              ),
+              child = r.overlaps.filter((o) =>
+                o.domain?.endsWith("." + r.resource),
+              );
+            details.append(
+              el("p", {}, this.t("audit_parents")),
+              el("pre", {}, JSON.stringify(parent, null, 2)),
+              el("p", {}, this.t("audit_children")),
+              el("pre", {}, JSON.stringify(child, null, 2)),
+            );
             details.append(
               el(
                 "p",
                 {},
-                `${this.t(record.category)} · ${record.domain || record.ip}${record.tunnel ? " → " + record.tunnel : ""}`,
+                `${this.t("inspector_overlaps")}: ${r.overlap_count}`,
               ),
             );
-          if (key === "inspector_overlaps" && row.overlaps_truncated)
-            details.append(el("p", {}, this.t("inspector_truncated")));
-          card.append(details);
-        }
-        main.append(card);
-      }
+            if (r.overlaps_truncated)
+              details.append(el("p", {}, this.t("inspector_truncated")));
+            return [
+              details,
+              this.button("audit_single", () =>
+                this.run(() => this.startAudit(r.resource)),
+              ),
+            ];
+          },
+          {
+            id: "inspector-compact",
+            rowAttributes: (r) => ({ "data-resource": r.resource }),
+          },
+        ),
+      );
     }
+    this.auditView(main);
     main.append(
       el("h3", {}, this.t("inspector_merge")),
       el("p", {}, this.t("inspector_scope")),

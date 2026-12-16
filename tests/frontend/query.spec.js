@@ -1,0 +1,110 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { nativeLanguage } from "./native.js";
+async function open(page) {
+  const session = JSON.parse(
+    readFileSync("/tmp/deeper-panel-session.json", "utf8"),
+  );
+  await page.addInitScript(
+    ({ token, url }) =>
+      localStorage.setItem(
+        "hassTokens",
+        JSON.stringify({
+          hassUrl: url,
+          access_token: token,
+          token_type: "Bearer",
+          expires_in: 3600,
+          expires: Date.now() + 3600000,
+        }),
+      ),
+    { token: session.access_token, url: session.url },
+  );
+  await page.goto("/deeper-smarttunnel");
+  const panel = page.locator("deeper-smarttunnel-panel");
+  await expect(panel).toBeVisible();
+  const confirm = page.getByRole("button", { name: /^(Confirm|Подтвердить)$/ });
+  await confirm.waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+  if (await confirm.isVisible()) await confirm.click();
+  await expect
+    .poll(() => panel.evaluate((e) => !!e.data && !e.busy))
+    .toBe(true);
+  await nativeLanguage(page, panel, "en");
+  await panel.evaluate((e) => {
+    e.auditCategory = "smart_ip";
+    e.navigate("inspector");
+  });
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  return panel;
+}
+
+test("Native Query 4/9 consistency, filters, details, export, themes and RU", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await panel.locator('[data-action="audit_sample"]').click();
+  await expect
+    .poll(() => panel.evaluate((e) => e.auditReport?.state), { timeout: 30000 })
+    .toBe("completed");
+  const report = await panel.evaluate((e) => e.auditReport);
+  expect(report.verification).toBe("unchanged");
+  expect(report.counts.matching).toBe(4);
+  expect(report.counts.mismatching).toBe(5);
+  await expect(
+    panel.locator('[data-audit-resource="192.0.2.5"]'),
+  ).toContainText("Routing not found");
+  await panel.locator('[data-focus="audit-search"]').fill("192.0.2.5");
+  await expect(
+    panel.locator('[data-table="native-query-audit"] tbody tr'),
+  ).toHaveCount(1);
+  await panel.locator('[data-audit-resource="192.0.2.5"] summary').click();
+  await expect(
+    panel.locator('[data-audit-resource="192.0.2.5"]'),
+  ).toContainText("user=false");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    panel.locator('[data-action="audit_export"]').click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("deeper-query-audit.json");
+  await page.screenshot({
+    path: "test-results/screenshots/native-query-consistency.png",
+    fullPage: true,
+  });
+  await nativeLanguage(page, panel, "ru");
+  await panel.evaluate((e) => e.navigate("inspector"));
+  await expect(panel.locator("main")).toContainText(
+    "Согласованность маршрутов",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => panel.evaluate((e) => e.getBoundingClientRect().width))
+    .toBeLessThanOrEqual(390);
+});
+
+test("Native Query cancel preserves unchecked and edits invalidate late context", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  await panel.locator('[data-action="audit_sample"]').click();
+  await expect(panel.locator('[data-action="audit_cancel"]')).toBeVisible();
+  await panel.locator('[data-action="audit_cancel"]').click();
+  await expect
+    .poll(() => panel.evaluate((e) => e.auditReport?.state))
+    .toBe("cancelled");
+  const report = await panel.evaluate((e) => e.auditReport);
+  expect(report.counts.unchecked).toBeGreaterThan(0);
+  expect(report.counts.matching).toBe(0);
+  await panel
+    .locator('[data-focus="inspector-text"]')
+    .fill("service00000.example");
+  await expect.poll(() => panel.evaluate((e) => e.auditReport)).toBe(null);
+  await panel.locator('[data-action="audit_start"]').click();
+  await expect
+    .poll(() => panel.evaluate((e) => e.auditReport?.state), { timeout: 30000 })
+    .toBe("completed");
+  expect(await panel.evaluate((e) => e.auditReport.counts.matching)).toBe(1);
+  await panel.evaluate((e) => {
+    e.clearAudit();
+    e.remove();
+  });
+  expect(await panel.count()).toBe(0);
+});

@@ -79,6 +79,26 @@ async def main(port, records, state_file):
             return {
                 "deviceId": "synthetic-" + hashlib.sha256(self.url.encode()).hexdigest()
             }
+        if path.startswith("/api/smartRoute/getRoutingRecord/"):
+            value = kwargs["params"]["routingAddress"]
+            domain = path.endswith("/domain")
+            matches = domain or value in {
+                "192.0.2.1",
+                "192.0.2.2",
+                "192.0.2.3",
+                "192.0.2.4",
+            }
+            return {
+                "domain": value if domain else None,
+                "ip": None if domain else value,
+                "tunnelCode": ("LV", "DE", "JP")[int(value[7:12]) % 3]
+                if domain and value.startswith("service")
+                else "LV"
+                if matches
+                else "ZZ",
+                "user": matches,
+                "blocked": False,
+            }
         if path == SOFTWARE:
             return {"softwareVersion": "2.0.7.h2"}
         if path == TUNNELS:

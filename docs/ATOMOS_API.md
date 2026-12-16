@@ -362,3 +362,7 @@ Fixed authenticated GET `/api/admin/getDeviceId` and `/api/system-info/hardware-
 ## Issue #23 — Query and log boundary (2026-12-14)
 
 Vendor Query consumer: GET `/api/smartRoute/getRoutingRecord/{domain|ip}` query parameter `routingAddress`; consumes domain/ip/tunnelCode/blocked and ZZ not-found presentation. No real response contract/error fixtures verified here; runtime disabled. Vendor Smart Route Logs polls GET `/api/inform`, rendering `rgn`/`app`/DNS/HTTPS messages. Consumption, retention and traffic correlation unproved; no calls/collector. `/api/appRelocator/apps`/`appsData` remain source-only catalog evidence (rules sample empty); no precedence claim or new native calls. Inspector uses cached four-category inventory only.
+
+## Native Query / Issue #27
+
+Issue #27: fixed authenticated GET getRoutingRecord/domain or /ip with routingAddress, strict {domain,ip,tunnelCode,user,blocked}, normalized echo and null opposite field. Owner AtomOS 2.0.7.h2 found/not-found domain/IPv4 evidence now supports runtime Query. Only ZZ/user=false/blocked=false means corroborated Routing not found; Direct/LL/blocked=true/other ZZ combinations unknown. Cache-Control/Pragma, bounded 16KiB response and 304 unknown. Query is lookup, not actual traffic. See NATIVE_QUERY.md. No model/backup change for observed IP region/country metadata.

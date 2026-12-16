@@ -1,0 +1,150 @@
+# Native Query and Route Consistency Checker — 0.1.7-alpha
+
+The Inspector now includes a compact configuration table and an explicit native
+lookup audit. This builds on the agreed #26 tree, not a main merge. No mutations,
+repair, native logs, monitoring or release. All five sensors, identities, CSV,
+backup/history and scoped Merge Preview remain. Firmware allowlist stays empty.
+
+## Evidence, contract and meaning
+
+Issue #27 and all seven amendments are preserved in the revisioned specification.
+Owner AtomOS 2.0.7.h2 observations (not new integration hardware acceptance):
+
+- Domain: bounded first-in-list sample US 10/10, DE 1/1, NL 10/10 agrees,
+  echoed domain and tunnel, user=true, blocked=false. **21 sampled domains** is
+  not all 1053 domains; no before/after domain fingerprint for that trial.
+- IPv4: exhaustive nine configured rules, US 3/3, DE 0/1, NL 1/5; **4/9** agree
+  with user=true, five return ZZ/user=false/blocked=false. Repeated owner runs,
+  correct echoes and unchanged config. Native WEB with Disable cache and HTTP200
+  corroborates the not-found display for tested mismatches.
+- US/DE/NL all had reported active nodes and nonempty activeIp. These observations
+  neither explain lookup differences nor prove connectivity/actual traffic.
+- No owner resources/IDs/cookies/addresses or captures are copied into fixtures.
+  Synthetic unit patterns reproduce the counts, not owner traffic or a cause.
+
+Fixed authenticated GET `/api/smartRoute/getRoutingRecord/domain` or `/ip`, with
+`routingAddress` only. Domain IDNA normalization and literal IPv4 only; no external
+DNS, URL probing or arbitrary proxy. IPv6/CIDR/ranges remain unsupported.
+Strict response keys: domain, ip, tunnelCode, user, blocked. The applicable echo
+must normalize to the requested resource; other resource field must be null.
+Booleans are strict, tunnel code bounded to 32 ASCII alphanumeric/_/- characters.
+Unknown/extra fields fail closed as schema errors; unknown code is retained safely
+but not assigned invented semantics. HTTP200 alone is insufficient.
+
+`ZZ/user=false/blocked=false` is **Routing not found**, corroborated by owner WEB.
+Other ZZ combinations, LL/Direct and blocked=true are unverified interpretations.
+A known inventory target with blocked=false is a reported lookup, not a packet
+route. user=false does not identify a built-in/App Relocator/ACL source. No exact
+manual match does not prove Direct. No policy precedence or root cause is inferred.
+Native source renderer treats ZZ more broadly and ignores user; runtime deliberately
+uses the narrower hardware-confirmed combination. See pinned upstream audit.
+
+Comparison is permitted for a single exact Smart rule, available Smart/Direct
+categories without a conflicting Direct exact rule, and a known configured tunnel
+plus interpretable Query. Independent flags: target differs; exact Smart assignment
+missing (`user=false`). Either yields mismatch. Direct/unknown codes/blocked semantics,
+conflicting rules, absent exact rules or unavailable categories remain unknown.
+Parent/subdomain and mixed same-category targets stay possible configuration
+relationships, not inherited rules or app dependencies. Flags are nonexclusive.
+Smart IP region/country metadata is a future mutation-contract concern: Query does
+not change existing CSV, model, backup or inventory schemas.
+
+## Explicit audit and UI
+
+Inspector → enter up to 20 domain/IPv4 resources, then Audit input resources.
+Per-resource Query buttons audit one resource. Category/tunnel selectors apply to
+**Audit category/tunnel sample**, which takes at most the first 20 configured
+resources. Input lists are explicit and not silently filtered by those selectors.
+No automatic continuation, whole-device scan or hidden requests. To inspect another
+sample, explicitly supply its resources. Existing Inspector accepts up to 100 lines;
+Native Query rejects a run above 20. A 21-domain trial can be represented by two runs.
+
+One in-memory job per config entry; one Query start/second, serialized by the existing
+client lock. Only one bounded GET auth recovery; no retries of timeouts or schema
+errors. Cache-Control: no-cache, no-store and Pragma: no-cache; no conditional cache.
+HTTP304 without a validated local body is unknown, never a fabricated result.
+Each response ≤16 KiB, existing request timeout 15s, entire audit ≤180s.
+
+Audit performs explicit ordinary complete inventory reads before and after the
+batch, including DPN/tunnel context. Fingerprints include all four category statuses
+and records, membership, DPN/selection and firmware; runtime fingerprint separately
+tracks tunnel observations without exporting raw exit IP. Incomplete categories,
+configuration/runtime context drift or failed after-read make comparisons unknown.
+Two matching reads are observations, **not an atomicity guarantee** or proof that
+nothing changed between them. Current cache changes or HA/device outage mark a
+completed report stale. Query and snapshot times remain separate.
+
+During the run comparisons are provisional/unknown until verification succeeds.
+Counters partition selected resources: matching + mismatching + unknown + unchecked
+= selected; checked = selected − unchecked. Errors are included in unknown;
+comparable = matching + mismatching. Per-category/target groups and category totals
+show sample denominators and rules outside the selected batch as unchecked. Unknown
+category totals remain unknown, not zero. Groups can overlap for conflicting rules.
+No counter is a device-health or actual-route metric.
+
+Compact sortable tables, text/status filters, expandable details, safe localized
+country/flag only from explicit tunnel inventory, and JSON report download. Before/
+after evidence and error code are available in details. RU/EN, existing themes,
+mobile width and keyboard controls preserved; filters/sort stay through status polls.
+The existing scoped Merge remains separate and never automatically consumes audit
+mismatches. No automatic broad-domain rules, Exact/Apply or repair suggestion.
+
+Progress polls the backend job cache each second while visible; it does not issue
+Query. Entry/input/selection changes reject late responses and cancel the old job
+best-effort; removal releases local timer and requests cancellation. WebSocket
+reconnect only resumes status, never restarts queries. Cancel stops further reads,
+keeps untested rows unchecked, and makes unfinished verification unknown. Unload/
+restart cancels jobs and never resumes them. A lost browser's already explicit bounded
+job may finish if the cancellation message cannot arrive.
+
+## API, lifecycle and privacy
+
+Admin-only existing `deeper_smarttunnel/panel` command:
+
+- audit_start: entry_id, resources (optional), audit_category (all/four categories),
+  tunnel; returns job ID and progress. Empty resources selects the bounded sample.
+- audit_status / audit_cancel / audit_export: entry_id and 32-hex audit_id.
+
+Backend validates entry domain/runtime, admin and originating admin user, per-entry
+job ID, limits and existing 8MB response bound. Another entry/admin cannot access a
+job. All fingerprint/selection/configuration scans execute off HA event loop.
+Existing preview/export/backup services unchanged; no new automation service.
+
+Reports are private routing data: in memory only, expire after 10 minutes, no
+Recorder/storage/diagnostics or raw input logging. Expiry/unload clears results;
+no credentials, cookie, identity hash/ID or raw active exit IP in reports. Downloaded
+JSON remains private; never upload it publicly with actual resources. Existing
+WS request/response logging privacy filter applies to every new action too.
+
+## Install, rollback and hardware acceptance
+
+Use this PR's versioned CI ZIP. It is stacked on #26; neither PR is merged by this
+work. Replace the full integration directory, retain config entry/TLS/credentials,
+private bindings/journal/cooldown and all backups/history; restart HA and hard-refresh
+frontend. Header must show 0.1.7-alpha. Roll back to the full agreed #26 0.1.6 archive,
+restart and retain all private storage. No migration or device restore is required.
+
+Owner acceptance, read-only:
+
+1. Verify existing five sensor IDs/history, four category counts, TLS/session,
+   Inspector, Merge/CSV/backups and settings before starting explicit queries.
+2. Test known domain and IPv4 controls against native WEB without cache. Record
+   safe outcome counts, firmware, independent Query/snapshot times and before/after
+   verification. Compare the earlier 21-domain sample and 9-IP inventory privately;
+   quantities are not constants and new results may differ.
+3. Verify not-found exact combination and independent missing-assignment/target
+   flags; unknown response/code/blocked/Direct stays unknown. No traffic/root-cause
+   claim. Confirm tunnel metrics are merely reported observations.
+4. Check sample/explicit coverage and all five status counters, per-target/category
+   groups, filtering/sorting/details/JSON, RU/EN, themes/mobile and keyboard.
+5. Cancel a bounded run; unchecked rows stay unchecked. Switch entry/input during
+   response, disconnect/reconnect, reopen panel, restart HA: no hidden resume or
+   late report assigned to a new context. Device outage marks stale. Test natural
+   session expiry only if available without device changes; no mode switches.
+6. Confirm non-admin cannot invoke endpoints, query rate/limits/no-cache, no raw
+   credentials/IDs in logs/diagnostics, no POST except auth. Never alter routes,
+   modes, node state or firmware allowlist to obtain fixtures.
+
+Native Query integration acceptance is still pending. Smart Route Logs, automatic
+repair and hardware monitoring are outside this milestone. Missing API evidence is
+reported explicitly; no fabricated cause, packet trace or hardware certification.
