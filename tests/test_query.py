@@ -385,6 +385,11 @@ def test_unknown_envelope_is_not_empty_or_direct(value):
 async def test_audit_timeout_is_bounded_and_no_hidden_queries(hass, panel_entry):
     entry, client = panel_entry
     manager = entry.runtime_data.audit
+
+    async def stalled_read():
+        await asyncio.Event().wait()
+
+    client.read.side_effect = stalled_read
     with patch("custom_components.deeper_smarttunnel.query.AUDIT_TIMEOUT", 0):
         result = await manager.start("admin", "known.example")
         await manager.task
