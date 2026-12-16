@@ -116,7 +116,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if (
                 self._entry is not None
                 and url != self._entry.data[CONF_URL]
-                and (step != "reconfigure" or not self._entry.data.get(FIELD))
+                and step != "reconfigure"
             ):
                 raise ValueError
         except ValueError:

@@ -59,7 +59,10 @@ new config entry's private binding is visible. Reconfigure to another URL requir
 a verified match, preserves config entry/unique_id, entities/history/TLS/credentials
 and the original per-entry journal. URL remains a stable historical unique_id;
 the configured connection URL may change only after identity proof. Unknown
-identity cannot authorize an address change. New same-device flows are refused.
+identity cannot authorize an address change. New same-device flows are refused. Existing quarantined entries may renew credentials
+at the same origin without removing quarantine or adopting a new binding. A legacy
+entry may reconfigure to a proven alias using its existing private registry binding;
+a new observation alone cannot authorize an unknown old owner/address change.
 
 Lock order: per-entry operation → backup (drains/releases) → client → registry.
 Registry operations never acquire client/operation/backup locks or perform network

@@ -162,6 +162,11 @@ class Registry:
                 return "identity_changed"
             if entry and entry.data.get(FIELD) and entry.data[FIELD] != digest:
                 return "identity_changed"
+            if entry and previous is None and not entry.data.get(FIELD):
+                # An optional observation at the proposed origin alone cannot
+                # prove an existing entry's old physical owner. Same-origin
+                # credential recovery is read-only; URL changes need a binding.
+                return "unknown"
             if self.duplicates(entry_id, digest) or any(
                 v == digest for k, v in self.reservations.items() if k != flow_id
             ):

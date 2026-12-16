@@ -529,3 +529,39 @@ async def test_quarantined_entry_can_recover_credentials_at_same_origin(
     assert one.data["password"] == "synthetic-new"
     assert await reg.store.async_load() == stored
     assert reg.status(one.entry_id, digest()) == quarantine
+
+
+@pytest.mark.parametrize("bound", [True, False])
+async def test_legacy_entry_alias_requires_previously_observed_binding(hass, bound):
+    from unittest.mock import patch
+
+    from test_ha import DATA, mock_client
+
+    from custom_components.deeper_smarttunnel.identity import registry
+
+    one = entry(hass, "one", DATA)
+    hass.config_entries.async_update_entry(one, unique_id=DATA["url"])
+    reg = registry(hass)
+    if bound:
+        await reg.observe(one, digest())
+    c = mock_client()
+    c.identify.return_value = digest()
+    with (
+        patch(
+            "custom_components.deeper_smarttunnel.config_flow.AtomOSClient",
+            return_value=c,
+        ),
+        patch.object(hass.config_entries, "async_reload", return_value=True),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "reconfigure", "entry_id": one.entry_id},
+            data={**DATA, "url": "http://alias.local"},
+        )
+    if bound:
+        assert result["reason"] == "reconfigure_successful"
+        assert one.data[FIELD] == digest() and one.data["url"] == "http://alias.local"
+    else:
+        assert result["errors"]["base"] == "identity_unknown"
+        assert one.data == DATA
+    assert one.unique_id == DATA["url"]
