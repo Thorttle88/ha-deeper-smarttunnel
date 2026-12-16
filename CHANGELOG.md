@@ -2,6 +2,8 @@
 
 ## 0.1.7-alpha (proposed; unreleased)
 
+- PR #28 review 7770205780: require complete fresh runtime context separately from configuration equality; invalidate runtime-only drift, bind executor checks to the exact snapshot, and terminate unexpected audit exceptions safely. Preserve all read-only features, version and gates.
+
 - Explicit no-cache domain/IPv4 Native Query, strict echoed response validation, bounded safe session recovery and one request/second. No packet route/precedence/cause claims.
 - Route Consistency Checker: selected resources/category/tunnel samples (up to 20), progress/cancel, before/after configuration and tunnel context verification, per-category/target coverage and matching/mismatching/unknown/unchecked metrics.
 - Compact Inspector configuration/audit tables, possible parent/subdomain and same-category mixed targets, RU/EN filters/details/JSON export; preserve scoped Merge. Known ZZ/user=false/blocked=false displays Routing not found.

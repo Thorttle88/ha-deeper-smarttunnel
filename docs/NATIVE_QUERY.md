@@ -148,3 +148,42 @@ Owner acceptance, read-only:
 Native Query integration acceptance is still pending. Smart Route Logs, automatic
 repair and hardware monitoring are outside this milestone. Missing API evidence is
 reported explicitly; no fabricated cause, packet trace or hardware certification.
+
+## Review 7770205780 — context evidence correction (version unchanged)
+
+Configuration equality and runtime completeness are separate evidence. An audit
+may report `configuration_equal: true` yet `runtime_verified: false`. All four
+routing categories must be available to establish configuration equality; the
+collected fingerprint is not proof of the complete AtomOS configuration.
+
+Minimum runtime evidence at both reads: a validated nonempty firmware version;
+available, non-stale DPN/node-selection/tunnel-detail observations with valid
+observation timestamps; recognized DPN mode and node-selection value (including
+Regular `none`); one tunnel-detail row per known member, known nonnegative integer
+active count and a valid literal active IP when count is positive. Explicit zero
+with no active IP is known context, **not health**. Missing metrics, coverage,
+timestamps, firmware or stale/unavailable observations remain unknown. Optional
+geography and unset stored DPN targets do not authorize any device operation.
+No extra network reads, sensors, probes or firmware approvals are added.
+
+Equal unavailable/stale context cannot yield verified comparisons. It returns
+`runtime_context_incomplete`, preserves Query observations and moves comparisons
+to unknown. Runtime-only drift during or after the audit returns
+`runtime_context_changed` (or incomplete if evidence becomes unavailable), marks
+the report stale and invalidates verified comparisons conservatively. Observation
+timestamps alone do not count as drift. Status captures exactly the immutable
+snapshot sent to the executor; a replacement arriving during that await remains
+unprocessed and is checked on the next poll, not falsely recorded as verified.
+
+Unexpected ordinary exceptions in preparing/running/verifying, including executor
+work, produce terminal `failed`, generic `internal_error`, a finished timestamp
+and unknown comparisons. Raw exception text/tracebacks/private values are not
+returned or logged by the audit task. Cancellation remains a separate `cancelled`
+outcome with untested rows unchecked. TTL, request rate/max20, Query/Inspector/
+Merge, identity and write gates remain unchanged.
+
+Hardware acceptance addition: with naturally missing/stale context, confirm Query
+observations remain visible but the report does not claim unchanged verified
+runtime/matches. Compare the explicit completeness flags, separate configuration
+equality, reason and timestamps. Do not change routing/modes/node state to create
+failures; public automated tests use synthetic snapshots and injected exceptions.

@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import test_panel
-from test_inventory import full_snapshot
+from test_inventory import full_snapshot as inventory_snapshot
 from test_panel import ws_request
 
 from custom_components.deeper_smarttunnel.api import AtomOSClient
@@ -28,7 +28,34 @@ from custom_components.deeper_smarttunnel.query import (
     summary,
 )
 
-panel_entry = test_panel.panel_entry
+base_panel_entry = test_panel.panel_entry
+
+
+def full_snapshot():
+    """Positive audits require observed runtime context, not fabricated equality."""
+    from custom_components.deeper_smarttunnel.operational import DpnMode, TunnelInfo
+    from custom_components.deeper_smarttunnel.operational import (
+        observed as context_observed,
+    )
+
+    return replace(
+        inventory_snapshot(),
+        firmware="2.0.7.h2",
+        dpn=context_observed(DpnMode("smart")),
+        node_selection=context_observed("none"),
+        tunnel_details=context_observed(
+            (TunnelInfo("US", active_ips=1, active_ip="198.51.100.1"),)
+        ),
+    )
+
+
+@pytest.fixture
+async def panel_entry(base_panel_entry):
+    entry, client = base_panel_entry
+    snapshot = full_snapshot()
+    client.read.return_value = client.login.return_value = snapshot
+    entry.runtime_data.async_set_updated_data(snapshot)
+    yield entry, client
 
 
 def response(value="known.example", tunnel="US", user=True, blocked=False):

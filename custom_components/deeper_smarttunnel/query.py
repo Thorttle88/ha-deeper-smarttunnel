@@ -14,8 +14,9 @@ from homeassistant.util import dt as dt_util
 
 from .errors import ApiError, AuthenticationError, UnknownResponse
 from .inspector import resources
-from .inventory import Category, record_key
+from .inventory import Category, firmware_version, record_key
 from .models import normalize_domain
+from .operational import DpnMode, TunnelInfo
 from .response import check_business_error
 
 QUERY_PATHS = {
@@ -152,6 +153,69 @@ def evidence(snapshot, kind, value, observation=None):
     return row
 
 
+def runtime_complete(snapshot):
+    """Minimum fresh lookup context, never a firmware or connectivity approval.
+
+    Optional geography and unset DPN targets are not write safety evidence.
+    Missing active metrics remain unknown, not zero; known zero is valid context.
+    """
+    observations = (snapshot.dpn, snapshot.node_selection, snapshot.tunnel_details)
+    if firmware_version(snapshot.firmware) is None or any(
+        o.status != "available" or o.stale or not o.last_success for o in observations
+    ):
+        return False
+    try:
+        if any(dt_util.parse_datetime(o.last_success) is None for o in observations):
+            return False
+    except (TypeError, ValueError):
+        return False
+    if not isinstance(snapshot.dpn.value, DpnMode) or snapshot.dpn.value.mode not in {
+        "smart",
+        "full",
+        "disabled",
+    }:
+        return False
+    if snapshot.node_selection.value not in {"none", "random", "domain", "rr"}:
+        return False
+    details = snapshot.tunnel_details.value
+    if not isinstance(details, tuple) or any(
+        not isinstance(t, TunnelInfo) for t in details
+    ):
+        return False
+    if len(details) != len(snapshot.tunnels) or {t.code for t in details} != set(
+        snapshot.tunnels
+    ):
+        return False
+    for tunnel in details:
+        if type(tunnel.active_ips) is not int or tunnel.active_ips < 0:
+            return False
+        if {"active_ips", "active_ip"}.intersection(tunnel.unavailable_fields):
+            return False
+        if tunnel.active_ips > 0 and not tunnel.active_ip:
+            return False
+        if tunnel.active_ip is not None:
+            if not isinstance(tunnel.active_ip, str):
+                return False
+            try:
+                ip_address(tunnel.active_ip)
+            except (ValueError, TypeError):
+                return False
+    return True
+
+
+def context_verification(before, after):
+    """Separate complete configuration equality from complete runtime evidence."""
+    if not before["configuration_complete"] or not after["configuration_complete"]:
+        return "incomplete"
+    if before["fingerprint"] != after["fingerprint"]:
+        return "configuration_changed"
+    if not before["runtime_complete"] or not after["runtime_complete"]:
+        return "runtime_context_incomplete"
+    if before["runtime_fingerprint"] != after["runtime_fingerprint"]:
+        return "runtime_context_changed"
+    return "unchanged"
+
+
 def snapshot_context(snapshot):
     configuration = {
         c.value: {
@@ -181,13 +245,30 @@ def snapshot_context(snapshot):
         "runtime_fingerprint": hashlib.sha256(
             json.dumps(
                 {
+                    "dpn": {
+                        "status": snapshot.dpn.status,
+                        "stale": snapshot.dpn.stale,
+                        "value": dpn,
+                    },
+                    "node_selection": {
+                        "status": snapshot.node_selection.status,
+                        "stale": snapshot.node_selection.stale,
+                        "value": snapshot.node_selection.value,
+                    },
                     "status": snapshot.tunnel_details.status,
-                    "value": [asdict(t) for t in (snapshot.tunnel_details.value or ())],
+                    "value": sorted(
+                        (asdict(t) for t in (snapshot.tunnel_details.value or ())),
+                        key=lambda t: t["code"],
+                    ),
                     "stale": snapshot.tunnel_details.stale,
                 },
                 sort_keys=True,
             ).encode()
         ).hexdigest(),
+        "configuration_complete": all(
+            snapshot.section(c).status == "available" for c in Category
+        ),
+        "runtime_complete": runtime_complete(snapshot),
         "firmware": snapshot.firmware,
         "category_counts": {
             c.value: len(snapshot.section(c).records)
@@ -309,14 +390,15 @@ class AuditManager:
             if self.closed or self.task is not None and not self.task.done():
                 raise AuditError("busy")
             # Validate before scheduling; no query resources in logs/exceptions.
+            snapshot = self.coordinator.data
             values, scope = await self.hass.async_add_executor_job(
-                selection, self.coordinator.data, text, category, tunnel
+                selection, snapshot, text, category, tunnel
             )
             if self.expiry_handle:
                 self.expiry_handle.cancel()
             self.owner = owner
             initial_rows = await self.hass.async_add_executor_job(
-                lambda: [evidence(self.coordinator.data, *v) for v in values]
+                lambda: [evidence(snapshot, *v) for v in values]
             )
             self.report = {
                 "id": uuid4().hex,
@@ -329,6 +411,8 @@ class AuditManager:
                 "started": dt_util.utcnow().isoformat(),
                 "finished": None,
                 "verification": "pending",
+                "configuration_equal": None,
+                "runtime_verified": False,
                 "stale": True,
                 "error": None,
             }
@@ -356,6 +440,7 @@ class AuditManager:
         return snapshot
 
     def _unverified(self):
+        self.report["runtime_verified"] = False
         for row in self.report["rows"]:
             if row["state"] != "unchecked":
                 row["state"] = "unknown"
@@ -401,38 +486,31 @@ class AuditManager:
                         self.report["rows"][index].update(
                             state="unknown", error=err.category
                         )
+                    except Exception:
+                        self.report["rows"][index].update(
+                            state="unknown", error="internal_error"
+                        )
+                        raise
                 self.report["state"] = "verifying"
                 after = await self._read()
                 self.final_snapshot = after
                 self.report["after"] = await self.hass.async_add_executor_job(
                     snapshot_context, after
                 )
-                runtime_same = (
-                    self.report["before"]["runtime_fingerprint"]
-                    == self.report["after"]["runtime_fingerprint"]
+                verification = context_verification(
+                    self.report["before"], self.report["after"]
                 )
-                complete = all(
-                    before.section(c).status == after.section(c).status == "available"
-                    for c in Category
-                )
-                same = (
-                    complete
-                    and runtime_same
-                    and (
-                        self.report["before"]["fingerprint"]
-                        == self.report["after"]["fingerprint"]
-                    )
-                )
+                same = verification == "unchanged"
                 self.report.update(
-                    verification="unchanged"
-                    if same
-                    else "runtime_context_changed"
-                    if complete and not runtime_same
-                    else "configuration_changed"
-                    if complete
-                    else "incomplete",
+                    verification=verification,
                     stale=not same,
                     state="completed",
+                    configuration_equal=self.report["before"]["fingerprint"]
+                    == self.report["after"]["fingerprint"]
+                    if self.report["before"]["configuration_complete"]
+                    and self.report["after"]["configuration_complete"]
+                    else None,
+                    runtime_verified=same,
                 )
                 if not same:
                     self._unverified()
@@ -450,6 +528,16 @@ class AuditManager:
             if isinstance(err, AuthenticationError):
                 self.entry.async_start_reauth(self.hass)
             self.coordinator.async_set_update_error(UpdateFailed("Audit read failed"))
+        except Exception:
+            # Never include exception text/tracebacks or raw input in reports.
+            self.report.update(
+                state="failed",
+                verification="incomplete",
+                stale=True,
+                runtime_verified=False,
+                error="internal_error",
+            )
+            self._unverified()
         finally:
             self.report["finished"] = dt_util.utcnow().isoformat()
             self.expires = monotonic() + REPORT_TTL
@@ -483,14 +571,15 @@ class AuditManager:
                 if not self.coordinator.last_update_success:
                     self.report["stale"] = True
                 elif self.final_snapshot is not self.coordinator.data:
+                    snapshot = self.coordinator.data
                     current = await self.hass.async_add_executor_job(
-                        snapshot_context, self.coordinator.data
+                        snapshot_context, snapshot
                     )
-                    if current["fingerprint"] != self.report["after"]["fingerprint"]:
-                        self.report.update(
-                            stale=True, verification="configuration_changed"
-                        )
-                    self.final_snapshot = self.coordinator.data
+                    verification = context_verification(self.report["after"], current)
+                    if verification != "unchanged":
+                        self.report.update(stale=True, verification=verification)
+                    # Remember exactly what was hashed, not a newer cache object.
+                    self.final_snapshot = snapshot
                 if self.report["stale"]:
                     self._unverified()
             return self._view()

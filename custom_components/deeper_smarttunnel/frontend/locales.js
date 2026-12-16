@@ -1,5 +1,7 @@
 export const translations = {
   en: {
+    runtime_context_incomplete:
+      "Runtime context is incomplete or stale; comparisons are unknown.",
     mixed_targets:
       "Same-category rules have different targets; inheritance is unproven.",
     runtime_context_changed:
@@ -690,6 +692,8 @@ export const translations = {
       "I have separate owner approval and verified firmware evidence for this device",
   },
   ru: {
+    runtime_context_incomplete:
+      "Контекст состояния неполон или устарел; сравнения неизвестны.",
     mixed_targets:
       "Правила одной категории содержат разные туннели; наследование не доказано.",
     runtime_context_changed:
