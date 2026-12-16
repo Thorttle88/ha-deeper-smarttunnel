@@ -3,7 +3,7 @@
   "modules": {
     "locales.js": "87ad0135198a5f74c667e897f5cbc8513b8364cd9101135d8614c71298ee8b65",
     "panel.js": "3087c1e18b7ef0bf8e1a5851d8b3f4abbf42399f0ad3c8ae544c2f55212ec355",
-    "ui.js": "ecee7bea61dab0806ed33ef3dba24c7cfd92212ece671a1472b891a95ea9e482"
+    "ui.js": "9cdb257eff5ad1e2dd69bee63591a6b2c8308c38bc3e82050eaaace1dbd54ffe"
   },
   "resources": {
     "country_names.json": "2117af342999f41de5397f754f62740fe2fd089b232ea7aa7fe4ce998979ecc9"

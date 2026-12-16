@@ -297,6 +297,30 @@ test("Multiline CSV and native options survive cache errors and recovery", async
   const panel = await open(page);
   await navigate(panel, "import");
   const text = panel.locator("textarea");
+  await text.fill("previous.example");
+  const droppedNode = await text.elementHandle();
+  await text.focus();
+  await panel.evaluate((e) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File(["dropped.example\n"], "routing.csv", { type: "text/csv" }),
+    );
+    e.shadowRoot
+      .querySelector(".file")
+      .dispatchEvent(
+        new DragEvent("drop", {
+          dataTransfer: transfer,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+  });
+  await expect(text).toHaveValue("dropped.example\n");
+  expect(
+    await droppedNode.evaluate(
+      (n) => n.isConnected && n.getRootNode().activeElement === n,
+    ),
+  ).toBe(true);
   const csv = Array.from(
     { length: 80 },
     (_, i) => `sample${i}.example,EUN,LV,LV`,

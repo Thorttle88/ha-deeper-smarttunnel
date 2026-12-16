@@ -87,10 +87,11 @@ export function patchNode(old, fresh) {
   }
   if (!["input", "textarea"].includes(old.localName))
     patchChildren(old, [...fresh.childNodes]);
+  // Equal values are untouched, preserving the caret. A genuinely changed model
+  // (for example an explicit CSV drop) must also update a focused textarea.
   if (
     ["input", "textarea", "select"].includes(old.localName) &&
     old.type !== "file" &&
-    !focused &&
     old.value !== fresh.value
   )
     old.value = fresh.value;
