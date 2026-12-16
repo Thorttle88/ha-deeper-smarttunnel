@@ -24,7 +24,13 @@ class InspectorError(ValueError):
 
 
 def resources(text):
-    if not isinstance(text, str) or len(text.encode()) > MAX_INPUT:
+    if not isinstance(text, str):
+        raise InspectorError("size")
+    try:
+        size = len(text.encode())
+    except UnicodeError:
+        raise InspectorError("invalid") from None
+    if size > MAX_INPUT:
         raise InspectorError("size")
     lines = text.lstrip("\ufeff").splitlines()
     if not 1 <= len(lines) <= MAX_RESOURCES:
@@ -67,6 +73,7 @@ def inspect(snapshot, text):
         )
         exact, overlaps, issues = [], [], set()
         overlap_count = 0
+        matched_categories = set()
         for category in relevant:
             section = snapshot.section(category)
             if section.status != "available":
@@ -74,12 +81,14 @@ def inspect(snapshot, text):
                 continue
             record = indexes[category].get(key)
             if record:
+                matched_categories.add(category)
                 exact.append({"category": category.value, **asdict(record)})
                 if hasattr(record, "tunnel") and record.tunnel not in snapshot.tunnels:
                     issues.add("unknown_tunnel")
             if kind == "domain":
                 for other, record in indexes[category].items():
                     if key.endswith("." + other) or other.endswith("." + key):
+                        matched_categories.add(category)
                         overlap_count += 1
                         if len(overlaps) < MAX_MATCHES:
                             overlaps.append(
@@ -90,10 +99,8 @@ def inspect(snapshot, text):
                             and record.tunnel not in snapshot.tunnels
                         ):
                             issues.add("unknown_tunnel")
-                        if category != relevant[0] and key in indexes[relevant[0]]:
-                            issues.add("potential_conflict")
-                        if category != relevant[1] and key in indexes[relevant[1]]:
-                            issues.add("potential_conflict")
+        if overlap_count and len(matched_categories) == 2:
+            issues.add("potential_conflict")
         if len(exact) == 2:
             issues.add("smart_direct_conflict")
         if overlaps:

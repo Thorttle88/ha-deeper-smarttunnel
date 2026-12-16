@@ -15,7 +15,7 @@ Test baselines: **HA Core 2026.10.4 and 2026.12.0 / Python 3.14**, aiohttp 3.14.
 
 ## Install on HAOS
 
-1. Back up HA and start on a test instance. Before this panel change is merged, download the **`feature/physical-identity-safety` branch ZIP**, then copy `custom_components/deeper_smarttunnel` into `/config/custom_components/deeper_smarttunnel`. `manifest.json` must be directly in that directory. Restart HA.
+1. Back up HA and start on a test instance. Before this panel change is merged, download the **`test/pr-24-25-v0.1.6-alpha` branch ZIP**, then copy `custom_components/deeper_smarttunnel` into `/config/custom_components/deeper_smarttunnel`. `manifest.json` must be directly in that directory. Restart HA.
 2. HACS is the intended distribution path after the code is available on the default branch: add this repository URL under Custom repositories → Integration, download and restart. Without releases HACS uses the default branch, **not an unmerged PR**. This task publishes no release and claims no catalog inclusion.
 3. Settings → Devices & services → Add integration → **Deeper SmartTunnel Manager**. Recommended defaults: **URL `https://local.deeper.network`, username `admin`, TLS mode `strict`**. Enter the device's actual password; it is masked and never prefilled from saved data.
 4. Strict checks connection trust from HA Core. If it fails, inspect the localized category/diagnostics; do not assume the browser's trust state applies to HA. An alternative is `https://11.22.33.44` or `https://34.34.34.34` with **fingerprint**, using a certificate pin independently obtained and verified by you. The next form asks for it. No pin is fetched or accepted automatically.
@@ -133,3 +133,5 @@ See [gated tunnel operations and first hardware acceptance](docs/TUNNEL_REINITIA
 
 0.1.6-alpha (unreleased): private physical identity/alias safety, optional reads and explicit writer gates, **without hardware monitoring**. [Safety model and acceptance](docs/PHYSICAL_IDENTITY.md).
 Smart Routing Inspector: admin-only cached rule evidence and scoped Merge proposals; [usage and evidence limits](docs/SMART_ROUTING_INSPECTOR.md). No traffic probing or AtomOS writes.
+
+Unified 0.1.6-alpha acceptance ZIP / единая тестовая сборка: [installation and hardware checklist](docs/HARDWARE_ACCEPTANCE_0.1.6.md), [cross-review and compatibility](docs/PR24_25_COMPATIBILITY.md).

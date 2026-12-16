@@ -57,9 +57,13 @@ planning targets, not releases or permission to mutate the device.
 | --- | --- |
 | v0.1.4-alpha | Finish Issue #16 / PR #17 review and owner hardware acceptance; verify history, UI, read-only inventory and DPN fields. |
 | v0.1.5-alpha | Tunnel reinitialization research and narrowly scoped management (Issue #6); explicit owner approval and verified API contract before enabling writes. Single bounded operation, journal, confirmation, cooldown, no ambiguous retry, re-read verification. |
-| v0.2.0-alpha | Four-category route management: add/change/delete, incremental synchronization, bulk import, fresh Preview → verified retained Backup → explicit Apply; independently verified history and recovery prerequisites, concurrency and ambiguity handling. |
-| v0.2.1-alpha | Explicit recovery/restore and reconciliation, tested failure scenarios. Minimum safe recovery plan is a prerequisite to v0.2.0 writes, not deferred to this milestone. |
-| v0.3.0-alpha | Local resource-pack/App Relocator MVP building on Issue #8: import/validation, per-device bindings, ownership/conflict-aware Merge Preview; writes only via approved executor. |
+| v0.1.6-alpha | Unified read-only Smart Routing Inspector (#23/PR #24) and minimal identity/alias/journal safety (#22/PR #25); no hardware dashboard, empty firmware allowlist. Acceptance build only. |
+| v0.1.7-alpha | Native Query: verify real domain/IP found/not-found/error fixtures, bounded explicit read-only requests, distinguish lookup from observed traffic. |
+| v0.1.8-alpha | Smart Route Logs: establish non-consuming safe read contract, retention and privacy; explicit bounded observation only after evidence and owner authorization. |
+| v0.1.9-alpha | Application resource diagnostics: local resource sets, configuration/Query/log evidence correlation, conflicts and scoped Merge proposals; no universal route or coverage promises. |
+| v0.2.0-alpha | Rule management across four categories: explicit individual add/change/delete through reviewed contracts, fresh Preview → verified retained Backup → owner-approved Apply. Identity, single-controller arbitration, minimum recovery and hardware acceptance are prerequisites, not deferred. |
+| v0.2.1-alpha | Bulk application, incremental synchronization, explicit recovery/restore and reconciliation with tested partial-failure handling. Minimum safe recovery remains a prerequisite to v0.2.0 writes. |
+| v0.3.0-alpha | Own App Relocator building on #8 and validated application diagnostics: sourced local resource packs, per-device bindings and ownership/conflict-aware proposals; writes only through the separately approved executor. |
 | v0.4.0-alpha | HA entities, monitoring, automations and separately approved DPN control; no unattended disruptive operations by default. |
 | v0.5.0-alpha | Opt-in local resource discovery and routing diagnostics, source provenance and privacy boundaries. |
 | v1.0.0 | Verified firmware compatibility, regression and hardware acceptance, stable public HACS release only with owner approval. |
@@ -86,3 +90,13 @@ Issue #6 scoped tunnel executor/UI proposed with default-off opt-in, empty verif
 ## Current priority — 2026-12-14 (#23 / #22)
 
 Smart Routing Inspector and safe rule management precede hardware dashboards. #23 is independent read-only configuration evidence + scoped Merge Preview, reusing #8/#18/PR #20; native logs/Query need contracts and real fixtures. #22 is only identity/alias/journal safety prerequisite, without CPU/RAM/temp/session/traffic/graphs monitoring. Future Apply needs identity, verified add/delete/import/restore contracts, retained backup/recovery, hardware acceptance and separate owner permission. Hardware dashboards move to a later milestone; earlier sequencing is historical.
+
+## Unified acceptance build (#24 → #25)
+
+The current owner-approved sequence is diagnostics and management of Smart Routing:
+0.1.7 Native Query → 0.1.8 Smart Route Logs → 0.1.9 application resource diagnostics
+→ 0.2.0 rule management → 0.2.1 bulk application/recovery → 0.3.0 own App Relocator.
+This supersedes historical roadmap ordering above. None of these future tasks is
+started by the compatibility build. Hardware monitoring remains deferred. PR #20
+is not merged; reviewed offline tools already selected in #24 are retained.
+See docs/PR24_25_COMPATIBILITY.md and docs/HARDWARE_ACCEPTANCE_0.1.6.md.

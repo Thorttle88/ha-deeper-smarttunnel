@@ -204,7 +204,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             state = await registry(self.hass).check_flow(
                 self._entry, digest, self.flow_id
             )
-            if state in {"duplicate", "identity_changed"}:
+            # Quarantine restricts write authority and address changes, not
+            # credential recovery at an existing origin. Keep the old binding.
+            same_origin = (
+                self._entry is not None
+                and self._pending[CONF_URL] == self._entry.data[CONF_URL]
+            )
+            if state in {"duplicate", "identity_changed"} and not same_origin:
                 return self._main_form(
                     {
                         "base": "identity_duplicate"

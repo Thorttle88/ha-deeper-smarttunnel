@@ -474,3 +474,58 @@ async def test_inconsistent_binding_state_fail_closed(hass, claims, quarantine):
 def test_malformed_unicode_identifier_is_safe_optional_api_error():
     with pytest.raises(UnknownResponse):
         identity_digest({"deviceId": "\ud800"}, {"deviceId": "\ud800"})
+
+
+@pytest.mark.parametrize("source", ["reauth", "reconfigure"])
+@pytest.mark.parametrize(
+    "quarantine", ["duplicate", "identity_changed", "legacy_unbound"]
+)
+async def test_quarantined_entry_can_recover_credentials_at_same_origin(
+    hass, source, quarantine
+):
+    from unittest.mock import patch
+
+    from test_ha import DATA, mock_client
+
+    from custom_components.deeper_smarttunnel.identity import registry
+
+    one = entry(hass, "one", {**DATA, FIELD: digest()})
+    hass.config_entries.async_update_entry(one, unique_id=DATA["url"])
+    reg = registry(hass)
+    await reg.observe(one, digest())
+    if quarantine == "duplicate":
+        other = entry(hass, "two", {**DATA, FIELD: digest()})
+        await reg.observe(other, digest())
+    elif quarantine == "identity_changed":
+        await reg.observe(one, digest("replacement"))
+    else:
+        reg.bindings[one.entry_id]["quarantine"] = quarantine
+        await reg._save()
+    stored = await reg.store.async_load()
+    c = mock_client()
+    c.identify.return_value = digest()
+    context = {"source": source, "entry_id": one.entry_id}
+    with (
+        patch(
+            "custom_components.deeper_smarttunnel.config_flow.AtomOSClient",
+            return_value=c,
+        ),
+        patch.object(hass.config_entries, "async_reload", return_value=True),
+    ):
+        if source == "reauth":
+            flow = await hass.config_entries.flow.async_init(
+                DOMAIN, context=context, data=one.data
+            )
+            result = await hass.config_entries.flow.async_configure(
+                flow["flow_id"], {**DATA, "password": "synthetic-new"}
+            )
+        else:
+            result = await hass.config_entries.flow.async_init(
+                DOMAIN, context=context, data={**DATA, "password": "synthetic-new"}
+            )
+    assert result["type"] == "abort"
+    assert result["reason"] in {"reauth_successful", "reconfigure_successful"}
+    assert one.data[FIELD] == digest() and one.unique_id == DATA["url"]
+    assert one.data["password"] == "synthetic-new"
+    assert await reg.store.async_load() == stored
+    assert reg.status(one.entry_id, digest()) == quarantine

@@ -60,3 +60,50 @@ test("Duplicate aliases in real HA settings, RU/EN, no telemetry", async ({
     fullPage: true,
   });
 });
+
+test("Unified 0.1.6 keeps Inspector usable while alias writes are quarantined", async ({
+  page,
+}) => {
+  const { panel } = await open(page);
+  await expect(panel.locator("header")).toContainText("0.1.6-alpha");
+  await panel.evaluate((e) => e.navigate("settings"));
+  await expect(panel.locator("[data-identity]")).toContainText(
+    "Duplicate device aliases",
+  );
+  await panel.evaluate((e) => e.navigate("inspector"));
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+  await panel
+    .locator('[data-focus="inspector-text"]')
+    .fill("service00000.example\nnew.example");
+  await panel
+    .getByRole("button", { name: "Inspect cached configuration", exact: true })
+    .click();
+  await expect(
+    panel.locator('[data-resource="service00000.example"]'),
+  ).toContainText("Exact rule configured");
+  await panel.evaluate((e) => {
+    e.inspectorTunnel = e.data.tunnels[0];
+    e.render();
+  });
+  await panel
+    .getByRole("button", {
+      name: "Calculate scoped Merge Preview",
+      exact: true,
+    })
+    .click();
+  await expect
+    .poll(() => panel.evaluate((e) => !!e.inspectorPreview))
+    .toBe(true);
+  expect(await panel.evaluate((e) => e.inspectorPreview.deletions)).toEqual([]);
+  const gate = await panel.evaluate((e) => e.request("tunnel_state"));
+  expect(gate.firmware_verified).toBe(false);
+  expect(gate.blocked).toBe("reinit_firmware_unverified");
+  await panel.evaluate((e) => e.navigate("settings"));
+  await expect(panel.locator("[data-identity]")).toContainText(
+    "Duplicate device aliases",
+  );
+  await page.screenshot({
+    path: "test-results/screenshots/unified-inspector-identity.png",
+    fullPage: true,
+  });
+});

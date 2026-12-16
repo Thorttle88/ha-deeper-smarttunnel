@@ -165,3 +165,41 @@ def test_proposal_preserves_existing_manual_metadata_when_optional_blank():
     )
     result = propose(snapshot, "smart.example", Category.SMART_DOMAIN, "US")
     assert result["changes"] == [] and len(result["unchanged"]) == 1
+
+
+def test_conflicting_parent_rules_without_exact_match():
+    snapshot = replace(
+        full_snapshot(),
+        routes=(Route("example.com", "", "", "US"),),
+        sections=(
+            Section(
+                Category.DIRECT_DOMAIN,
+                "available",
+                (DirectDomain("child.example.com"),),
+            ),
+        ),
+    )
+    row = inspect(snapshot, "deep.child.example.com")["rows"][0]
+    assert row["exact"] == []
+    assert "potential_conflict" in row["issues"]
+    assert "smart_direct_conflict" not in row["issues"]
+    assert row["coverage"] == "no_exact_rule"
+
+
+def test_unknown_category_cannot_prove_conflict():
+    snapshot = replace(
+        full_snapshot(),
+        routes=(Route("example.com", "", "", "US"),),
+        sections=(Section(Category.DIRECT_DOMAIN, "unknown"),),
+    )
+    row = inspect(snapshot, "child.example.com")["rows"][0]
+    assert row["coverage"] == "unknown"
+    assert "category_unknown" in row["issues"]
+    assert "potential_conflict" not in row["issues"]
+    assert "smart_direct_conflict" not in row["issues"]
+
+
+def test_malformed_unicode_input_is_structured_error():
+    with pytest.raises(InspectorError) as err:
+        resources("\ud800")
+    assert err.value.category == "inspector_invalid"

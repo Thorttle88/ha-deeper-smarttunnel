@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6-alpha (unified acceptance build; unreleased)
+
+- Combine PR #24 Smart Routing Inspector and PR #25 physical identity/alias/journal safety, preserving all existing read-only features and security gates. No hardware monitoring or new native Query/log endpoint calls.
+- Cross-review fixes: credential recovery at an existing quarantined origin preserves the private binding; Inspector detects possible Smart/Direct suffix conflicts without an exact rule and rejects malformed Unicode safely.
+- Unified frontend hashes, versioned installable package, combined browser regression and hardware acceptance protocol. Updated planned milestones prioritize Smart Routing diagnostics/management; no new milestone implemented.
+- No production firmware approved; no AtomOS write, merge, release or tag authorized.
+
 ## 0.1.5-alpha (proposed; unreleased)
 
 - PR #21 review: reject incomplete protected-target evidence in all modes, require explicit country/current metrics, reject inconsistent journal state combinations, and document the unresolved URL-alias/physical-identity enabling gate.
