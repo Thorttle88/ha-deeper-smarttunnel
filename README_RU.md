@@ -143,4 +143,4 @@ HA config entries хранят пароль и выбранный отпечат
 0.1.6-alpha (не опубликована): приватная привязка физического устройства, защита алиасов и журнала, **без аппаратного мониторинга**. [Модель безопасности и приёмка](docs/PHYSICAL_IDENTITY.md).
 Smart Routing Inspector: раздел «Диагностика маршрутов», анализ кеша четырёх категорий и Merge Preview ресурсов. [Инструкция и ограничения доказательств](docs/SMART_ROUTING_INSPECTOR.md). Без исследования трафика и записи в AtomOS.
 
-Unified 0.1.6-alpha acceptance ZIP / единая тестовая сборка: [installation and hardware checklist](docs/HARDWARE_ACCEPTANCE_0.1.6.md), [cross-review and compatibility](docs/PR24_25_COMPATIBILITY.md).
+Единая тестовая сборка 0.1.6-alpha: [установка и аппаратная приёмка](docs/HARDWARE_ACCEPTANCE_0.1.6.md), [перекрёстное ревью и совместимость](docs/PR24_25_COMPATIBILITY.md).

@@ -134,4 +134,4 @@ See [gated tunnel operations and first hardware acceptance](docs/TUNNEL_REINITIA
 0.1.6-alpha (unreleased): private physical identity/alias safety, optional reads and explicit writer gates, **without hardware monitoring**. [Safety model and acceptance](docs/PHYSICAL_IDENTITY.md).
 Smart Routing Inspector: admin-only cached rule evidence and scoped Merge proposals; [usage and evidence limits](docs/SMART_ROUTING_INSPECTOR.md). No traffic probing or AtomOS writes.
 
-Unified 0.1.6-alpha acceptance ZIP / единая тестовая сборка: [installation and hardware checklist](docs/HARDWARE_ACCEPTANCE_0.1.6.md), [cross-review and compatibility](docs/PR24_25_COMPATIBILITY.md).
+Unified 0.1.6-alpha acceptance build: [installation and hardware checklist](docs/HARDWARE_ACCEPTANCE_0.1.6.md), [cross-review and compatibility](docs/PR24_25_COMPATIBILITY.md).

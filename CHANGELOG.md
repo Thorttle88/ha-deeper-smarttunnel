@@ -2,6 +2,9 @@
 
 ## 0.1.6-alpha (unified acceptance build; unreleased)
 
+- Add optional dual-endpoint physical identity, persistent private binding, alias/drift/legacy-journal quarantine, bounded session recovery and safe RU/EN status. Preserve existing per-entry journals/cooldowns/entities and ordinary reads; no CPU/RAM/temp monitoring or device writes. Independent single-controller policy and empty firmware allowlist keep mutations blocked.
+- Add read-only Smart Routing Inspector, bounded local resources, exact/overlap/conflict evidence and scoped Merge Preview; reuse offline #18 analyzer. Native Query/logs remain contract-gated, no traffic or mutation claims.
+
 - Combine PR #24 Smart Routing Inspector and PR #25 physical identity/alias/journal safety, preserving all existing read-only features and security gates. No hardware monitoring or new native Query/log endpoint calls.
 - Cross-review fixes: credential recovery at an existing quarantined origin preserves the private binding; Inspector detects possible Smart/Direct suffix conflicts without an exact rule and rejects malformed Unicode safely. Legacy entries use an already verified private registry binding for same-device URL reconfiguration; unknown old-owner identity cannot authorize URL changes.
 - Unified frontend hashes, versioned installable package, combined browser regression and hardware acceptance protocol. Updated planned milestones prioritize Smart Routing diagnostics/management; no new milestone implemented.
@@ -109,10 +112,3 @@
 ## Bootstrap
 
 - Prepared project documentation, API evidence, development rules, roadmap and original branding.
-
-## 0.1.6-alpha — unreleased (#22)
-
-- Add optional dual-endpoint physical identity, persistent private binding, alias/drift/legacy-journal quarantine, bounded session recovery and safe RU/EN status. Preserve existing per-entry journals/cooldowns/entities and ordinary reads; no CPU/RAM/temp monitoring or device writes. Independent single-controller policy and empty firmware allowlist keep mutations blocked.
-## Unreleased — Issue #23
-
-- Add read-only Smart Routing Inspector, bounded local resources, exact/overlap/conflict evidence and scoped Merge Preview; reuse offline #18 analyzer. Native Query/logs remain contract-gated, no traffic or mutation claims.
