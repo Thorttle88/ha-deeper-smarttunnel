@@ -118,7 +118,20 @@ def test_hardware_report_pattern_21_domains_and_4_of_9_ips_synthetic_only():
         ),
     )
     from custom_components.deeper_smarttunnel.inventory import Section
+    from custom_components.deeper_smarttunnel.operational import TunnelInfo
+    from custom_components.deeper_smarttunnel.operational import (
+        observed as context_observed,
+    )
 
+    snapshot = replace(
+        snapshot,
+        tunnel_details=context_observed(
+            tuple(
+                TunnelInfo(c, "EUN", c, n, f"198.51.100.{i + 1}")
+                for i, (c, n) in enumerate((("US", 3), ("DE", 1), ("NL", 4)))
+            )
+        ),
+    )
     ips = tuple(
         SmartIP(f"192.0.2.{i + 1}", t)
         for i, t in enumerate(["US"] * 3 + ["NL"] + ["DE"] + ["NL"] * 4)
@@ -137,6 +150,7 @@ def test_hardware_report_pattern_21_domains_and_4_of_9_ips_synthetic_only():
         )
         for i, r in enumerate(ips)
     ]
+    assert all(t.active_ips > 0 and t.active_ip for t in snapshot.tunnel_details.value)
     assert summary(domains)["matching"] == 21
     assert summary(rows)["matching"] == 4 and summary(rows)["mismatching"] == 5
     assert all(
@@ -366,3 +380,28 @@ def test_unknown_envelope_is_not_empty_or_direct(value):
     with pytest.raises(ApiError) as err:
         parse_query(value, "domain", "known.example")
     assert "private-message" not in str(err.value)
+
+
+async def test_audit_timeout_is_bounded_and_no_hidden_queries(hass, panel_entry):
+    entry, client = panel_entry
+    manager = entry.runtime_data.audit
+    with patch("custom_components.deeper_smarttunnel.query.AUDIT_TIMEOUT", 0):
+        result = await manager.start("admin", "known.example")
+        await manager.task
+    report = await manager.status(result["id"], "admin")
+    assert report["state"] == "failed" and report["error"] == "timeout"
+    assert report["counts"]["matching"] == 0
+    client.query.assert_not_awaited()
+
+
+async def test_concurrent_queries_share_one_session_recovery():
+    c = AtomOSClient("http://query.local", "admin", "synthetic")
+    c._request = AsyncMock(side_effect=[SessionExpired(), response(), response()])
+    c._login_and_read = AsyncMock()
+    try:
+        results = await asyncio.gather(
+            c.query("known.example"), c.query("known.example")
+        )
+        assert len(results) == 2 and c._login_and_read.await_count == 1
+    finally:
+        await c.close()
