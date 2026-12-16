@@ -1,0 +1,29 @@
+# Issue #22 — physical identity, narrowed scope
+
+Source: https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/22
+
+updated_at: 2026-12-14T16:39:12Z
+
+Body SHA-256: `c41d6a5c339474a940799c5254dc00fb33b225a85c85715ad1d36c5e03f27aa3`
+
+## Original requirements (verbatim; amendment below overrides telemetry)
+
+## Hardware evidence / scope
+Owner verified installed 0.1.5-alpha read-only on AtomOS 2.0.7.h2, four route categories available, no visible session recoveries/errors, firmware gate correctly blocked. Native authenticated GET /api/admin/getDeviceId HTTP 200 returns {deviceId: string}; GET /api/system-info/hardware-info HTTP 200 returns {SN:string,deviceId:string,cpuCount:4,cpuModel:'Cortex-A53',totalMem:2074693632,tempInCelsius:54.444}. Both full deviceId values equal on one device in one session; shape Deeper-Wire-HW-<redacted>|<redacted>. Never publish actual identifiers, MAC, IPs or private captures. No cross-address/reboot/reset/firmware stability yet proved. This addresses unresolved physical identity gate in #6 / PR #21; no duplicate identity task found. Gemini #18 deferred.
+
+## Requirements
+1. Repeat pinned upstream/vendor audit and use existing secure authenticated client for two explicit GETs only, no arbitrary endpoint, no TLS/auth/DNS regression. Validate response types/bounds, treat full deviceId as opaque case-sensitive value, no guessed parsing, no SN-only or URL/IP/cert identity fallback. Missing/malformed/disagreement must block write eligibility without breaking ordinary reads. Distinguish stale observation vs verified fresh identity. Verify identity at initial connection, reload/reconfigure and before future mutation; detect replacement/identity drift, no automatic adoption or replay. Hardware ID stability remains a test requirement, not assumed. Optional older firmware failures preserve read-only compatibility.
+2. Preserve existing config entry IDs, unique_id (URL) and entity registry/device associations, backups, history, credentials, TLS, services and CSV. Do not perform destructive migration. Design explicit duplicate detection on config flow and reconfigure, including concurrent setup and already existing aliases: same confirmed hardware identity cannot become two independent write authorities. Existing duplicates remain readable with clear warning; block writes for all affected entries until owner resolves. Use hass-scoped registry/lock with correct lifecycle and serialization, prevent reload/unload races. Avoid global cross-HA guarantee: independent HA instances cannot coordinate through local lock; require enforceable one-controller policy or verified device-side arbitration before enabling. Unknown identity must not silently bypass gate.
+3. Physical identity journal/cooldown: design and test stable private identity binding across URL change and restart, preserve old per-entry operation records including pending/unknown, no automatic merging/discarding conflicts or reset of cooldown. No device writes; VERIFIED_FIRMWARES remains empty. Prefer enforceable one-entry-per-device writer with persistent binding and alias quarantine, or shared physical identity journal with safe migration, justify design and lock ordering. If previous journal cannot be unambiguously associated, fail closed and preserve bytes. Do not migrate existing entity IDs or merge/delete entries automatically. Store raw ID only if necessary in private storage; no raw ID/SN in logs, WS, public diagnostics, error messages or screenshots; bounded masked status or local hash with domain separation, no claim that hash is anonymous.
+4. Read-only hardware telemetry in settings/overview: CPU model/cores, total reported memory in bytes and human units, temperature in Celsius, timestamp and explicit unavailable/stale state. Do not interpret totalMem as free memory, invent usage/load, or label temperature as safety/health. Reuse hardware-info response, no extra per-browser polling. Existing polling interval preserved unless explicitly agreed. New optional sensors only if scoped and no regression, disabled by default where appropriate; prefer panel first. RU/EN localizations. Show identity verification state and duplicate conflict explanation, not raw identifiers.
+5. Acceptance: synthetic tests for same/different identities, alias DNS/IP, concurrent setup, reconfigure drift, missing/malformed/mismatched fields, legacy migration/restart with unknown journal, auth/TLS/DNS, multiple entries, lifecycle, privacy and UI. Existing tests and both HA versions + browser matrices, full CI. Provide private hardware protocol comparing two authenticated aliases, repeated reads and optionally normal owner-planned restart (no automatic restart or setting change). No requirement to expose management service publicly or weaken TLS for IP access. If alias unavailable, state limitation. Keep device mutations blocked until separate reviewed hardware test and explicit owner permission. Version 0.1.6-alpha; separate PR from current main, AGENTS.md, exact revisioned spec, update ROADMAP/docs with gate and evidence, no merge/release/tag. No source changes to Gemini research.
+
+## Owner scope amendment
+
+https://github.com/Thorttle88/ha-deeper-smarttunnel/issues/22#issuecomment-7706416733
+
+Уточнение приоритета владельца 2026-12-14: аппаратный мониторинг (CPU/RAM/temp, sessions, traffic, 24h graphs, firmware/library versions) перенести в будущий отдельный milestone. В #22 оставить только минимальную read-only идентификацию и защиту alias/journal для последующего разрешения записи; не расширять UI телеметрией сейчас. Smart Routing Inspector — следующий продуктовый приоритет, может разрабатываться независимо в read-only. Сохранить полученные hardware evidence в обезличенном виде.
+
+## Implementation
+
+See [physical identity safety model](../PHYSICAL_IDENTITY.md). No monitoring; identity #22 is independent of Inspector #23. No mutations, merge/release/tag.

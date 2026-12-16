@@ -49,6 +49,11 @@ def operation(hass, tmp_path):
     )
     coordinator = SimpleNamespace(
         client=client,
+        identity=SimpleNamespace(
+            refresh=AsyncMock(),
+            journal_bound=lambda: True,
+            view=lambda: {"write_blocked": None},
+        ),
         data=snapshot,
         last_success=None,
         async_set_update_error=Mock(),

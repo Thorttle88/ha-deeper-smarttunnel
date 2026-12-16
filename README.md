@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" alt="Deeper SmartTunnel Manager" width="96" height="96">
 
-**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.5-alpha, read-only by default**: no routing writes, reboot, DPN-mode changes or configuration restore. The single-tunnel reinitialization executor/UI is blocked until separate firmware acceptance (no firmware approved in this build) and per-device opt-in. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
+**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.6-alpha, read-only by default**: no routing writes, reboot, DPN-mode changes or configuration restore. The single-tunnel reinitialization executor/UI is blocked until separate firmware acceptance (no firmware approved in this build) and per-device opt-in. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
 
 Test baselines: **HA Core 2026.10.4 and 2026.12.0 / Python 3.14**, aiohttp 3.14.5. Tests use synthetic data, including local HTTPS servers. Owner diagnostic scripts in HA Core 2026.12.0 confirmed ThreadedResolver and RSA login with a session cookie, 12 tunnels and whitelist total 1053. Installation and hardware validation **of this new integration version remain pending**; earlier browser pagination still has its documented interceptor caveat. No firmware compatibility is claimed. See [API evidence levels](ATOMOS_API.md).
 
@@ -15,7 +15,7 @@ Test baselines: **HA Core 2026.10.4 and 2026.12.0 / Python 3.14**, aiohttp 3.14.
 
 ## Install on HAOS
 
-1. Back up HA and start on a test instance. Before this panel change is merged, download the **`feature/management-panel` branch ZIP**, then copy `custom_components/deeper_smarttunnel` into `/config/custom_components/deeper_smarttunnel`. `manifest.json` must be directly in that directory. Restart HA.
+1. Back up HA and start on a test instance. Before this panel change is merged, download the **`feature/physical-identity-safety` branch ZIP**, then copy `custom_components/deeper_smarttunnel` into `/config/custom_components/deeper_smarttunnel`. `manifest.json` must be directly in that directory. Restart HA.
 2. HACS is the intended distribution path after the code is available on the default branch: add this repository URL under Custom repositories → Integration, download and restart. Without releases HACS uses the default branch, **not an unmerged PR**. This task publishes no release and claims no catalog inclusion.
 3. Settings → Devices & services → Add integration → **Deeper SmartTunnel Manager**. Recommended defaults: **URL `https://local.deeper.network`, username `admin`, TLS mode `strict`**. Enter the device's actual password; it is masked and never prefilled from saved data.
 4. Strict checks connection trust from HA Core. If it fails, inspect the localized category/diagnostics; do not assume the browser's trust state applies to HA. An alternative is `https://11.22.33.44` or `https://34.34.34.34` with **fingerprint**, using a certificate pin independently obtained and verified by you. The next form asks for it. No pin is fetched or accepted automatically.
@@ -131,4 +131,5 @@ and the hardware acceptance plan; native Windows Edge verification remains pendi
 
 See [gated tunnel operations and first hardware acceptance](docs/TUNNEL_REINITIALIZATION.md). Install the full PR artifact, retain config entry/history, restart HA and hard-refresh the browser. No device writes were performed by development/CI.
 
+0.1.6-alpha (unreleased): private physical identity/alias safety, optional reads and explicit writer gates, **without hardware monitoring**. [Safety model and acceptance](docs/PHYSICAL_IDENTITY.md).
 Smart Routing Inspector: admin-only cached rule evidence and scoped Merge proposals; [usage and evidence limits](docs/SMART_ROUTING_INSPECTOR.md). No traffic probing or AtomOS writes.

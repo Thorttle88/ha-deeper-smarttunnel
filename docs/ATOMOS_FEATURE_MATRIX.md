@@ -97,6 +97,9 @@ Single refreshTunnel executor/UI: implemented and mock/synthetic tested, **firmw
 
 PR #21 review: write preparation/dispatch require complete protected-target/country/metric evidence. Per-entry locking is not a verified physical-device/URL-alias lock; identity/alias behavior remains an enabling prerequisite. Firmware allowlist stays empty.
 
+## Issue #22 narrowed identity prerequisite
+
+Two identity endpoints owner-observed on one AtomOS 2.0.7.h2 in one session; integration binding/quarantine/reconfigure/privacy tests synthetic only. ID stability and cross-controller arbitration unverified; all device writes stay blocked. No hardware telemetry/monitoring/sensors implemented.
 ## Issue #23
 
 Inspector: synthetic tests cover cached exact/overlap/Smart–Direct conflicts, unknown categories/tunnels, scoped Merge and stale/privacy bounds. No new hardware validation. Native Query, logs, built-in/App Relocator/ACL precedence, actual route and capacity remain unknown; no implicit Direct fallback.

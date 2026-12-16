@@ -1,8 +1,8 @@
 {
   "format": 1,
   "modules": {
-    "locales.js": "7af1bf0536598e14722a8cd2a911c84cd40a4a375fc9e8aa3b0a66197180d20d",
-    "panel.js": "891ac6be3653a59850988c9d17e3a65bbf2da5a88b76aeff783ebc026b6d1f77"
+    "locales.js": "93aef2133d5430de05ffb85ee815204f92f78c34dc4520814c7d8796a405cefa",
+    "panel.js": "a6d40485df0bb960915a51285e14b93c6b5207346202fd4c1278c1248e091bd9"
   },
   "resources": {
     "country_names.json": "2117af342999f41de5397f754f62740fe2fd089b232ea7aa7fe4ce998979ecc9"

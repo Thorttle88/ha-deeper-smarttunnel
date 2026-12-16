@@ -1,5 +1,22 @@
 export const translations = {
   en: {
+    physical_identity: "Physical device binding",
+    identity_verified:
+      "Two identity reads agree with the private binding. Stability across reboot/reset is unverified.",
+    identity_unknown: "Identity unknown; write authority blocked.",
+    identity_unavailable:
+      "Optional identity observation unavailable; ordinary reads remain supported.",
+    identity_duplicate:
+      "Duplicate device aliases: all affected entries are read-only. Owner resolution required.",
+    identity_identity_changed:
+      "Device replacement or identity drift: old binding/journal preserved, no automatic adoption.",
+    identity_legacy_unbound:
+      "Legacy journal has no proven physical binding. Original preserved; manual review required.",
+    identity_storage_error:
+      "Identity storage cannot be verified; original preserved and writes blocked.",
+    identity_observed: "Current read-only identity observation",
+    identity_policy:
+      "No independent Home Assistant instances can be coordinated by this local registry. One-controller enforcement and hardware acceptance are unverified; all device writes remain blocked. No raw ID or serial number is displayed.",
     inspector: "Route diagnostics",
     inspect: "Inspect cached configuration",
     inspector_resources:
@@ -179,6 +196,24 @@ export const translations = {
     empty_exact: "Exact requires a nonempty CSV",
     category_unavailable: "The category is unavailable; its content is unknown",
     errors: {
+      reinit_identity_unknown:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
+      reinit_identity_unavailable:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
+      reinit_identity_duplicate:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
+      reinit_identity_identity_changed:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
+      reinit_identity_legacy_unbound:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
+      reinit_identity_storage_error:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
+      reinit_identity_stale:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
+      reinit_identity_closed:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
+      reinit_identity_one_controller_unverified:
+        "Physical identity / alias / single-controller gate blocks this operation. See device settings.",
       inspector_size: "Use 1–100 lines, at most 30 KB.",
       inspector_invalid: "Correct resource errors before preview.",
       inspector_target:
@@ -588,6 +623,23 @@ export const translations = {
       "I have separate owner approval and verified firmware evidence for this device",
   },
   ru: {
+    physical_identity: "Привязка физического устройства",
+    identity_verified:
+      "Два чтения совпали с локальной привязкой. Стабильность после перезагрузки/сброса не подтверждена.",
+    identity_unknown: "Идентификатор неизвестен; запись заблокирована.",
+    identity_unavailable:
+      "Необязательное чтение идентификатора недоступно; обычное чтение работает.",
+    identity_duplicate:
+      "Алиасы одного устройства: запись заблокирована для всех связанных записей. Требуется решение владельца.",
+    identity_identity_changed:
+      "Замена устройства или изменение идентификатора: старая привязка/журнал сохранены, без автоматической замены.",
+    identity_legacy_unbound:
+      "Физическая привязка старого журнала не доказана. Оригинал сохранён; требуется ручная проверка.",
+    identity_storage_error:
+      "Хранилище привязок не подтверждено; оригинал сохранён, запись заблокирована.",
+    identity_observed: "Текущее наблюдение идентификатора (только чтение)",
+    identity_policy:
+      "Локальный реестр не координирует независимые экземпляры HA. Политика единственного контроллера и аппаратная приёмка не подтверждены; запись в устройство заблокирована. Полный ID и серийный номер не отображаются.",
     inspector: "Диагностика маршрутов",
     inspect: "Проверить кеш конфигурации",
     inspector_resources: "Один домен или IP на строку · до 100 ресурсов",
@@ -767,6 +819,24 @@ export const translations = {
     empty_exact: "Для Exact требуется непустой CSV",
     category_unavailable: "Категория недоступна; её содержимое неизвестно",
     errors: {
+      reinit_identity_unknown:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
+      reinit_identity_unavailable:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
+      reinit_identity_duplicate:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
+      reinit_identity_identity_changed:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
+      reinit_identity_legacy_unbound:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
+      reinit_identity_storage_error:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
+      reinit_identity_stale:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
+      reinit_identity_closed:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
+      reinit_identity_one_controller_unverified:
+        "Операция заблокирована проверкой устройства, алиасов или единственного контроллера. См. настройки устройства.",
       inspector_size: "Допустимо 1–100 строк, не более 30 КБ.",
       inspector_invalid: "Исправьте ошибки ресурсов перед Preview.",
       inspector_target:

@@ -87,6 +87,8 @@ def transport(payloads=None):
             return [{"tunnelCode": "US"}]
         if path == SOFTWARE:
             return {"softwareVersion": "2.0.6.h3"}
+        if path in {"/api/admin/getDeviceId", "/api/system-info/hardware-info"}:
+            return {"deviceId": "synthetic-inventory"}
         if path == WHITELIST:
             return {"list": [], "total": 0}
         category = next(c for c, p in ROUTING_PATHS.items() if p == path)
@@ -394,7 +396,7 @@ async def test_expanded_coordinator_reuses_initial_snapshot(hass):
         await hass.async_block_till_done()
         assert entry.runtime_data.data.complete
         assert entry.runtime_data.data.firmware == "2.0.6.h3"
-        assert client._request.call_count == 10
+        assert client._request.call_count == 12
         assert sum(c.args[1] == LOGIN for c in client._request.call_args_list) == 1
         states = hass.states.async_all("sensor")
         assert len(states) == 5
