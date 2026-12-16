@@ -351,6 +351,7 @@ td.col-domain,td.col-ip,td.col-before,td.col-after,td.col-checksum{white-space:n
 .col-country{min-width:160px;max-width:320px}.col-ip{max-width:320px}
 `;
 
+const auditCss = `[data-table="native-query-audit"] table{min-width:1050px}[data-table="native-query-audit"] th .sort-header,[data-table="inspector-compact"] th .sort-header{white-space:nowrap;overflow-wrap:normal}[data-table="native-query-audit"] td.actions,[data-table="inspector-compact"] td.actions{min-width:180px!important;white-space:normal!important}[data-table="native-query-audit"] .col-resource,[data-table="inspector-compact"] .col-resource{min-width:150px;max-width:280px;white-space:normal;overflow-wrap:anywhere}[data-table="native-query-audit"] details{max-width:340px}[data-table="inspector-compact"] details{max-width:450px}`;
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -1095,7 +1096,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
                       "td",
                       { class: "actions" },
                       actions(row).map((button) => {
-                        button.classList.add("icon-action");
+                        if (!options.textActions)
+                          button.classList.add("icon-action");
                         return button;
                       }),
                     )
@@ -1119,7 +1121,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     let body = this.shadowRoot.querySelector("#panel-body");
     if (!body) {
       body = el("div", { id: "panel-body" });
-      this.shadowRoot.append(el("style", {}, css + polish), body);
+      this.shadowRoot.append(el("style", {}, css + polish + auditCss), body);
     }
     const root = el("div");
     body.replaceChildren(root);
@@ -2236,9 +2238,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           .join(" · "),
       ),
     );
-    const coverage = el(
-      "details",
-      {},
+    const coverage = this.disclosure(
+      "audit-coverage:" + report.id,
       el("summary", {}, this.t("audit_coverage")),
     );
     coverage.append(
@@ -2328,7 +2329,10 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         query_tunnel: r.query
           ? `${r.query.tunnel} · ${this.t(r.meaning)}`
           : "—",
-        query_time: r.query?.observed_at,
+        query_time: r.query?.observed_at
+          ? new Date(r.query.observed_at).toLocaleString(this.lang)
+          : "—",
+        _sort: { query_time: r.query?.observed_at },
         expected: r.expected || this.t("unknown"),
         actual_route: this.t("not_observed"),
       }));
@@ -2344,9 +2348,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           "actual_route",
         ],
         (row) => {
-          const details = el(
-            "details",
-            {},
+          const details = this.disclosure(
+            "audit-row:" + report.id + ":" + row.resource,
             el("summary", {}, this.t("audit_details")),
           );
           if (row.target_differs)
@@ -2382,6 +2385,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         },
         {
           id: "native-query-audit",
+          textActions: true,
           rowAttributes: (r) => ({ "data-audit-resource": r.resource }),
         },
       ),
@@ -2489,9 +2493,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           rows,
           ["resource", "coverage", "status"],
           (r) => {
-            const details = el(
-              "details",
-              {},
+            const details = this.disclosure(
+              "inspector-row:" + r.resource,
               el("summary", {}, this.t("audit_details")),
             );
             details.append(
@@ -2528,6 +2531,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           },
           {
             id: "inspector-compact",
+            textActions: true,
             rowAttributes: (r) => ({ "data-resource": r.resource }),
           },
         ),

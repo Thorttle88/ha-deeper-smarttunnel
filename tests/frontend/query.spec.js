@@ -45,6 +45,19 @@ test("Native Query 4/9 consistency, filters, details, export, themes and RU", as
   await expect
     .poll(() => panel.evaluate((e) => e.auditReport?.state), { timeout: 30000 })
     .toBe("completed");
+  await expect
+    .poll(() =>
+      panel
+        .locator('[data-table="native-query-audit"] thead')
+        .evaluate((e) => e.getBoundingClientRect().height),
+    )
+    .toBeLessThan(80);
+  await expect(
+    panel
+      .locator('[data-table="native-query-audit"] [data-action="audit_single"]')
+      .first()
+      .locator(".button-label"),
+  ).toBeVisible();
   const report = await panel.evaluate((e) => e.auditReport);
   expect(report.verification).toBe("unchanged");
   expect(report.counts.matching).toBe(4);
@@ -60,6 +73,10 @@ test("Native Query 4/9 consistency, filters, details, export, themes and RU", as
   await expect(
     panel.locator('[data-audit-resource="192.0.2.5"]'),
   ).toContainText("user=false");
+  await panel.evaluate((e) => e.render());
+  await expect(
+    panel.locator('[data-audit-resource="192.0.2.5"] details'),
+  ).toHaveJSProperty("open", true);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     panel.locator('[data-action="audit_export"]').click(),
