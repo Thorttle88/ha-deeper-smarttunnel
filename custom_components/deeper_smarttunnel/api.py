@@ -55,6 +55,8 @@ WHITELIST = "/api/smartRoute/getRoutingWhitelist/domain"
 TUNNELS = "/api/smartRoute/listTunnels"
 LOGIN = "/api/admin/login"
 SOFTWARE = "/api/system-info/software-info"
+DEVICE_ID = "/api/admin/getDeviceId"
+HARDWARE_ID = "/api/system-info/hardware-info"
 REFRESH_TUNNEL = "/api/smartRoute/refreshTunnel"
 ROUTING_PATHS = {
     Category.DIRECT_DOMAIN: "/api/smartRoute/getRoutingBlacklist/domain",
@@ -343,6 +345,35 @@ class AtomOSClient:
             raise
         self.last_error = None
         return result
+
+    async def identify(self):
+        """Two fixed read-only identity observations; raw IDs never escape."""
+        async with self.lock:
+            return await self._identify_under_lock()
+
+    async def _identify_under_lock(self):
+        from .identity import identity_digest
+
+        if self._reauth_required:
+            raise AuthenticationError()
+        try:
+            first = await self._request("GET", DEVICE_ID)
+            second = await self._request("GET", HARDWARE_ID)
+        except SessionExpired:
+            self.last_auth_event = "session_expired"
+            try:
+                await self._login_and_read()
+            except AuthenticationError:
+                self._reauth_required = True
+                raise
+            self.recoveries += 1
+            try:
+                first = await self._request("GET", DEVICE_ID)
+                second = await self._request("GET", HARDWARE_ID)
+            except AuthenticationError:
+                self._reauth_required = True
+                raise
+        return await asyncio.to_thread(identity_digest, first, second)
 
     async def _refresh_tunnel_once(self, tunnel):
         """Fixed POST only; caller owns lock and persisted intent. No retries."""

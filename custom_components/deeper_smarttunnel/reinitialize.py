@@ -134,7 +134,12 @@ class ReinitializeManager:
                 ids.add(row["id"])
             self.enabled, self.records = data["enabled"], data["records"]
             # Crash after intent or POST: outcome unknown. Never replay on startup.
-            if any(r["state"] == "pending" for r in self.records):
+            identity = getattr(self.coordinator, "identity", None)
+            if (
+                any(r["state"] == "pending" for r in self.records)
+                and identity is not None
+                and identity.journal_bound()
+            ):
                 for row in self.records:
                     if row["state"] == "pending":
                         row["state"] = "unknown"
@@ -178,6 +183,11 @@ class ReinitializeManager:
             if self.closed
             else "firmware_unverified"
             if firmware not in self.verified
+            else self.coordinator.identity.view()["write_blocked"]
+            if getattr(self.coordinator, "identity", None) is not None
+            and self.coordinator.identity.view()["write_blocked"]
+            else "identity_unknown"
+            if getattr(self.coordinator, "identity", None) is None
             else "outcome_unknown"
             if pending
             else "disabled"
@@ -296,6 +306,16 @@ class ReinitializeManager:
         digest = hashlib.sha256(json.dumps(target, sort_keys=True).encode()).hexdigest()
         return info, digest
 
+    def _guard_identity(self):
+        identity = getattr(self.coordinator, "identity", None)
+        reason = (
+            identity.view()["write_blocked"]
+            if identity is not None
+            else "identity_unknown"
+        )
+        if reason:
+            raise ReinitializeError(reason)
+
     async def configure(self, enabled, confirmed):
         async with self.lock:
             await self.load()
@@ -308,6 +328,8 @@ class ReinitializeManager:
                     snapshot = await self._fresh()
                 if snapshot.firmware not in self.verified:
                     raise ReinitializeError("firmware_unverified")
+                await self.coordinator.identity.refresh()
+                self._guard_identity()
             self.enabled = enabled
             self.ticket = None
             await self._save()
@@ -319,6 +341,7 @@ class ReinitializeManager:
             self._guard(self.coordinator.data.firmware)
             async with self.coordinator.client.lock:
                 snapshot = await self._fresh()
+                await self.coordinator.identity.refresh(under_lock=True)
                 self._guard(snapshot.firmware)
                 info, digest = self._target(snapshot, tunnel)
             nonce = uuid4().hex
@@ -352,6 +375,7 @@ class ReinitializeManager:
                 raise ReinitializeError("backup_required")
             async with self.coordinator.client.lock:
                 snapshot = await self._fresh()
+                await self.coordinator.identity.refresh(under_lock=True)
                 self._guard(snapshot.firmware)
                 _, digest = self._target(snapshot, tunnel)
                 if digest != ticket[3] or time.monotonic() > ticket[4]:

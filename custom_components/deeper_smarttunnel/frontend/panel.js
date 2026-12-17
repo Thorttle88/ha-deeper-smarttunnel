@@ -6,6 +6,7 @@ const views = [
   "routing",
   "tunnels",
   "import",
+  "inspector",
   "backups",
   "settings",
 ];
@@ -460,6 +461,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.tableSorts = new Map();
     this.routingSorts = new Map();
     this.disclosures = new Map();
+    this.inspectorText = "";
+    this.inspectorCategory = "smart_domain";
+    this.inspectorTunnel = "";
+    this.inspectorRegion = "";
+    this.inspectorCountry = "";
   }
   connectedCallback() {
     this.bindConnection();
@@ -504,6 +510,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.descending,
       this.limit,
       this.lang,
+      this.inspectorText,
+      this.inspectorCategory,
+      this.inspectorTunnel,
+      this.inspectorRegion,
+      this.inspectorCountry,
     ];
   }
   matches(context) {
@@ -513,6 +524,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.epoch++;
     this.preview = null;
     this.comparison = null;
+    this.inspection = null;
+    this.inspectorPreview = null;
   }
   unbindConnection() {
     this.connection?.removeEventListener?.("ready", this.onReady);
@@ -1253,6 +1266,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     if (this.view === "routing") this.routing(main);
     if (this.view === "tunnels") this.tunnelsView(main);
     if (this.view === "import") this.importView(main);
+    if (this.view === "inspector") this.inspectorView(main);
     if (this.view === "backups") this.backupsView(main);
     if (this.view === "settings") this.settingsView(main);
     if (focusKey) {
@@ -2071,6 +2085,232 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       .map(([field, value]) => `${this.t(field)}: ${value}`)
       .join(" · ");
   }
+  inspectorView(main) {
+    main.append(el("p", { class: "notice" }, this.t("inspector_boundary")));
+    const change = (key, value) => {
+      this[key] = value;
+      this.invalidate();
+      this.error = "";
+    };
+    main.append(
+      this.label(
+        "inspector_resources",
+        el("textarea", {
+          value: this.inspectorText,
+          "data-focus": "inspector-text",
+          maxlength: 30000,
+          oninput: (e) => {
+            change("inspectorText", e.target.value);
+            this.render();
+          },
+        }),
+      ),
+    );
+    main.append(
+      this.label(
+        "inspector_file",
+        el("input", {
+          type: "file",
+          accept: ".txt,text/plain",
+          onchange: (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const context = this.context();
+            const serial = (this.resourceFile = (this.resourceFile || 0) + 1);
+            if (file.size > 30000) {
+              this.fail({ code: "inspector_size" });
+              return;
+            }
+            file
+              .text()
+              .then((text) => {
+                if (serial !== this.resourceFile || !this.matches(context))
+                  return;
+                change("inspectorText", text);
+                this.render();
+              })
+              .catch(() => {
+                if (this.matches(context))
+                  this.fail({ code: "inspector_invalid" });
+              });
+          },
+        }),
+      ),
+    );
+    main.append(
+      this.button("inspect", () =>
+        this.run(async () => {
+          this.inspection = await this.request("inspect", {
+            resources: this.inspectorText,
+          });
+          this.inspectorPreview = null;
+        }),
+      ),
+    );
+    const report = this.inspection;
+    if (report) {
+      if (
+        report.stale ||
+        this.data?.stale ||
+        report.last_success !== this.data?.last_success
+      )
+        main.append(el("p", { class: "notice" }, this.t("stale")));
+      main.append(el("p", {}, this.t("inspector_unknown")));
+      for (const error of report.errors)
+        main.append(
+          el(
+            "p",
+            { class: "error" },
+            `${this.t("inspector_invalid_line")}: ${error.line}`,
+          ),
+        );
+      main.append(
+        el(
+          "p",
+          {},
+          Object.entries(report.categories)
+            .map(
+              ([c, status]) =>
+                `${this.t(c)}: ${this.t(status === "available" ? "read_success" : status)}`,
+            )
+            .join(" · "),
+        ),
+      );
+      for (const row of report.rows) {
+        const card = el(
+          "section",
+          { class: "card", "data-resource": row.resource },
+          el("h3", {}, row.resource),
+          el("p", {}, this.t(row.coverage)),
+          row.issues.length
+            ? el(
+                "p",
+                { class: "notice" },
+                row.issues.map((k) => this.t(k)).join(" · "),
+              )
+            : null,
+        );
+        for (const [key, records] of [
+          ["inspector_exact", row.exact],
+          ["inspector_overlaps", row.overlaps],
+        ]) {
+          const details = el(
+            "details",
+            {},
+            el(
+              "summary",
+              {},
+              `${this.t(key)} (${key === "inspector_overlaps" ? row.overlap_count : records.length})`,
+            ),
+          );
+          for (const record of records)
+            details.append(
+              el(
+                "p",
+                {},
+                `${this.t(record.category)} · ${record.domain || record.ip}${record.tunnel ? " → " + record.tunnel : ""}`,
+              ),
+            );
+          if (key === "inspector_overlaps" && row.overlaps_truncated)
+            details.append(el("p", {}, this.t("inspector_truncated")));
+          card.append(details);
+        }
+        main.append(card);
+      }
+    }
+    main.append(
+      el("h3", {}, this.t("inspector_merge")),
+      el("p", {}, this.t("inspector_scope")),
+    );
+    const toolbar = el("div", { class: "toolbar" });
+    toolbar.append(
+      this.selection(
+        "category",
+        ["smart_domain", "smart_ip"].map((c) => [c, this.t(c)]),
+        (value) => {
+          change("inspectorCategory", value);
+          this.render();
+        },
+        this.inspectorCategory,
+      ),
+    );
+    toolbar.append(
+      this.selection(
+        "tunnel",
+        [
+          ["", "—"],
+          ...(this.data?.tunnels || [])
+            .filter((t) => !["ZZ", "LL"].includes(t))
+            .map((t) => [t, t]),
+        ],
+        (value) => {
+          change("inspectorTunnel", value);
+          this.render();
+        },
+        this.inspectorTunnel,
+      ),
+    );
+    for (const [key, field] of [
+      ["region", "inspectorRegion"],
+      ["country", "inspectorCountry"],
+    ])
+      if (this.inspectorCategory === "smart_domain")
+        toolbar.append(
+          this.label(
+            key,
+            el("input", {
+              value: this[field],
+              maxlength: 64,
+              "data-focus": field,
+              oninput: (e) => {
+                change(field, e.target.value);
+                this.render();
+              },
+            }),
+          ),
+        );
+    main.append(
+      toolbar,
+      this.button(
+        "inspector_preview",
+        () =>
+          this.run(async () => {
+            this.inspectorPreview = await this.request("inspect_preview", {
+              resources: this.inspectorText,
+              category: this.inspectorCategory,
+              tunnel: this.inspectorTunnel,
+              region: this.inspectorRegion,
+              country: this.inspectorCountry,
+            });
+            this.previewPage = 1;
+          }),
+        { disabled: this.busy || !!this.data?.stale || !this.data?.available },
+      ),
+    );
+    if (this.inspectorPreview) {
+      if (
+        this.inspectorPreview.last_success !== this.data?.last_success ||
+        this.data?.stale
+      )
+        main.append(el("p", { class: "notice" }, this.t("stale")));
+      main.append(
+        el(
+          "p",
+          { class: "notice" },
+          `${this.t("inspector_excluded")}: ${this.inspectorPreview.excluded} · ${this.t("inspector_conflicts")}: ${this.inspectorPreview.conflicts.length}`,
+        ),
+      );
+      for (const row of this.inspectorPreview.conflicts)
+        main.append(
+          el(
+            "p",
+            {},
+            `${row.resource}: ${row.issues.map((k) => this.t(k)).join(" · ")}`,
+          ),
+        );
+      this.previewView(main, this.inspectorPreview);
+    }
+  }
   previewView(main, report) {
     main.append(
       el(
@@ -2363,6 +2603,27 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   settingsView(main) {
+    const identity = this.data?.identity;
+    if (identity)
+      main.append(
+        el(
+          "section",
+          { class: "card", "data-identity": "status" },
+          el("h3", {}, this.t("physical_identity")),
+          el("p", {}, this.t("identity_" + identity.status)),
+          el(
+            "p",
+            {},
+            identity.stale ? this.t("stale") : this.t("identity_observed"),
+          ),
+          el(
+            "p",
+            {},
+            `${this.t("last_success")}: ${identity.last_verified ? new Date(identity.last_verified).toLocaleString(this.lang) : "—"}`,
+          ),
+          el("p", { class: "notice" }, this.t("identity_policy")),
+        ),
+      );
     this.reinitializeView(main, true);
     main.append(el("p", { class: "notice" }, this.t("retention_deferred")));
     main.append(

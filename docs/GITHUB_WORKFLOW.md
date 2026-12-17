@@ -47,6 +47,6 @@ security rules apply without weakening CI or regression checks.
 - `Выполни Issue #N, создай PR, не объединяй`.
 - `Исправь замечания PR #N, обнови PR`.
 
-Issue/PR templates are prompts, not duplicated policy. The currently assigned
-sequence is maintained in ROADMAP.md: organization → DPN/tunnels → UI/UX; resource
-packs are an independent research track scheduled after these by this assignment.
+Issue/PR templates are prompts, not duplicated policy. The current owner-assigned sequence is maintained in ROADMAP.md. Historical
+Issue ordering is retained there; the latest Smart Routing diagnostics/management
+priorities supersede it. A compatibility build does not start future milestones.
