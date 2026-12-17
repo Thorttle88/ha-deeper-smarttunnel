@@ -107,3 +107,7 @@ Inspector: synthetic tests cover cached exact/overlap/Smart–Direct conflicts, 
 ## Native Query / Issue #27
 
 Issue #27 / 0.1.7: explicit Native Query domain/IPv4 plus bounded configuration consistency audit. Owner samples 21/21 domain, exhaustive 4/9 IPv4, repeated no-cache WEB mismatches; active inventory observations do not prove connectivity. New implementation hardware acceptance pending. Unknown IPv6/Direct/blocked/precedence and /api/inform retention/consuming remain gated. Inspector/Merge retained, no repair/monitoring/writes.
+
+## P0 0.1.8-alpha / Issue #29
+
+Authoritative target tuple from existing listTunnels TunnelInfo, fresh <=300s (local policy), validated independently on backend. One selector; malformed optional metadata blocks proposals only. No new endpoint, hardcoded geography, activity inference, native import-ready or hardware certification. Typed backups are not lossless native configuration. P1 scrolling/global snapshot consistency deferred. See P0_TARGET_METADATA.md.

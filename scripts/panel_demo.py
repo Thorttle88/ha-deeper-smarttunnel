@@ -105,7 +105,7 @@ async def main(port, records, state_file):
             return [
                 {
                     "tunnelCode": c,
-                    "regionCode": "EUN",
+                    "regionCode": "AMN" if c == "US" else "EUN",
                     "countryCode": c,
                     "activeNum": i + 1,
                     "activeIp": f"192.0.2.{i + 1}",

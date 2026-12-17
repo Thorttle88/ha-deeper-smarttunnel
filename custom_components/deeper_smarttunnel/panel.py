@@ -1,6 +1,7 @@
 """Admin-only native HA panel and bounded, authenticated WebSocket operations."""
 
 import asyncio
+import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -32,6 +33,12 @@ from .panel_data import compare_snapshots, difference, filtered_records, statist
 from .panel_privacy import RESPONSE_MARKER, install_panel_privacy
 from .query import AuditError
 from .reinitialize import ReinitializeError
+from .targets import (
+    TargetMetadataError,
+    diagnostic_export,
+    proposal_context,
+    target_options,
+)
 
 PANEL_PATH = "deeper-smarttunnel"
 ASSET_PATH = "/deeper_smarttunnel/panel.js"
@@ -254,11 +261,25 @@ async def panel_command(hass, connection, msg):
                     msg["country"],
                 )
                 result["created"] = dt_util.utcnow().isoformat()
+                result["provenance"] = {
+                    "entry_id": entry.entry_id,
+                    "snapshot_read_at": state["last_success"],
+                    "source": "coordinator_cache",
+                    "snapshot_id": hashlib.sha256(
+                        (
+                            entry.entry_id
+                            + str(state["last_success"])
+                            + result["proposal_context"]
+                        ).encode()
+                    ).hexdigest(),
+                }
             else:
                 result = await hass.async_add_executor_job(
                     inspect, snapshot, msg["resources"]
                 )
-            if state != metadata(coordinator):
+            if state != metadata(coordinator) or (
+                action == "inspect_preview" and coordinator.data is not snapshot
+            ):
                 if action == "inspect_preview":
                     raise InspectorError("stale")
                 state["stale"] = True
@@ -468,6 +489,12 @@ async def panel_command(hass, connection, msg):
                         {r.country for r in section.records if hasattr(r, "country")}
                     ),
                     **statistics(snapshot),
+                    "merge_targets": await hass.async_add_executor_job(
+                        target_options, snapshot
+                    ),
+                    "proposal_context": await hass.async_add_executor_job(
+                        proposal_context, snapshot
+                    ),
                     "operational": {
                         "dpn": asdict(snapshot.dpn),
                         "node_selection": asdict(snapshot.node_selection),
@@ -476,6 +503,14 @@ async def panel_command(hass, connection, msg):
                     **metadata(coordinator),
                     "version": hass.data[DOMAIN]["version"],
                 }
+        if action in {"preview", "export", "download"}:
+            result["export_capabilities"] = diagnostic_export(
+                {
+                    "preview": "diagnostic_diff",
+                    "export": "current_configuration",
+                    "download": "backup",
+                }[action]
+            )
         response_size = await hass.async_add_executor_job(
             lambda: len(json.dumps(result, ensure_ascii=False).encode())
         )
@@ -498,6 +533,8 @@ async def panel_command(hass, connection, msg):
     except PreviewValidationError as err:
         connection.send_error(msg["id"], err.category, err.category)
     except AuditError as err:
+        connection.send_error(msg["id"], err.category, err.category)
+    except TargetMetadataError as err:
         connection.send_error(msg["id"], err.category, err.category)
     except InspectorError as err:
         connection.send_error(msg["id"], err.category, err.category)

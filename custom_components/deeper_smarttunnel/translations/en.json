@@ -341,6 +341,21 @@
     },
     "reinit_backup_required": {
       "message": "A complete verified local backup is required."
+    },
+    "target_metadata_missing": {
+      "message": "Target tunnel metadata is incomplete. Refresh configuration explicitly."
+    },
+    "target_metadata_stale": {
+      "message": "Target tunnel metadata has expired. Refresh configuration explicitly."
+    },
+    "target_metadata_ambiguous": {
+      "message": "Target tunnel metadata is ambiguous. No assignment was created."
+    },
+    "target_metadata_inconsistent": {
+      "message": "Target tunnel metadata is inconsistent with the snapshot or supplied fields."
+    },
+    "target_metadata_unsupported": {
+      "message": "This target or category is not supported for a Smart Merge proposal."
     }
   },
   "selector": {

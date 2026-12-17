@@ -206,3 +206,5 @@ Issue #22: `identity.py` is optional read-only observation plus hass-scoped priv
 Issue #23 adds executor-only `inspector.py` and native HA browser tests; offline metadata comparer/tests reused unchanged from PR #20. See docs/SMART_ROUTING_INSPECTOR.md.
 
 Native Query/audit tests: tests/test_query.py and tests/frontend/query.spec.js; synthetic only. Query transport is mocked in the native HA demo. No live hardware/externally submitted domains are contacted in CI. See docs/NATIVE_QUERY.md and revisioned Issue #27 specification.
+
+P0 target resolver and wire additions: [architecture / test / acceptance](docs/P0_TARGET_METADATA.md). General development requirements are pinned under docs/specifications/project-development-2026-12-17.md. Runtime ZIPs contain the actual tested checkout SHA in the filename and SHA256SUMS; PR merge checkout and push head can differ, compare tree.

@@ -21,6 +21,7 @@ from .diagnostics import save_failed_diagnostics
 from .errors import CsvValidationError, PreviewValidationError
 from .inventory import Category
 from .panel import add_panel_entry, remove_panel_entry, setup_panel
+from .targets import diagnostic_export
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
@@ -56,6 +57,7 @@ async def async_setup(hass, config):
                 return {
                     "category": category.value,
                     "csv": export_category_csv(snapshot.section(category)),
+                    "export_capabilities": diagnostic_export("current_configuration"),
                 }
             preview = plan_category(
                 snapshot,
@@ -74,6 +76,7 @@ async def async_setup(hass, config):
                 "deletions": [asdict(r) for r in preview.deletions],
                 "changes": [[asdict(a), asdict(b)] for a, b in preview.changes],
                 "target_count": len(preview.target),
+                "export_capabilities": diagnostic_export(),
             }
         except AuthenticationError as err:
             entry.async_start_reauth(hass)

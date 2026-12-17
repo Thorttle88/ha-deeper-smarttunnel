@@ -11,6 +11,7 @@ from .category_csv import plan_category
 from .inventory import Category, SmartIP, record_key
 from .models import Route, normalize_domain
 from .panel_data import difference
+from .targets import diagnostic_export, proposal_context, resolve_target
 
 MAX_RESOURCES = 100
 MAX_INPUT = 30_000
@@ -151,13 +152,13 @@ def propose(snapshot, text, category, tunnel, region="", country=""):
     selected = [r for r in report["rows"] if r["kind"] == kind]
     if not selected or tunnel not in snapshot.tunnels or tunnel in {"ZZ", "LL"}:
         raise InspectorError("target")
-    current = {record_key(r): r for r in snapshot.section(category).records}
+    assignment = resolve_target(snapshot, category, tunnel, region, country)
     records = tuple(
         Route.parse(
             [
                 r["resource"],
-                region or getattr(current.get(r["resource"]), "region", ""),
-                country or getattr(current.get(r["resource"]), "country", ""),
+                assignment.region,
+                assignment.country,
                 tunnel,
             ]
         )
@@ -173,9 +174,15 @@ def propose(snapshot, text, category, tunnel, region="", country=""):
     )
     after = tuple(r for r in preview.target if record_key(r) in keys)
     diff = difference(before, after)
+    context = proposal_context(snapshot)
+    # Expiry can cross while a large calculation is running in the executor.
+    assignment = resolve_target(snapshot, category, tunnel, region, country)
     return {
         "category": category.value,
         "mode": "merge",
+        "target_metadata": asdict(assignment),
+        "proposal_context": context,
+        "export_capabilities": diagnostic_export(),
         "fingerprint": preview.fingerprint,
         "source_count": len(snapshot.section(category).records),
         "target_count": len(preview.target),

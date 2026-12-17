@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.8-alpha (unreleased)
+
+- Fix Inspector scoped Merge Preview: resolve the complete region/country/tunnel
+  tuple from fresh per-device listTunnels evidence; never inherit old geography.
+- Replace manual region/country overrides with one validated target selector.
+  Reject missing, ambiguous, inconsistent or older-than-300s metadata; explicit
+  refresh only, no hidden device reads per Preview.
+- Add snapshot provenance and additive diagnostic export capability markers.
+  Native import-ready stays blocked; legacy CSV, services and Backup v1/v2 stay
+  compatible. No routing writes, new firmware approval or monitoring.
+- Add backend/browser regressions and commit-specific runtime ZIP/checksum.
+- Record general Issue #29 specification and P0/P1/P2/P3 sequencing; P1 scrolling
+  and global Inspector/Query snapshot consistency remain deferred.
+
 ## 0.1.7-alpha (proposed; unreleased)
 
 - PR #28 blocking review 7771127277: keep native controls and table/disclosure nodes mounted across audit/status/cache updates; independently patch audit progress/results, preserve keyboard menus, caret, scroll and filters. Add real-browser same-node regressions without stopping polling or restoring focus artificially.

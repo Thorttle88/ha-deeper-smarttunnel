@@ -366,3 +366,7 @@ Vendor Query consumer: GET `/api/smartRoute/getRoutingRecord/{domain|ip}` query 
 ## Native Query / Issue #27
 
 Issue #27: fixed authenticated GET getRoutingRecord/domain or /ip with routingAddress, strict {domain,ip,tunnelCode,user,blocked}, normalized echo and null opposite field. Owner AtomOS 2.0.7.h2 found/not-found domain/IPv4 evidence now supports runtime Query. Only ZZ/user=false/blocked=false means corroborated Routing not found; Direct/LL/blocked=true/other ZZ combinations unknown. Cache-Control/Pragma, bounded 16KiB response and 304 unknown. Query is lookup, not actual traffic. See NATIVE_QUERY.md. No model/backup change for observed IP region/country metadata.
+
+## P0 assignment evidence (0.1.8-alpha)
+
+Existing listTunnels regionCode/countryCode/tunnelCode feed TunnelInfo. Timestamp begins before GET, not after subsequent pagination. Resolver requires one fresh <=300s complete matching observation; legacy region/country arguments cannot override it. No listTunnelOptions or native import/export call added. Typed SmartIP remains IP/tunnel; native extra fields are not lossless. Native import-ready is blocked independently on file bytes/encoding/schema, operation semantics and lossless preservation. See P0_TARGET_METADATA.md and revision spec.
