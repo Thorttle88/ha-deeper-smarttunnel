@@ -2,13 +2,13 @@
 
 # Консолидированное техническое задание Deeper SmartTunnel
 
-**Редакция:** 17.12.2026  
-**Репозиторий:** Thorttle88/ha-deeper-smarttunnel  
-**Базовая версия:** v0.1.7-alpha  
-**Базовый main:** 859104c95cbee1e4f9980a482add0e36ee9a09c3  
-**Основная задача:** Issue #29  
-**Оборудование аппаратной приёмки:** Deeper Connect Mini  
-**Прошивка:** AtomOS 2.0.7.h2  
+**Редакция:** 17.12.2026
+**Репозиторий:** Thorttle88/ha-deeper-smarttunnel
+**Базовая версия:** v0.1.7-alpha
+**Базовый main:** 859104c95cbee1e4f9980a482add0e36ee9a09c3
+**Основная задача:** Issue #29
+**Оборудование аппаратной приёмки:** Deeper Connect Mini
+**Прошивка:** AtomOS 2.0.7.h2
 **Среда:** Home Assistant
 
 ---
