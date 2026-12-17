@@ -108,6 +108,8 @@ async def test_startup_exact_request_count(hass):
             assert method == "POST"
             return {"success": True}
         assert method == "GET"
+        if path in {"/api/admin/getDeviceId", "/api/system-info/hardware-info"}:
+            return {"deviceId": "synthetic-startup"}
         if path == TUNNELS:
             return [{"tunnelCode": "US"}]
         start = (kwargs["params"]["pageNo"] - 1) * 100
@@ -130,7 +132,9 @@ async def test_startup_exact_request_count(hass):
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-        assert client._request.call_count == 14  # login + 12 pages (sentinel) + tunnels
+        assert (
+            client._request.call_count == 16
+        )  # login + 12 pages + tunnels + 2 identity reads
         assert sum(c.args[1] == WHITELIST for c in client._request.call_args_list) == 12
         assert len(entry.runtime_data.data.routes) == 1053
         assert await hass.config_entries.async_unload(entry.entry_id)

@@ -72,6 +72,13 @@ async def main(port, records, state_file):
             }
         if path == "/api/smartRoute/nodeLbMode":
             return {"mode": "domain"}
+        if path in {"/api/admin/getDeviceId", "/api/system-info/hardware-info"}:
+            # Synthetic identity only; URL aliases are tested separately.
+            import hashlib
+
+            return {
+                "deviceId": "synthetic-" + hashlib.sha256(self.url.encode()).hexdigest()
+            }
         if path == SOFTWARE:
             return {"softwareVersion": "2.0.7.h2"}
         if path == TUNNELS:
@@ -157,10 +164,30 @@ async def main(port, records, state_file):
             coordinator = entry.runtime_data
             originals.setdefault(entry.entry_id, coordinator.data)
             if data.get("state") in {"reinit_mock", "reinit_reset"}:
+                from types import SimpleNamespace
+                from unittest.mock import AsyncMock
+
                 from custom_components.deeper_smarttunnel.reinitialize import (
                     VERIFIED_FIRMWARES,
                 )
 
+                if not hasattr(coordinator, "_demo_real_identity"):
+                    coordinator._demo_real_identity = coordinator.identity
+                coordinator.identity = (
+                    SimpleNamespace(
+                        refresh=AsyncMock(),
+                        close=AsyncMock(),
+                        journal_bound=lambda: True,
+                        view=lambda: {
+                            "status": "verified",
+                            "stale": False,
+                            "last_verified": None,
+                            "write_blocked": None,
+                        },
+                    )
+                    if data["state"] == "reinit_mock"
+                    else coordinator._demo_real_identity
+                )
                 manager = coordinator.reinitialize
                 async with manager.lock:
                     manager.enabled = False

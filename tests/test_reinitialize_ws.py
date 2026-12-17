@@ -3,6 +3,7 @@
 import asyncio
 import json
 from dataclasses import replace
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -75,6 +76,17 @@ async def test_ws_challenge_single_post_cache_state_and_replay_block(
 ):
     entry, client = panel_entry
     c = entry.runtime_data
+    c.identity = SimpleNamespace(
+        refresh=AsyncMock(),
+        close=AsyncMock(),
+        journal_bound=lambda: True,
+        view=lambda: {
+            "status": "verified",
+            "stale": False,
+            "last_verified": None,
+            "write_blocked": None,
+        },
+    )
     snap = replace(
         c.data,
         firmware="2.0.7.h2",
