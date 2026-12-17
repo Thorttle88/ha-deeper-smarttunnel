@@ -488,10 +488,10 @@ test("DPN disclosure remembers open and closed state per device/view through cac
   // Exercise the real lifecycle-owned cache timer and native connection events.
   await panel.evaluate((e) => {
     e.rendersObserved = 0;
-    const render = e.render.bind(e);
-    e.render = () => {
+    const refresh = e.refreshView.bind(e);
+    e.refreshView = () => {
       e.rendersObserved++;
-      render();
+      refresh();
     };
     e.pollDelay = 100;
     e.schedulePoll(0);

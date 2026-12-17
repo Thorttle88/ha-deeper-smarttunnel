@@ -30,6 +30,7 @@ from .inspector import InspectorError, inspect, propose
 from .inventory import Category
 from .panel_data import compare_snapshots, difference, filtered_records, statistics
 from .panel_privacy import RESPONSE_MARKER, install_panel_privacy
+from .query import AuditError
 from .reinitialize import ReinitializeError
 
 PANEL_PATH = "deeper-smarttunnel"
@@ -99,6 +100,10 @@ SCHEMA = {
     vol.Required("type"): COMMAND,
     vol.Required("action"): vol.In(
         [
+            "audit_start",
+            "audit_status",
+            "audit_cancel",
+            "audit_export",
             "inspect",
             "inspect_preview",
             "tunnel_state",
@@ -133,6 +138,10 @@ SCHEMA = {
     vol.Optional("search", default=""): vol.All(str, vol.Length(max=253)),
     vol.Optional("tunnel", default=""): vol.All(str, vol.Length(max=64)),
     vol.Optional("mode", default="merge"): vol.In(["merge", "exact"]),
+    vol.Optional("audit_id"): vol.All(str, vol.Match(r"^[a-f0-9]{32}$")),
+    vol.Optional("audit_category", default="all"): vol.In(
+        ["all"] + [c.value for c in Category]
+    ),
     vol.Optional("resources"): vol.All(str, vol.Length(max=30_000)),
     vol.Optional("csv"): vol.All(str, vol.Length(max=2_000_000)),
     vol.Optional("format", default="csv"): vol.In(["csv", "json"]),
@@ -206,7 +215,30 @@ async def panel_command(hass, connection, msg):
         ):
             raise ValueError("Entry unavailable")
         coordinator = entry.runtime_data
-        if action in {"inspect", "inspect_preview"}:
+        if action.startswith("audit_"):
+            manager = coordinator.audit
+            if action == "audit_start":
+                result = await manager.start(
+                    connection.user.id,
+                    msg.get("resources", ""),
+                    msg["audit_category"],
+                    msg["tunnel"],
+                )
+            elif action == "audit_cancel":
+                result = await manager.cancel(msg["audit_id"], connection.user.id)
+            else:
+                result = await manager.status(msg["audit_id"], connection.user.id)
+                if action == "audit_export":
+                    result = {
+                        "content": await hass.async_add_executor_job(
+                            lambda report=result: json.dumps(
+                                report, ensure_ascii=False, indent=2
+                            )
+                        ),
+                        "filename": "deeper-query-audit.json",
+                        "mime": "application/json",
+                    }
+        elif action in {"inspect", "inspect_preview"}:
             snapshot = coordinator.data
             state = metadata(coordinator)
             if action == "inspect_preview":
@@ -464,6 +496,8 @@ async def panel_command(hass, connection, msg):
             f"line:{err.line}" + (f";first:{err.first_line}" if err.first_line else ""),
         )
     except PreviewValidationError as err:
+        connection.send_error(msg["id"], err.category, err.category)
+    except AuditError as err:
         connection.send_error(msg["id"], err.category, err.category)
     except InspectorError as err:
         connection.send_error(msg["id"], err.category, err.category)

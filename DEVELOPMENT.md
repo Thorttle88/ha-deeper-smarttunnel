@@ -204,3 +204,5 @@ See docs/TUNNEL_REINITIALIZATION.md and ISSUE_6_V015_REPORT.md. Run tests/test_r
 
 Issue #22: `identity.py` is optional read-only observation plus hass-scoped private binding registry. Use synthetic IDs only. Synthetic executor fixtures explicitly substitute identity policy; production firmware gate stays empty and single-controller gate cannot be enabled. See docs/PHYSICAL_IDENTITY.md.
 Issue #23 adds executor-only `inspector.py` and native HA browser tests; offline metadata comparer/tests reused unchanged from PR #20. See docs/SMART_ROUTING_INSPECTOR.md.
+
+Native Query/audit tests: tests/test_query.py and tests/frontend/query.spec.js; synthetic only. Query transport is mocked in the native HA demo. No live hardware/externally submitted domains are contacted in CI. See docs/NATIVE_QUERY.md and revisioned Issue #27 specification.

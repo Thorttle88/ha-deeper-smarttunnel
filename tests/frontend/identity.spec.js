@@ -43,6 +43,10 @@ test("Duplicate aliases in real HA settings, RU/EN, no telemetry", async ({
   await expect(panel.locator("[data-identity]")).toContainText(
     "all device writes remain blocked",
   );
+  // Settings loads diagnostics itself; wait for its request before issuing a
+  // second request with the same freshness scope. Mounted content may already
+  // be visible while that load is still in flight.
+  await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
   const response = await panel.evaluate((e) => e.request("diagnostics"));
   expect(response.identity.status).toBe("duplicate");
   const serialized = JSON.stringify(response);
@@ -65,7 +69,7 @@ test("Unified 0.1.6 keeps Inspector usable while alias writes are quarantined", 
   page,
 }) => {
   const { panel } = await open(page);
-  await expect(panel.locator("header")).toContainText("0.1.6-alpha");
+  await expect(panel.locator("header")).toContainText("0.1.7-alpha");
   await panel.evaluate((e) => e.navigate("settings"));
   await expect(panel.locator("[data-identity]")).toContainText(
     "Duplicate device aliases",
