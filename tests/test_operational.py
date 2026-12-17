@@ -201,3 +201,44 @@ async def test_dns_failure_is_not_an_optional_observation(path):
             await client.login()
     finally:
         await client.close()
+
+
+async def test_tunnel_metadata_timestamp_precedes_get_and_later_pagination():
+    """No extra metadata endpoint; long reads cannot falsely freshen targets."""
+    from datetime import UTC, datetime, timedelta
+    from unittest.mock import patch
+
+    base = transport()
+    start = datetime(2026, 12, 17, tzinfo=UTC)
+    clock = start
+    tunnel_calls = 0
+
+    async def request(method, path, **kwargs):
+        nonlocal clock, tunnel_calls
+        if path == TUNNELS:
+            tunnel_calls += 1
+            clock += timedelta(seconds=20)  # Simulated GET latency.
+        elif tunnel_calls:
+            clock += timedelta(seconds=301)  # Later domain pagination.
+        if path == DPN_MODE:
+            return {"dpnMode": "smart"}
+        if path == NODE_MODE:
+            return {"mode": "domain"}
+        return await base(method, path, **kwargs)
+
+    client = AtomOSClient(
+        "http://device.local",
+        "synthetic",
+        "synthetic",
+        expanded_inventory=True,
+        operational_inventory=True,
+    )
+    client._request = AsyncMock(side_effect=request)
+    with patch("custom_components.deeper_smarttunnel.api.datetime") as mocked:
+        mocked.now.side_effect = lambda _: clock
+        try:
+            result = await client.login()
+            assert result.tunnel_details.last_success == start.isoformat()
+            assert tunnel_calls == 1
+        finally:
+            await client.close()

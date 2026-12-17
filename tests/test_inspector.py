@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 import test_panel
-from test_inventory import full_snapshot
+from test_inventory import full_snapshot as base_snapshot
 from test_panel import ws_request
 
 from custom_components.deeper_smarttunnel.inspector import (
@@ -19,8 +19,16 @@ from custom_components.deeper_smarttunnel.inventory import (
     Section,
 )
 from custom_components.deeper_smarttunnel.models import Route
+from custom_components.deeper_smarttunnel.operational import TunnelInfo, observed
 
 panel_entry = test_panel.panel_entry
+
+
+def full_snapshot():
+    # Opaque tunnel US deliberately differs from its authoritative country LV.
+    return replace(
+        base_snapshot(), tunnel_details=observed((TunnelInfo("US", "EUN", "LV"),))
+    )
 
 
 def test_normalization_idna_ipv6_duplicates_and_line_errors():
@@ -122,6 +130,7 @@ async def test_admin_cached_no_network_and_stale_preview(
     hass, panel_entry, hass_ws_client
 ):
     entry, client = panel_entry
+    entry.runtime_data.async_set_updated_data(full_snapshot())
     ws = await hass_ws_client(hass)
     client.read.reset_mock()
     result = await ws_request(

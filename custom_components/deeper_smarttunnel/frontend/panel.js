@@ -466,8 +466,6 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.inspectorText = "";
     this.inspectorCategory = "smart_domain";
     this.inspectorTunnel = "";
-    this.inspectorRegion = "";
-    this.inspectorCountry = "";
   }
   connectedCallback() {
     this.bindConnection();
@@ -516,8 +514,6 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.inspectorText,
       this.inspectorCategory,
       this.inspectorTunnel,
-      this.inspectorRegion,
-      this.inspectorCountry,
       this.auditCategory,
       this.auditTunnel,
     ];
@@ -897,10 +893,11 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         "data-control": key,
         onchange: (e) => callback(e.target.value),
       },
-      choices.map(([value, label]) => {
+      choices.map(([value, label, disabled = false]) => {
         const option = el("option", { value }, label);
         option.selected = String(value) === String(current);
-        option.disabled = missing && String(value) === String(current);
+        option.disabled =
+          disabled || (missing && String(value) === String(current));
         return option;
       }),
     );
@@ -2609,14 +2606,24 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.inspectorCategory,
       ),
     );
+    const targets = this.data?.merge_targets || [];
+    const selectedTarget = targets.find(
+      (t) => t.tunnel === this.inspectorTunnel,
+    );
     toolbar.append(
       this.selection(
         "tunnel",
         [
           ["", "—"],
-          ...(this.data?.tunnels || [])
-            .filter((t) => !["ZZ", "LL"].includes(t))
-            .map((t) => [t, t]),
+          ...targets
+            .filter((t) => !["ZZ", "LL"].includes(t.tunnel))
+            .map((t) => [
+              t.tunnel,
+              t.available
+                ? `${countryCodes.has(t.country) ? String.fromCodePoint(...[...t.country].map((c) => 127397 + c.charCodeAt(0))) + " " : ""}${this.countryName(t.country)} · ${t.region} · ${t.tunnel}`
+                : `${t.tunnel} · ${translations[this.lang].errors[t.error] || this.t("unavailable")}`,
+              !t.available,
+            ]),
         ],
         (value) => {
           change("inspectorTunnel", value);
@@ -2625,25 +2632,30 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.inspectorTunnel,
       ),
     );
-    for (const [key, field] of [
-      ["region", "inspectorRegion"],
-      ["country", "inspectorCountry"],
-    ])
-      if (this.inspectorCategory === "smart_domain")
-        toolbar.append(
-          this.label(
-            key,
-            el("input", {
-              value: this[field],
-              maxlength: 64,
-              "data-focus": field,
-              oninput: (e) => {
-                change(field, e.target.value);
-                this.render();
-              },
-            }),
-          ),
-        );
+    if (selectedTarget?.available)
+      toolbar.append(
+        el(
+          "span",
+          { "data-target-tuple": "", class: "muted" },
+          this.countryCell(selectedTarget.country),
+          ` · ${selectedTarget.region} / ${selectedTarget.country} / ${selectedTarget.tunnel}`,
+        ),
+      );
+    main.append(
+      el(
+        "p",
+        { class: "notice", "data-dom-key": "target-diagnostic-boundary" },
+        this.t("target_diagnostic_boundary"),
+      ),
+    );
+    if (!targets.some((t) => t.available))
+      main.append(
+        el(
+          "p",
+          { class: "notice", "data-dom-key": "target-metadata-missing" },
+          this.t("target_refresh_required"),
+        ),
+      );
     main.append(
       toolbar,
       this.button(
@@ -2654,17 +2666,30 @@ class DeeperSmartTunnelPanel extends HTMLElement {
               resources: this.inspectorText,
               category: this.inspectorCategory,
               tunnel: this.inspectorTunnel,
-              region: this.inspectorRegion,
-              country: this.inspectorCountry,
             });
             this.previewPage = 1;
           }),
-        { disabled: this.busy || !!this.data?.stale || !this.data?.available },
+        {
+          disabled:
+            this.busy ||
+            !!this.data?.stale ||
+            !this.data?.available ||
+            !selectedTarget?.available,
+        },
       ),
     );
     if (this.inspectorPreview) {
       if (
-        this.inspectorPreview.last_success !== this.data?.last_success ||
+        this.inspectorPreview.proposal_context !==
+          this.data?.proposal_context ||
+        !selectedTarget?.available ||
+        Date.now() -
+          Date.parse(this.inspectorPreview.target_metadata?.observed_at) >
+          (this.inspectorPreview.target_metadata?.max_age_seconds || 0) *
+            1000 ||
+        !Number.isFinite(
+          Date.parse(this.inspectorPreview.target_metadata?.observed_at),
+        ) ||
         this.data?.stale
       )
         main.append(el("p", { class: "notice" }, this.t("stale")));
@@ -2683,10 +2708,18 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             `${row.resource}: ${row.issues.map((k) => this.t(k)).join(" · ")}`,
           ),
         );
-      this.previewView(main, this.inspectorPreview);
+      this.previewView(main, this.inspectorPreview, false);
     }
   }
-  previewView(main, report) {
+  previewView(main, report, showBoundary = true) {
+    if (showBoundary && report.export_capabilities?.kind === "diagnostic")
+      main.append(
+        el(
+          "p",
+          { class: "notice", "data-dom-key": "diagnostic-export" },
+          this.t("target_diagnostic_boundary"),
+        ),
+      );
     main.append(
       el(
         "div",

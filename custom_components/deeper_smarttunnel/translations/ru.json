@@ -341,6 +341,21 @@
     },
     "reinit_backup_required": {
       "message": "Требуется полная проверенная локальная резервная копия."
+    },
+    "target_metadata_missing": {
+      "message": "Метаданные целевого туннеля неполны. Явно обновите конфигурацию."
+    },
+    "target_metadata_stale": {
+      "message": "Метаданные целевого туннеля устарели. Явно обновите конфигурацию."
+    },
+    "target_metadata_ambiguous": {
+      "message": "Метаданные целевого туннеля неоднозначны. Назначение не создано."
+    },
+    "target_metadata_inconsistent": {
+      "message": "Метаданные целевого туннеля противоречат снимку или переданным полям."
+    },
+    "target_metadata_unsupported": {
+      "message": "Эта цель или категория не поддерживается для Smart Merge."
     }
   },
   "selector": {
