@@ -1,3 +1,4 @@
+import { listen, liveNode, patchChildren, patchNode } from "./ui.js";
 import { translations } from "./locales.js";
 
 const categories = ["smart_domain", "direct_domain", "smart_ip", "direct_ip"];
@@ -351,10 +352,11 @@ td.col-domain,td.col-ip,td.col-before,td.col-after,td.col-checksum{white-space:n
 .col-country{min-width:160px;max-width:320px}.col-ip{max-width:320px}
 `;
 
+const auditCss = `[data-table="native-query-audit"] table{min-width:1050px}[data-table="native-query-audit"] th .sort-header,[data-table="inspector-compact"] th .sort-header{white-space:nowrap;overflow-wrap:normal}[data-table="native-query-audit"] td.actions,[data-table="inspector-compact"] td.actions{min-width:180px!important;white-space:normal!important}[data-table="native-query-audit"] .col-resource,[data-table="inspector-compact"] .col-resource{min-width:150px;max-width:280px;white-space:normal;overflow-wrap:anywhere}[data-table="native-query-audit"] td{vertical-align:top}[data-table="native-query-audit"] details{max-width:340px}[data-table="native-query-audit"] details[open]{width:320px;max-height:300px;overflow:auto}[data-table="inspector-compact"] details{max-width:450px}`;
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
-    if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    if (key.startsWith("on")) listen(node, key.slice(2), value);
     else if (key === "value") node.value = value;
     else if (key === "disabled") node.disabled = value;
     else if (key === "open") node.open = value;
@@ -476,6 +478,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.schedulePoll();
   }
   disconnectedCallback() {
+    this.clearAudit();
     this.rememberDisclosures();
     clearTimeout(this.searchTimer);
     clearTimeout(this.pollTimer);
@@ -515,12 +518,15 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.inspectorTunnel,
       this.inspectorRegion,
       this.inspectorCountry,
+      this.auditCategory,
+      this.auditTunnel,
     ];
   }
   matches(context) {
     return this.isConnected && context.every((v, i) => v === this.context()[i]);
   }
   invalidate() {
+    this.clearAudit();
     this.epoch++;
     this.preview = null;
     this.comparison = null;
@@ -621,7 +627,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.lastSnapshot = this.data;
       this.haConnected = true;
       this.cacheError = "";
-      this.render();
+      this.refreshView();
     } catch (e) {
       if (!e?.stale) {
         if (this.data || this.lastSnapshot)
@@ -631,7 +637,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.cacheError = this.t(
           this.haConnected ? "cache_refresh_error" : "ha_transport_error",
         );
-        this.render();
+        this.refreshView();
       }
     } finally {
       this.schedulePoll();
@@ -674,7 +680,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     );
   }
   label(key, input) {
-    return el("label", {}, this.t(key), input);
+    return el("label", { "data-dom-key": "label:" + key }, this.t(key), input);
   }
   async initialize() {
     try {
@@ -876,16 +882,25 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     }
   }
   selection(key, values, callback, current) {
+    const missing =
+      current != null &&
+      String(current) !== "" &&
+      !values.some(([v]) => String(v) === String(current));
+    const choices = missing
+      ? [...values, [String(current), `${current} (${this.t("unavailable")})`]]
+      : values;
     return el(
       "select",
       {
         disabled: this.busy,
         "aria-label": this.t(key),
+        "data-control": key,
         onchange: (e) => callback(e.target.value),
       },
-      values.map(([value, label]) => {
+      choices.map(([value, label]) => {
         const option = el("option", { value }, label);
-        option.selected = value === String(current);
+        option.selected = String(value) === String(current);
+        option.disabled = missing && String(value) === String(current);
         return option;
       }),
     );
@@ -1010,7 +1025,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     const wrap = el("div", { class: "table-wrap", "data-table": id });
     const draw = () => {
       const displayed = options.preSorted ? rows : this.sortedRows(rows, state);
-      wrap.replaceChildren(
+      patchChildren(liveNode(wrap), [
         el(
           "table",
           {},
@@ -1045,9 +1060,6 @@ class DeeperSmartTunnelPanel extends HTMLElement {
                         if (options.onSort) options.onSort(state);
                         else {
                           draw();
-                          wrap
-                            .querySelector(`th[data-column="${key}"] button`)
-                            ?.focus();
                         }
                       },
                     },
@@ -1069,7 +1081,21 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             displayed.map((row) =>
               el(
                 "tr",
-                {},
+                {
+                  "data-dom-key":
+                    "row:" +
+                    String(
+                      row.id ??
+                        row.resource ??
+                        row.domain ??
+                        row.ip ??
+                        row.category ??
+                        row.tunnel ??
+                        row.key ??
+                        JSON.stringify(row),
+                    ),
+                  ...(options.rowAttributes?.(row) || {}),
+                },
                 fields.map((key) =>
                   el(
                     "td",
@@ -1091,7 +1117,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
                       "td",
                       { class: "actions" },
                       actions(row).map((button) => {
-                        button.classList.add("icon-action");
+                        if (!options.textActions)
+                          button.classList.add("icon-action");
                         return button;
                       }),
                     )
@@ -1100,28 +1127,35 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             ),
           ),
         ),
-      );
+      ]);
     };
     draw();
     return wrap;
   }
   render() {
-    this.rememberDisclosures();
-    for (const dialog of this.shadowRoot.querySelectorAll("dialog"))
-      dialog.operationUpdate?.();
-    const focus = this.shadowRoot.activeElement;
-    const focusKey = focus?.dataset.focus;
-    const cursor = focus?.selectionStart;
+    this.refreshView();
+  }
+  refreshView() {
+    const desired = this.buildView();
     let body = this.shadowRoot.querySelector("#panel-body");
     if (!body) {
       body = el("div", { id: "panel-body" });
-      this.shadowRoot.append(el("style", {}, css + polish), body);
+      this.shadowRoot.append(el("style", {}, css + polish + auditCss), body);
     }
-    const root = el("div");
-    body.replaceChildren(root);
+    patchChildren(body, [desired]);
+  }
+  buildView() {
+    this.rememberDisclosures();
+    for (const dialog of this.shadowRoot.querySelectorAll("dialog"))
+      dialog.operationUpdate?.();
+    const root = el("div", {
+      "data-dom-key": this._hass?.user?.is_admin
+        ? "panel-admin"
+        : "panel-denied",
+    });
     if (!this._hass?.user?.is_admin) {
       root.append(el("p", { class: "error" }, this.t("admin")));
-      return;
+      return root;
     }
     const data = this.data;
     const device = this.devices.find((d) => d.entry_id === this.entry);
@@ -1191,7 +1225,9 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.button("refresh", () => this.load("refresh")),
       ),
     );
-    const main = el("main");
+    const main = el("main", {
+      "data-dom-key": `view:${this.entry}:${this.view}`,
+    });
     root.append(
       el(
         "div",
@@ -1222,24 +1258,33 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     );
     if (this.cacheError)
       main.append(
-        el("div", { class: "notice", role: "status" }, this.cacheError),
+        el(
+          "div",
+          { class: "notice", role: "status", "data-dom-key": "cache-error" },
+          this.cacheError,
+        ),
       );
     if (data?.last_error)
       main.append(
         el(
           "div",
-          { class: "notice" },
+          { class: "notice", "data-dom-key": "atomos-error" },
           `${this.t("atomos_error")}: ${translations[this.lang].errors[data.last_error] || this.t("unavailable")}`,
         ),
       );
     if (data?.stale)
       main.append(
-        el("div", { class: "notice", role: "status" }, this.t("stale")),
+        el(
+          "div",
+          { class: "notice", role: "status", "data-dom-key": "stale" },
+          this.t("stale"),
+        ),
       );
     if (this.busy)
       main.append(
         el("div", {
           class: "progress",
+          "data-dom-key": "busy-progress",
           role: "progressbar",
           "aria-label": this.t("loading"),
         }),
@@ -1248,20 +1293,23 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       main.append(
         el(
           "div",
-          { class: "error", role: "alert" },
+          { class: "error", role: "alert", "data-dom-key": "action-error" },
           this.error,
           this.button("retry", () =>
             this.entry ? this.load() : this.initialize(),
           ),
         ),
       );
-    if (this.notice) main.append(el("div", { role: "status" }, this.notice));
+    if (this.notice)
+      main.append(
+        el("div", { role: "status", "data-dom-key": "notice" }, this.notice),
+      );
     if (!this.entry) {
       main.append(el("p", {}, this.t("no_devices")));
-      return;
+      return root;
     }
     main.append(el("h2", {}, this.t(this.view)));
-    if (!data) return;
+    if (!data) return root;
     if (this.view === "overview") this.overview(main);
     if (this.view === "routing") this.routing(main);
     if (this.view === "tunnels") this.tunnelsView(main);
@@ -1269,14 +1317,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     if (this.view === "inspector") this.inspectorView(main);
     if (this.view === "backups") this.backupsView(main);
     if (this.view === "settings") this.settingsView(main);
-    if (focusKey) {
-      const input = this.shadowRoot.querySelector(`[data-focus="${focusKey}"]`);
-      if (input) {
-        input.focus();
-        if (typeof cursor === "number" && input.setSelectionRange)
-          input.setSelectionRange(cursor, cursor);
-      }
-    }
+    return root;
   }
   overview(main) {
     const d = this.data;
@@ -1362,7 +1403,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     main.append(
       el(
         "div",
-        { class: "toolbar" },
+        { class: "toolbar", "data-dom-key": "routing-toolbar-1" },
         this.label(
           "search",
           el("input", {
@@ -1432,7 +1473,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     main.append(
       el(
         "div",
-        { class: "toolbar" },
+        { class: "toolbar", "data-dom-key": "routing-toolbar-2" },
         this.button("export_csv", () => this.run(() => this.download())),
         this.button("export_filtered", () =>
           this.run(() => this.download("export", { filtered: true })),
@@ -2028,7 +2069,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
       el(
         "div",
-        { class: "toolbar" },
+        { class: "toolbar", "data-dom-key": "importView-toolbar-1" },
         this.selection(
           "mode",
           [
@@ -2066,7 +2107,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
       el(
         "div",
-        { class: "toolbar" },
+        { class: "toolbar", "data-dom-key": "importView-toolbar-2" },
         this.button("export_csv", () => this.run(() => this.download())),
         this.button("copy", () => this.copy(this.csv)),
       ),
@@ -2084,6 +2125,325 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     return Object.entries(record)
       .map(([field, value]) => `${this.t(field)}: ${value}`)
       .join(" · ");
+  }
+  clearAudit() {
+    clearTimeout(this.auditTimer);
+    this.auditTimer = null;
+    const id = this.auditId,
+      entry = this.auditEntry;
+    this.auditId = null;
+    this.auditReport = null;
+    if (id && entry && this._hass?.user?.is_admin)
+      this._hass
+        .callWS({
+          type: "deeper_smarttunnel/panel",
+          action: "audit_cancel",
+          entry_id: entry,
+          audit_id: id,
+        })
+        .catch(() => {});
+  }
+  async startAudit(resources = this.inspectorText) {
+    this.clearAudit();
+    const context = this.context(),
+      entry = this.entry;
+    const result = await this._hass.callWS({
+      type: "deeper_smarttunnel/panel",
+      action: "audit_start",
+      entry_id: entry,
+      resources,
+      audit_category: this.auditCategory || "all",
+      tunnel: this.auditTunnel || "",
+    });
+    if (!this.matches(context)) {
+      this._hass
+        .callWS({
+          type: "deeper_smarttunnel/panel",
+          action: "audit_cancel",
+          entry_id: entry,
+          audit_id: result.id,
+        })
+        .catch(() => {});
+      return;
+    }
+    this.auditId = result.id;
+    this.auditEntry = entry;
+    this.auditReport = result;
+    this.scheduleAudit();
+  }
+  updateAuditReport(report) {
+    this.auditReport = report;
+    const current = this.shadowRoot.querySelector('[data-ui-region="audit"]');
+    if (!current || this.auditEntry !== this.entry || this.view !== "inspector")
+      return;
+    this.rememberDisclosures();
+    const desired = el("section", { "data-ui-region": "audit" });
+    this.auditView(desired);
+    patchNode(current, desired);
+  }
+  scheduleAudit() {
+    clearTimeout(this.auditTimer);
+    this.auditTimer = null;
+    if (
+      !this.isConnected ||
+      this.view !== "inspector" ||
+      !this.auditId ||
+      this.auditEntry !== this.entry
+    )
+      return;
+    this.auditTimer = setTimeout(async () => {
+      const id = this.auditId;
+      try {
+        if (this.haConnected === false) return;
+        const report = await this.request("audit_status", { audit_id: id });
+        if (this.auditId === id) {
+          this.updateAuditReport(report);
+        }
+      } catch (e) {
+        if (e.code === "audit_expired") this.clearAudit();
+        if (!e.stale) this.fail(e);
+      } finally {
+        this.scheduleAudit();
+      }
+    }, 1000);
+  }
+  auditView(main) {
+    main.append(
+      el("h3", {}, this.t("audit_title")),
+      el("p", { class: "notice" }, this.t("audit_boundary")),
+    );
+    const toolbar = el("div", {
+      class: "toolbar",
+      "data-dom-key": "audit-controls",
+    });
+    toolbar.append(
+      this.selection(
+        "category",
+        ["all", "smart_domain", "direct_domain", "smart_ip", "direct_ip"].map(
+          (c) => [c, this.t(c)],
+        ),
+        (v) => {
+          this.clearAudit();
+          this.auditCategory = v;
+          this.render();
+        },
+        this.auditCategory || "all",
+      ),
+    );
+    toolbar.append(
+      this.selection(
+        "tunnel",
+        [["", this.t("all")], ...(this.data?.tunnels || []).map((t) => [t, t])],
+        (v) => {
+          this.clearAudit();
+          this.auditTunnel = v;
+          this.render();
+        },
+        this.auditTunnel || "",
+      ),
+    );
+    toolbar.append(
+      this.button("audit_start", () => this.run(() => this.startAudit())),
+      this.button("audit_sample", () => this.run(() => this.startAudit(""))),
+    );
+    main.append(toolbar);
+    const report = this.auditReport;
+    if (!report || this.auditEntry !== this.entry) return;
+    const active = ["preparing", "running", "verifying"].includes(report.state);
+    main.append(
+      el(
+        "p",
+        {
+          "data-audit-progress": "",
+          role: "status",
+          "data-dom-key": "audit-progress",
+        },
+        `${this.t(report.state)} · ${report.counts.checked}/${report.counts.selected} · ${this.t(report.verification)}`,
+      ),
+    );
+    if (report.stale || this.data?.stale || this.haConnected === false)
+      main.append(el("p", { class: "notice" }, this.t("audit_provisional")));
+    if (active)
+      main.append(
+        this.button("audit_cancel", () =>
+          this.run(async () => {
+            this.auditReport = await this.request("audit_cancel", {
+              audit_id: this.auditId,
+            });
+          }),
+        ),
+      );
+    main.append(
+      this.button("audit_export", () =>
+        this.run(() =>
+          this.download("audit_export", { audit_id: this.auditId }),
+        ),
+      ),
+    );
+    main.append(
+      el(
+        "p",
+        { "data-audit-counts": "", "data-dom-key": "audit-counts" },
+        Object.entries(report.counts)
+          .map(([k, v]) => `${this.t("audit_" + k)}: ${v}`)
+          .join(" · "),
+      ),
+    );
+    const coverage = this.disclosure(
+      "audit-coverage:" + report.id,
+      el("summary", {}, this.t("audit_coverage")),
+    );
+    coverage.append(
+      el(
+        "p",
+        {},
+        `${this.t(report.scope.selection)} · ${this.t("audit_eligible")}: ${report.scope.eligible_resources ?? this.t("unknown")} · ${this.t("audit_exhaustive")}: ${this.t(report.scope.exhaustive ? "yes" : "no")}`,
+      ),
+    );
+    for (const [category, total] of Object.entries(
+      report.scope.category_totals,
+    ))
+      coverage.append(
+        el("p", {}, `${this.t(category)}: ${total ?? this.t("unknown")}`),
+      );
+    for (const [group, total] of Object.entries(
+      report.scope.group_totals || {},
+    )) {
+      const c = report.groups[group] || {
+        checked: 0,
+        matching: 0,
+        mismatching: 0,
+        unknown: 0,
+        unchecked: 0,
+      };
+      coverage.append(
+        el(
+          "p",
+          {},
+          `${group}: ${c.checked}/${total} · ${this.t("audit_matching")}: ${c.matching} · ${this.t("audit_mismatching")}: ${c.mismatching} · ${this.t("audit_unknown")}: ${c.unknown} · ${this.t("audit_unchecked")}: ${Math.max(0, total - c.checked)}`,
+        ),
+      );
+    }
+    coverage.append(
+      el(
+        "pre",
+        {},
+        JSON.stringify(
+          { before: report.before, after: report.after, error: report.error },
+          null,
+          2,
+        ),
+      ),
+    );
+    main.append(coverage);
+    const filters = el("div", {
+      class: "toolbar",
+      "data-dom-key": "audit-filters",
+    });
+    filters.append(
+      this.label(
+        "search",
+        el("input", {
+          value: this.auditSearch || "",
+          "data-focus": "audit-search",
+          oninput: (e) => {
+            this.auditSearch = e.target.value;
+            this.render();
+          },
+        }),
+      ),
+    );
+    filters.append(
+      this.selection(
+        "status",
+        ["all", "matching", "mismatching", "unknown", "unchecked"].map((s) => [
+          s,
+          this.t(s),
+        ]),
+        (v) => {
+          this.auditFilter = v;
+          this.render();
+        },
+        this.auditFilter || "all",
+      ),
+    );
+    main.append(filters);
+    const rows = report.rows
+      .filter(
+        (r) =>
+          (!this.auditSearch ||
+            r.resource.includes(this.auditSearch.trim().toLowerCase())) &&
+          (!this.auditFilter ||
+            this.auditFilter === "all" ||
+            r.state === this.auditFilter),
+      )
+      .map((r) => ({
+        ...r,
+        status: this.t(r.state),
+        query_tunnel: r.query
+          ? `${r.query.tunnel} · ${this.t(r.meaning)}`
+          : "—",
+        query_time: r.query?.observed_at
+          ? new Date(r.query.observed_at).toLocaleString(this.lang)
+          : "—",
+        _sort: { query_time: r.query?.observed_at },
+        expected: r.expected || this.t("unknown"),
+        actual_route: this.t("not_observed"),
+      }));
+    main.append(
+      this.table(
+        rows,
+        [
+          "resource",
+          "expected",
+          "query_tunnel",
+          "status",
+          "query_time",
+          "actual_route",
+        ],
+        (row) => {
+          const details = this.disclosure(
+            "audit-row:" + report.id + ":" + row.resource,
+            el("summary", {}, this.t("audit_details")),
+          );
+          if (row.target_differs)
+            details.append(el("p", {}, this.t("audit_target_differs")));
+          if (row.assignment_missing)
+            details.append(el("p", {}, this.t("audit_assignment_missing")));
+          const code = row.query?.tunnel;
+          const known = this.data?.operational?.tunnels?.value?.find(
+            (t) => t.code === code,
+          );
+          if (known?.country) details.append(this.countryCell(known.country));
+          details.append(
+            el(
+              "pre",
+              {},
+              JSON.stringify(
+                {
+                  configuration: row.exact,
+                  query: row.query,
+                  error: row.error,
+                },
+                null,
+                2,
+              ),
+            ),
+          );
+          return [
+            details,
+            this.button("audit_single", () =>
+              this.run(() => this.startAudit(row.resource)),
+            ),
+          ];
+        },
+        {
+          id: "native-query-audit",
+          textActions: true,
+          rowAttributes: (r) => ({ "data-audit-resource": r.resource }),
+        },
+      ),
+    );
   }
   inspectorView(main) {
     main.append(el("p", { class: "notice" }, this.t("inspector_boundary")));
@@ -2176,53 +2536,68 @@ class DeeperSmartTunnelPanel extends HTMLElement {
             .join(" · "),
         ),
       );
-      for (const row of report.rows) {
-        const card = el(
-          "section",
-          { class: "card", "data-resource": row.resource },
-          el("h3", {}, row.resource),
-          el("p", {}, this.t(row.coverage)),
-          row.issues.length
-            ? el(
-                "p",
-                { class: "notice" },
-                row.issues.map((k) => this.t(k)).join(" · "),
-              )
-            : null,
-        );
-        for (const [key, records] of [
-          ["inspector_exact", row.exact],
-          ["inspector_overlaps", row.overlaps],
-        ]) {
-          const details = el(
-            "details",
-            {},
-            el(
-              "summary",
-              {},
-              `${this.t(key)} (${key === "inspector_overlaps" ? row.overlap_count : records.length})`,
-            ),
-          );
-          for (const record of records)
+      const rows = report.rows.map((r) => ({
+        ...r,
+        coverage: this.t(r.coverage),
+        status: r.issues.map((k) => this.t(k)).join(" · "),
+      }));
+      main.append(
+        this.table(
+          rows,
+          ["resource", "coverage", "status"],
+          (r) => {
+            const details = this.disclosure(
+              "inspector-row:" + r.resource,
+              el("summary", {}, this.t("audit_details")),
+            );
+            details.append(
+              el("p", {}, this.t("inspector_exact")),
+              el("pre", {}, JSON.stringify(r.exact, null, 2)),
+            );
+            const parent = r.overlaps.filter((o) =>
+                r.resource.endsWith("." + o.domain),
+              ),
+              child = r.overlaps.filter((o) =>
+                o.domain?.endsWith("." + r.resource),
+              );
+            details.append(
+              el("p", {}, this.t("audit_parents")),
+              el("pre", {}, JSON.stringify(parent, null, 2)),
+              el("p", {}, this.t("audit_children")),
+              el("pre", {}, JSON.stringify(child, null, 2)),
+            );
             details.append(
               el(
                 "p",
                 {},
-                `${this.t(record.category)} · ${record.domain || record.ip}${record.tunnel ? " → " + record.tunnel : ""}`,
+                `${this.t("inspector_overlaps")}: ${r.overlap_count}`,
               ),
             );
-          if (key === "inspector_overlaps" && row.overlaps_truncated)
-            details.append(el("p", {}, this.t("inspector_truncated")));
-          card.append(details);
-        }
-        main.append(card);
-      }
+            if (r.overlaps_truncated)
+              details.append(el("p", {}, this.t("inspector_truncated")));
+            return [
+              details,
+              this.button("audit_single", () =>
+                this.run(() => this.startAudit(r.resource)),
+              ),
+            ];
+          },
+          {
+            id: "inspector-compact",
+            textActions: true,
+            rowAttributes: (r) => ({ "data-resource": r.resource }),
+          },
+        ),
+      );
     }
+    const audit = el("section", { "data-ui-region": "audit" });
+    this.auditView(audit);
+    main.append(audit);
     main.append(
       el("h3", {}, this.t("inspector_merge")),
       el("p", {}, this.t("inspector_scope")),
     );
-    const toolbar = el("div", { class: "toolbar" });
+    const toolbar = el("div", { class: "toolbar", "data-dom-key": "controls" });
     toolbar.append(
       this.selection(
         "category",
@@ -2543,7 +2918,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       main.append(
         el(
           "div",
-          { class: "toolbar" },
+          { class: "toolbar", "data-dom-key": "backupsView-toolbar-1" },
           this.selection(
             "compare",
             [

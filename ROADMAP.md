@@ -100,3 +100,13 @@ This supersedes historical roadmap ordering above. None of these future tasks is
 started by the compatibility build. Hardware monitoring remains deferred. PR #20
 is not merged; reviewed offline tools already selected in #24 are retained.
 See docs/PR24_25_COMPATIBILITY.md and docs/HARDWARE_ACCEPTANCE_0.1.6.md.
+
+## v0.1.7-alpha — Issue #27
+
+Native Query and Route Consistency Checker implemented in a separate branch stacked
+on agreed #26, pending review/hardware acceptance. Explicit bounded domain/IPv4
+reads, configuration-versus-lookup evidence and no repair; owner reports 21/21
+sampled Smart Domain and 4/9 exhaustive Smart IP on AtomOS 2.0.7.h2 are evidence,
+not constants or new-version hardware certification. Native logs remain v0.1.8;
+application diagnostics v0.1.9; rules/bulk/recovery/App Relocator sequencing and
+all identity/backup/controller/write approval gates preserved.

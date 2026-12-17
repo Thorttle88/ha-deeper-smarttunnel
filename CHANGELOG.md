@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.7-alpha (proposed; unreleased)
+
+- PR #28 blocking review 7771127277: keep native controls and table/disclosure nodes mounted across audit/status/cache updates; independently patch audit progress/results, preserve keyboard menus, caret, scroll and filters. Add real-browser same-node regressions without stopping polling or restoring focus artificially.
+
+- PR #28 review 7770205780: require complete fresh runtime context separately from configuration equality; invalidate runtime-only drift, bind executor checks to the exact snapshot, and terminate unexpected audit exceptions safely. Preserve all read-only features, version and gates.
+
+- Explicit no-cache domain/IPv4 Native Query, strict echoed response validation, bounded safe session recovery and one request/second. No packet route/precedence/cause claims.
+- Route Consistency Checker: selected resources/category/tunnel samples (up to 20), progress/cancel, before/after configuration and tunnel context verification, per-category/target coverage and matching/mismatching/unknown/unchecked metrics.
+- Compact Inspector configuration/audit tables, possible parent/subdomain and same-category mixed targets, RU/EN filters/details/JSON export; preserve scoped Merge. Known ZZ/user=false/blocked=false displays Routing not found.
+- Synthetic regressions reproduce reported 21/21 domain sample and 4/9 IPv4 pattern, without owner resources or claiming integration hardware acceptance. No writes, logs, monitoring, automatic repair, release or tag; firmware allowlist remains empty.
+
 ## 0.1.6-alpha (unified acceptance build; unreleased)
 
 - Add optional dual-endpoint physical identity, persistent private binding, alias/drift/legacy-journal quarantine, bounded session recovery and safe RU/EN status. Preserve existing per-entry journals/cooldowns/entities and ordinary reads; no CPU/RAM/temp monitoring or device writes. Independent single-controller policy and empty firmware allowlist keep mutations blocked.
