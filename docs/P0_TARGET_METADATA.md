@@ -89,7 +89,24 @@ Rollback: restore the previous integration directory and restart HA. Preserve
 config entries, `.storage`, Backup v1/v2/history and operation journal/quarantine.
 No new persistent format requires downgrade conversion.
 
-## Hardware acceptance (owner, not yet performed for this P0)
+## Hardware acceptance
+
+The owner passed the core P0 checks on 2026-12-21 using
+[61a48a5 on a Deeper Connect Mini with AtomOS 2.0.7.h2, HA and Windows/Edge](https://github.com/Thorttle88/ha-deeper-smarttunnel/pull/30#issuecomment-7914098541).
+This covers installation, five available sensors, automatic target metadata,
+new rules in Preview, LV→NL and LV→US tuple changes, grouped and idempotent
+Preview, stale JSON with preserved provenance and successful recalculation.
+Smart IP and domain/IPv4 Native Query worked. CSV matched Backup v2, older
+copies survived and all eight category checksums across two v2 copies matched
+independent calculations. The saved configuration remained unchanged.
+
+One page reset did not recur on retest. Its cause is unknown. This single setup
+does not establish general firmware support. Reverse transitions, missing or
+ambiguous metadata, precise expiry and serialization races, reconnects,
+multi-device isolation, Recorder continuity and the full mobile/theme/language
+matrix still lack explicit hardware confirmation for this build.
+
+### Repeatable checklist (coverage varies by scenario)
 
 1. Confirm entry, URL/TLS fingerprint, five entity/unique IDs and Recorder history
    survive upgrade; identity, journal/cooldown/quarantine and read-only gates stay.
@@ -112,7 +129,7 @@ No new persistent format requires downgrade conversion.
 Known unresolved P1 defects: page/inner scroll can move during Query progress;
 Inspector and Query can observe different generations after external edits.
 This P0 does not claim to resolve either. Native file/duplicate/partial-failure
-semantics, unknown fields, cross-firmware bounds and P0 hardware acceptance are
+semantics, unknown fields and cross-firmware bounds are
 unverified. VERIFIED_FIRMWARES stays empty; Logs/monitoring remain deferred.
 
 ## Final stabilization of PR #30
