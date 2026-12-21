@@ -208,3 +208,8 @@ Issue #23 adds executor-only `inspector.py` and native HA browser tests; offline
 Native Query/audit tests: tests/test_query.py and tests/frontend/query.spec.js; synthetic only. Query transport is mocked in the native HA demo. No live hardware/externally submitted domains are contacted in CI. See docs/NATIVE_QUERY.md and revisioned Issue #27 specification.
 
 P0 target resolver and wire additions: [architecture / test / acceptance](docs/P0_TARGET_METADATA.md). General development requirements are pinned under docs/specifications/project-development-2026-12-17.md. Runtime ZIPs contain the actual tested checkout SHA in the filename and SHA256SUMS; PR merge checkout and push head can differ, compare tree.
+
+Both HA test environments pin habluetooth 7.2.2: their existing Bluetooth fixture
+patches `habluetooth.util.recover_adapter`, removed by unbounded 10.x resolution.
+This is a test-only reproducibility constraint, not a runtime integration dependency.
+Do not disable the fixture/plugin or warnings to bypass this incompatibility.
