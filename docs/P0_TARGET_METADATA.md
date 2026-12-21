@@ -114,3 +114,37 @@ Inspector and Query can observe different generations after external edits.
 This P0 does not claim to resolve either. Native file/duplicate/partial-failure
 semantics, unknown fields, cross-firmware bounds and P0 hardware acceptance are
 unverified. VERIFIED_FIRMWARES stays empty; Logs/monitoring remain deferred.
+
+## Final stabilization of PR #30
+
+Cached inventory and scoped Preview capture snapshot **and metadata** before
+executor work. They recheck entry/runtime identity, snapshot identity and captured
+coordinator metadata (ignoring only presentation countdown ticks) after all awaited work, including response-size calculation and HA wire serialization in executor.
+Available target metadata gets an O(1) age check using the same backend policy
+immediately before send. The same HA encoder used by send_result prepares immutable wire bytes in executor;
+there is no await or serialization between this final fence and byte enqueue. Delivery can occur later:
+this is validity at enqueue, not a guarantee of current device state at receipt.
+No device read or new endpoint is introduced.
+
+A generation change returns existing `inspector_stale`; an expiry crossing returns
+`target_metadata_stale`. The next cache-only poll can succeed. Already-expired
+metadata does not prevent viewing inventory: targets are disabled with reasons.
+A transient rejected cache response leaves the last frontend snapshot visibly
+stale until a coherent poll succeeds; it never combines old rows with new metadata.
+
+UI and scoped diagnostic download share one freshness calculation. At download
+click, the JSON copy gains `freshness` (stale, reasons, client checked_at, scope
+`cached_inventory_and_local_clock`) and updates top-level stale. The original
+diff/provenance remains unchanged; no CSV or Backup v1/v2 schema changes. The
+presentation status is conservative cached evidence, not an actual route/device
+health probe. Changed typed context, stale/unavailable cache, transport loss (separate from a rejected cached response),
+device mismatch, unavailable target and expired/invalid/future metadata are stale.
+Unchanged content with a new read timestamp alone is not a content change.
+
+Additional owner acceptance: while a Preview is open, refresh configuration and
+check consistency of counts/tuple/read time; a transient stale reply must recover
+on the next normal poll. Wait past the metadata deadline and download the report:
+UI stale notice and JSON stale/freshness must agree. Check reconnect/stale cache
+and unchanged refresh. Confirm the downloaded diff still contains original
+resources/provenance and import_ready=false; no new AtomOS request is caused by
+export. Earlier P1 scroll/global Inspector-versus-Query debt remains open.

@@ -141,3 +141,6 @@ consistency. Native import-ready remains blocked (file bytes, semantics and
 lossless native fields unverified); 300-second target metadata policy is local,
 not firmware compatibility or write permission. VERIFIED_FIRMWARES stays empty.
 No auto merge, device writes, tags or releases.
+
+PR #30 final P0 stabilization: final WS enqueue fence and shared Preview UI/JSON
+freshness only. Full P1 snapshot/job/scroll redesign remains deferred.

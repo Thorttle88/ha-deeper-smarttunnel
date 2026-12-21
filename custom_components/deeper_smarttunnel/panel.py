@@ -9,6 +9,10 @@ from pathlib import Path
 import voluptuous as vol
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.websocket_api.messages import (
+    message_to_json_bytes,
+    result_message,
+)
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
@@ -36,6 +40,7 @@ from .reinitialize import ReinitializeError
 from .targets import (
     TargetMetadataError,
     diagnostic_export,
+    metadata_timestamp,
     proposal_context,
     target_options,
 )
@@ -171,6 +176,15 @@ SCHEMA = {
 }
 
 
+def encode_cached_response(msg_id, result):
+    """Use HA's exact result encoder in executor, before the final send fence."""
+    size = len(json.dumps(result, ensure_ascii=False).encode())
+    encoded = message_to_json_bytes(
+        result_message(msg_id, {**result, RESPONSE_MARKER: True})
+    )
+    return size, encoded
+
+
 # Validate private payloads *inside* the handler: HA logs entire commands on
 # registry-schema failures. Valid native envelopes must not log CSV contents.
 @websocket_api.websocket_command({"type": COMMAND, vol.Optional(str): object})
@@ -179,6 +193,7 @@ SCHEMA = {
 async def panel_command(hass, connection, msg):
     """Never serialize config-entry data or raw exception messages."""
     entry = None
+    cache_guard = None
     try:
         msg = vol.Schema({vol.Required("id"): strict_integer, **SCHEMA})(msg)
     except vol.Invalid:
@@ -249,6 +264,7 @@ async def panel_command(hass, connection, msg):
             snapshot = coordinator.data
             state = metadata(coordinator)
             if action == "inspect_preview":
+                cache_guard = (snapshot, state)
                 if state["stale"]:
                     raise InspectorError("stale")
                 result = await hass.async_add_executor_job(
@@ -277,7 +293,7 @@ async def panel_command(hass, connection, msg):
                 result = await hass.async_add_executor_job(
                     inspect, snapshot, msg["resources"]
                 )
-            if state != metadata(coordinator) or (
+            if not metadata_matches(state, coordinator) or (
                 action == "inspect_preview" and coordinator.data is not snapshot
             ):
                 if action == "inspect_preview":
@@ -383,6 +399,9 @@ async def panel_command(hass, connection, msg):
             else:
                 snapshot = coordinator.data
             section = snapshot.section(category)
+            if action in {"inventory", "refresh"}:
+                state = metadata(coordinator)
+                cache_guard = (snapshot, state)
             if action == "diagnostics":
                 result = {
                     **sanitize_diagnostics(coordinator.client.diagnostics()),
@@ -500,7 +519,7 @@ async def panel_command(hass, connection, msg):
                         "node_selection": asdict(snapshot.node_selection),
                         "tunnels": asdict(snapshot.tunnel_details),
                     },
-                    **metadata(coordinator),
+                    **state,
                     "version": hass.data[DOMAIN]["version"],
                 }
         if action in {"preview", "export", "download"}:
@@ -511,13 +530,37 @@ async def panel_command(hass, connection, msg):
                     "download": "backup",
                 }[action]
             )
-        response_size = await hass.async_add_executor_job(
-            lambda: len(json.dumps(result, ensure_ascii=False).encode())
-        )
+        encoded = None
+        if cache_guard is not None:
+            response_size, encoded = await hass.async_add_executor_job(
+                encode_cached_response, msg["id"], result
+            )
+        else:
+            response_size = await hass.async_add_executor_job(
+                lambda: len(json.dumps(result, ensure_ascii=False).encode())
+            )
         if response_size > 8_000_000:
             connection.send_error(msg["id"], "response_too_large", "response_too_large")
             return
-        connection.send_result(msg["id"], {**result, RESPONSE_MARKER: True})
+        if cache_guard is not None:
+            captured, captured_state = cache_guard
+            if (
+                hass.config_entries.async_get_entry(entry.entry_id) is not entry
+                or getattr(entry, "runtime_data", None) is not coordinator
+                or coordinator.data is not captured
+                or not metadata_matches(captured_state, coordinator)
+            ):
+                raise InspectorError("stale")
+            if action == "inspect_preview" or any(
+                target["available"] for target in result.get("merge_targets", ())
+            ):
+                metadata_timestamp(captured.tunnel_details)
+        # Cached replies are already encoded by HA's encoder. No await or
+        # serialization separates the final fence from synchronous byte enqueue.
+        if encoded is not None:
+            connection.send_message(encoded)
+        else:
+            connection.send_result(msg["id"], {**result, RESPONSE_MARKER: True})
     except AuthenticationError as err:
         if entry is not None:
             entry.async_start_reauth(hass)
@@ -572,6 +615,23 @@ def metadata(coordinator):
         or last is None
         or (dt_util.utcnow() - last).total_seconds() > 600,
     }
+
+
+def metadata_matches(captured, coordinator):
+    """Countdown ticks are presentation time, not a new configuration/state."""
+    current = metadata(coordinator)
+
+    def without_countdown(state):
+        return {
+            **state,
+            "reinitialize": {
+                key: value
+                for key, value in state["reinitialize"].items()
+                if key != "retry_after"
+            },
+        }
+
+    return without_countdown(captured) == without_countdown(current)
 
 
 async def drain(operation):

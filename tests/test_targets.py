@@ -443,3 +443,150 @@ def test_metadata_expiry_during_calculation_fails_closed():
         mocked.fromisoformat.side_effect = datetime.fromisoformat
         with pytest.raises(TargetMetadataError, match="stale"):
             propose(s, "new.example", "smart_domain", "US")
+
+
+@pytest.mark.parametrize("action", ["inspect_preview", "inventory", "refresh"])
+@pytest.mark.parametrize("change", ["snapshot", "state", "runtime", "expiry"])
+async def test_final_send_fence_after_response_serialization(
+    hass, panel_entry, hass_ws_client, action, change
+):
+    """Change state after response-size executor, before send_result, without sleeps."""
+    from custom_components.deeper_smarttunnel import panel, targets
+
+    entry, client = panel_entry
+    coordinator = entry.runtime_data
+    captured = snapshot(when=NOW)
+    coordinator.async_set_updated_data(captured)
+    client.read.return_value = captured
+    client.read.reset_mock()
+    ws = await hass_ws_client(hass)
+    original_executor = hass.async_add_executor_job
+    clock = NOW
+    crossed = False
+
+    async def executor(target, *args):
+        nonlocal crossed, clock
+        result = await original_executor(target, *args)
+        if target is getattr(panel, "encode_cached_response", None) or (
+            getattr(target, "__module__", None) == panel.__name__
+            and type(result) is int
+        ):
+            crossed = True
+            if change == "snapshot":
+                coordinator.data = replace(captured, firmware="9.9.9")
+            elif change == "state":
+                coordinator.last_update_success = False
+            elif change == "runtime":
+                entry.runtime_data = None
+            else:
+                clock += timedelta(seconds=301)
+        return result
+
+    with (
+        patch.object(targets, "datetime") as mocked,
+        patch.object(hass, "async_add_executor_job", side_effect=executor),
+    ):
+        mocked.now.side_effect = lambda _: clock
+        mocked.fromisoformat.side_effect = datetime.fromisoformat
+        try:
+            result = await ws_request(
+                ws, action, entry.entry_id, resources="new.example", tunnel="US"
+            )
+        finally:
+            entry.runtime_data = coordinator
+    assert crossed
+    assert not result["success"]
+    assert result["error"]["code"] == (
+        "target_metadata_stale" if change == "expiry" else "inspector_stale"
+    )
+    if action != "refresh":
+        client.read.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "boundary", ["filtered_records", "target_options", "proposal_context"]
+)
+async def test_inventory_rejects_mixed_generations_during_each_executor(
+    hass, panel_entry, hass_ws_client, boundary
+):
+    from custom_components.deeper_smarttunnel import panel
+
+    entry, client = panel_entry
+    coordinator = entry.runtime_data
+    captured = replace(snapshot(), firmware="1.2.3")
+    coordinator.async_set_updated_data(captured)
+    ws = await hass_ws_client(hass)
+    original_executor = hass.async_add_executor_job
+    crossed = False
+
+    async def executor(target, *args):
+        nonlocal crossed
+        result = await original_executor(target, *args)
+        if target is getattr(panel, boundary):
+            crossed = True
+            # Same last_success, different immutable data and firmware.
+            coordinator.data = replace(captured, routes=(), firmware="9.9.9")
+        return result
+
+    with patch.object(hass, "async_add_executor_job", side_effect=executor):
+        result = await ws_request(ws, "inventory", entry.entry_id)
+    assert crossed and result["error"]["code"] == "inspector_stale"
+    # Next cached request works, consistently using the new data throughout.
+    consistent = await ws_request(ws, "inventory", entry.entry_id)
+    assert consistent["success"]
+    data = consistent["result"]
+    assert data["rows"] == [] and data["firmware"] == "9.9.9"
+    assert data["proposal_context"] == proposal_context(coordinator.data)
+    assert data["merge_targets"][0]["country"] == "US"
+    client.read.assert_not_awaited()
+
+
+async def test_expired_options_do_not_block_cached_inventory(
+    hass, panel_entry, hass_ws_client
+):
+    entry, client = panel_entry
+    captured = snapshot(when=datetime.now(UTC) - timedelta(seconds=301))
+    entry.runtime_data.async_set_updated_data(captured)
+    ws = await hass_ws_client(hass)
+    result = await ws_request(ws, "inventory", entry.entry_id)
+    assert result["success"] and result["result"]["available"]
+    assert result["result"]["rows"]
+    assert all(not t["available"] for t in result["result"]["merge_targets"])
+    assert {t["error"] for t in result["result"]["merge_targets"]} == {
+        "target_metadata_stale"
+    }
+    client.read.assert_not_awaited()
+
+
+async def test_cached_inventory_preserves_captured_metadata_across_countdown_tick(
+    hass, panel_entry, hass_ws_client
+):
+    from custom_components.deeper_smarttunnel import panel
+
+    entry, client = panel_entry
+    coordinator = entry.runtime_data
+    coordinator.async_set_updated_data(snapshot())
+    ws = await hass_ws_client(hass)
+    original_executor = hass.async_add_executor_job
+    original_view = coordinator.reinitialize.view
+    remaining = 10
+
+    def view(firmware):
+        return {**original_view(firmware), "retry_after": remaining}
+
+    async def executor(target, *args):
+        nonlocal remaining
+        result = await original_executor(target, *args)
+        if target is panel.encode_cached_response:
+            remaining = 9
+        return result
+
+    with (
+        patch.object(coordinator.reinitialize, "view", side_effect=view),
+        patch.object(hass, "async_add_executor_job", side_effect=executor),
+    ):
+        result = await ws_request(ws, "inventory", entry.entry_id)
+    assert result["success"]
+    assert result["result"]["reinitialize"]["retry_after"] == 10
+    assert remaining == 9
+    client.read.assert_not_awaited()

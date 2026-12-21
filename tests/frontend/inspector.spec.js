@@ -314,3 +314,102 @@ test("P0 stale metadata disables proposal and backend independently rejects forg
     }),
   ).toBeEnabled();
 });
+
+for (const reason of ["context", "expiry", "transport", "cache_error"]) {
+  test(`P0 stale Preview UI and downloaded JSON agree: ${reason}`, async ({
+    page,
+  }) => {
+    const { panel } = await open(page);
+    await panel.evaluate((e) => e.navigate("inspector"));
+    await expect.poll(() => panel.evaluate((e) => e.busy)).toBe(false);
+    await panel
+      .locator('[data-focus="inspector-text"]')
+      .fill("stale-preview.example");
+    await panel.evaluate((e) => {
+      e.inspectorTunnel = "US";
+      e.render();
+    });
+    await panel
+      .getByRole("button", {
+        name: "Calculate scoped Merge Preview",
+        exact: true,
+      })
+      .click();
+    await expect
+      .poll(() => panel.evaluate((e) => !!e.inspectorPreview))
+      .toBe(true);
+    // Export has to check time/context at click, even without a render tick.
+    const downloadEvent = page.waitForEvent("download");
+    const state = await panel.evaluate((e, reason) => {
+      e.reviewSnapshot = e.data;
+      if (reason === "context")
+        e.data = { ...e.data, proposal_context: "different-typed-snapshot" };
+      if (reason === "expiry")
+        e.inspectorPreview.target_metadata.observed_at = new Date(
+          Date.now() - 301000,
+        ).toISOString();
+      if (reason === "transport") e.haConnected = false;
+      if (reason === "cache_error") e.cacheError = "inspector_stale";
+      const expected = {
+        context: "proposal_context_changed",
+        expiry: "target_metadata_expired",
+        transport: "ha_transport_unavailable",
+        cache_error: "cached_inventory_error",
+      }[reason];
+      // Same JS turn: no timer/WS reply can repair the injected stale state
+      // between the click-time check and serialization. Polling stays enabled.
+      e.shadowRoot.querySelector('[data-action="report"]').click();
+      e.render();
+      return {
+        expected,
+        staleNotice: e.shadowRoot.querySelector("[data-preview-stale]")
+          ?.textContent,
+      };
+    }, reason);
+    const report = JSON.parse(
+      readFileSync(await (await downloadEvent).path(), "utf8"),
+    );
+    expect(report.stale).toBe(true);
+    expect(report.freshness.stale).toBe(true);
+    expect(report.freshness.reasons).toContain(state.expected);
+    if (reason === "cache_error")
+      expect(report.freshness.reasons).not.toContain(
+        "ha_transport_unavailable",
+      );
+    expect(report.freshness.scope).toBe("cached_inventory_and_local_clock");
+    expect(report.export_capabilities.import_ready).toBe(false);
+    expect(report.additions[0].domain).toBe("stale-preview.example");
+    expect(state.staleNotice).toContain("Stale data");
+    // An unchanged observed refresh is not itself a content change.
+    const recovered = await panel.evaluate((e) => {
+      e.data = e.reviewSnapshot;
+      e.haConnected = true;
+      e.cacheError = "";
+      e.data = { ...e.data, last_success: new Date().toISOString() };
+      e.render();
+      return e.diagnosticReport(e.inspectorPreview);
+    });
+    expect(recovered.stale).toBe(reason === "expiry");
+    if (reason === "expiry") {
+      expect(recovered.freshness.reasons).toEqual(["target_metadata_expired"]);
+      // A newer cache timestamp must not renew old evidence. Explicitly
+      // recalculate against the current cache; no device read is added.
+      await panel
+        .getByRole("button", {
+          name: "Calculate scoped Merge Preview",
+          exact: true,
+        })
+        .click();
+      await expect
+        .poll(() =>
+          panel.evaluate(
+            (e) => e.inspectorPreviewFreshness(e.inspectorPreview).stale,
+          ),
+        )
+        .toBe(false);
+    } else {
+      expect(recovered.freshness.reasons).toEqual([]);
+    }
+    await expect(panel.locator("[data-preview-stale]")).toHaveCount(0);
+  });
+}

@@ -2,6 +2,10 @@
 
 ## 0.1.8-alpha (unreleased)
 
+- Stabilize PR #30 async boundaries: coherent captured inventory metadata and a
+  final snapshot/expiry fence immediately before WS enqueue. Scoped Preview
+  diagnostic JSON and UI share a click-time freshness status; no extra reads.
+
 - Fix Inspector scoped Merge Preview: resolve the complete region/country/tunnel
   tuple from fresh per-device listTunnels evidence; never inherit old geography.
 - Replace manual region/country overrides with one validated target selector.

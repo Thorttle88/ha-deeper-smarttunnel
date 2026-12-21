@@ -48,6 +48,25 @@ class TargetAssignment:
     max_age_seconds: int = MAX_METADATA_AGE
 
 
+def metadata_timestamp(observation, *, now=None):
+    """One O(1) freshness policy, also used immediately before WS enqueue."""
+    now = now or datetime.now(UTC)
+    if observation.stale:
+        raise TargetMetadataError("stale")
+    if observation.status != "available" or observation.error:
+        raise TargetMetadataError("missing")
+    try:
+        timestamp = datetime.fromisoformat(observation.last_success)
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            raise ValueError
+        age = (now - timestamp).total_seconds()
+    except (TypeError, ValueError, OverflowError):
+        raise TargetMetadataError("missing") from None
+    if age < 0 or age > MAX_METADATA_AGE:
+        raise TargetMetadataError("stale")
+    return timestamp
+
+
 def resolve_target(snapshot, category, tunnel, region="", country="", *, now=None):
     """Resolve a complete tuple only from one fresh per-device observation.
 
@@ -69,20 +88,8 @@ def resolve_target(snapshot, category, tunnel, region="", country="", *, now=Non
     if len(snapshot.tunnels) != len(set(snapshot.tunnels)):
         raise TargetMetadataError("ambiguous")
     observation = snapshot.tunnel_details
-    if observation.stale:
-        raise TargetMetadataError("stale")
-    if observation.status != "available" or observation.error:
-        raise TargetMetadataError("missing")
     now = now or datetime.now(UTC)
-    try:
-        timestamp = datetime.fromisoformat(observation.last_success)
-        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
-            raise ValueError
-        age = (now - timestamp).total_seconds()
-    except (TypeError, ValueError, OverflowError):
-        raise TargetMetadataError("missing") from None
-    if age < 0 or age > MAX_METADATA_AGE:
-        raise TargetMetadataError("stale")
+    timestamp = metadata_timestamp(observation, now=now)
     rows = observation.value
     if not isinstance(rows, tuple) or any(type(r) is not TunnelInfo for r in rows):
         raise TargetMetadataError("missing")

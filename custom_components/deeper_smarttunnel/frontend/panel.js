@@ -2679,20 +2679,14 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       ),
     );
     if (this.inspectorPreview) {
-      if (
-        this.inspectorPreview.proposal_context !==
-          this.data?.proposal_context ||
-        !selectedTarget?.available ||
-        Date.now() -
-          Date.parse(this.inspectorPreview.target_metadata?.observed_at) >
-          (this.inspectorPreview.target_metadata?.max_age_seconds || 0) *
-            1000 ||
-        !Number.isFinite(
-          Date.parse(this.inspectorPreview.target_metadata?.observed_at),
-        ) ||
-        this.data?.stale
-      )
-        main.append(el("p", { class: "notice" }, this.t("stale")));
+      if (this.inspectorPreviewFreshness(this.inspectorPreview).stale)
+        main.append(
+          el(
+            "p",
+            { class: "notice", "data-preview-stale": "" },
+            this.t("stale"),
+          ),
+        );
       main.append(
         el(
           "p",
@@ -2710,6 +2704,50 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         );
       this.previewView(main, this.inspectorPreview, false);
     }
+  }
+  inspectorPreviewFreshness(report, now = Date.now()) {
+    const reasons = [];
+    if (report.stale) reasons.push("source_stale");
+    if (!this.haConnected) reasons.push("ha_transport_unavailable");
+    if (this.cacheError) reasons.push("cached_inventory_error");
+    if (!this.data?.available || this.data.stale)
+      reasons.push("cached_inventory_stale");
+    if (report.provenance?.entry_id !== this.entry)
+      reasons.push("device_changed");
+    if (
+      !report.proposal_context ||
+      report.proposal_context !== this.data?.proposal_context
+    )
+      reasons.push("proposal_context_changed");
+    const target = this.data?.merge_targets?.find(
+      (t) => t.tunnel === report.target_metadata?.tunnel,
+    );
+    if (!target?.available) reasons.push("target_metadata_unavailable");
+    const observed = Date.parse(report.target_metadata?.observed_at);
+    const maxAge = report.target_metadata?.max_age_seconds;
+    if (
+      !Number.isFinite(observed) ||
+      !Number.isFinite(maxAge) ||
+      maxAge <= 0 ||
+      now < observed ||
+      now - observed > maxAge * 1000
+    )
+      reasons.push("target_metadata_expired");
+    return {
+      stale: reasons.length > 0,
+      reasons,
+      checked_at: new Date(now).toISOString(),
+      scope: "cached_inventory_and_local_clock",
+    };
+  }
+  diagnosticReport(report) {
+    if (
+      !report.target_metadata ||
+      report.provenance?.source !== "coordinator_cache"
+    )
+      return report;
+    const freshness = this.inspectorPreviewFreshness(report);
+    return { ...report, stale: freshness.stale, freshness };
   }
   previewView(main, report, showBoundary = true) {
     if (showBoundary && report.export_capabilities?.kind === "diagnostic")
@@ -2747,7 +2785,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         this.button("report", () =>
           this.save(
             JSON.stringify(
-              report,
+              this.diagnosticReport(report),
               (key, value) =>
                 key === "_deeper_smarttunnel_response" ? undefined : value,
               2,
