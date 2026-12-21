@@ -359,7 +359,6 @@ for (const reason of ["context", "expiry", "transport", "cache_error"]) {
       // Same JS turn: no timer/WS reply can repair the injected stale state
       // between the click-time check and serialization. Polling stays enabled.
       e.shadowRoot.querySelector('[data-action="report"]').click();
-      e.render();
       return {
         expected,
         staleNotice: e.shadowRoot.querySelector("[data-preview-stale]")

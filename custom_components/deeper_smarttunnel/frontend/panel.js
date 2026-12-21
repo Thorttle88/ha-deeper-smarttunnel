@@ -2782,17 +2782,19 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           { class: "muted" },
           `${this.t("fingerprint")}: ${report.fingerprint || "—"}`,
         ),
-        this.button("report", () =>
+        this.button("report", () => {
+          const diagnostic = this.diagnosticReport(report);
+          if (diagnostic !== report) this.render();
           this.save(
             JSON.stringify(
-              this.diagnosticReport(report),
+              diagnostic,
               (key, value) =>
                 key === "_deeper_smarttunnel_response" ? undefined : value,
               2,
             ),
             "deeper-diff.json",
-          ),
-        ),
+          );
+        }),
       ),
     );
     main.append(
