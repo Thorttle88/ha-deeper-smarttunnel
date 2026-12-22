@@ -4,3 +4,7 @@ ruff==0.14.10
 
 # Native HA frontend for panel lifecycle and browser integration tests.
 home-assistant-frontend==20261125.4
+
+# HA test fixtures patch habluetooth.util.recover_adapter (removed in 10.x).
+# Pin the compatible fixture API; keep Bluetooth plugins/fixtures enabled.
+habluetooth==7.2.2

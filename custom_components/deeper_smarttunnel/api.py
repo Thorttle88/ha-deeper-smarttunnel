@@ -4,6 +4,7 @@ import asyncio
 import json
 import ssl
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from time import monotonic
 
 import aiohttp
@@ -445,6 +446,7 @@ class AtomOSClient:
     async def _read_inventory(self):
         """Fail closed if completeness cannot be proved; no inferred empty lists."""
         routes = await self._read_section(Category.SMART_DOMAIN, WHITELIST)
+        tunnel_read_started = datetime.now(UTC).isoformat()
         tunnels = await self._request("GET", TUNNELS)
         check_business_error(tunnels)
         try:
@@ -484,7 +486,9 @@ class AtomOSClient:
         dpn, node, details = self._operational
         if self.operational_inventory:
             try:
-                details = observed(tunnel_info(tunnels))
+                details = Observation(
+                    tunnel_info(tunnels), "available", tunnel_read_started
+                )
             except (ValueError, KeyError, TypeError, ApiError):
                 details = details.failed("unknown_response")
             observations = []

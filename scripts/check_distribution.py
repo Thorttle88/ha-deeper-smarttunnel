@@ -22,6 +22,7 @@ for name in (
     "identity.py",
     "query.py",
     "inspector.py",
+    "targets.py",
     "operational.py",
     "reinitialize.py",
     "category_csv.py",

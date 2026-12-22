@@ -110,3 +110,37 @@ sampled Smart Domain and 4/9 exhaustive Smart IP on AtomOS 2.0.7.h2 are evidence
 not constants or new-version hardware certification. Native logs remain v0.1.8;
 application diagnostics v0.1.9; rules/bulk/recovery/App Relocator sequencing and
 all identity/backup/controller/write approval gates preserved.
+
+
+## Current approved general specification — 2026-12-17 / Issue #29
+
+This table supersedes all earlier future-version sequencing above (including
+0.1.8 Logs). Historical checkpoints remain for provenance. General requirements:
+[consolidated specification](docs/specifications/project-development-2026-12-17.md).
+
+| Target | Scope / gate |
+| --- | --- |
+| 0.1.7-alpha | Merged #26/#28; Native Query, Inspector, identity and consistency checker. |
+| 0.1.8-alpha / P0 | Core owner acceptance passed 2026-12-21 ([scope and limits](docs/P0_TARGET_METADATA.md#hardware-acceptance)) on 61a48a5. Authoritative tuple resolver, one target selector, scoped Merge Preview and diagnostic/native-import boundary. No writes or Inspector redesign. |
+| 0.1.9-alpha / P1a | Immutable diagnostic snapshot context, bounded jobs, sequential batches <=20 up to100; preserve rate limit. Deadline contract reviewed first. |
+| 0.1.9-alpha / P1b | Unified Inspector, actual scroll stability, conflicts/source evidence, explicit row selection, compact table and local progress. |
+| 0.1.9-alpha / P1c | Diagnostic JSON/CSV/Markdown artifacts and safe redaction. |
+| P2, version TBD | One reusable session comparison model before dependent zone/DNS comparison; bounded storage/expiry design first. |
+| 0.1.10-alpha | Domain Zone Audit with label boundaries and scoped selection. |
+| 0.1.11-alpha | Explicit DNS Routing Audit; domain/IP assignment metric separate from exact-rule consistency. |
+| 0.1.12-alpha | Smart Route Logs deferred; safe non-consuming read, retention/privacy and separate approval gate. Not a prerequisite for profiles. |
+| 0.1.13-alpha / P3 design | Application resource diagnostics and profiles after stable diagnostics, reusing #8/#18. Profile import is local data, never native import. |
+| 0.2.0-alpha | Rule management only after separate write permission, identity/controller gates, verified retained backup and minimum safe recovery. |
+| 0.2.1-alpha | Bulk apply, reconciliation and restoration; minimum recovery must already precede 0.2.0 writes. |
+| 0.3.0-alpha | Own App Relocator through approved executor and ownership-aware profiles. |
+| Later | Hardware monitoring and automation, separately scoped. |
+
+P1a/b/c are successive PRs within one milestone, not mandatory releases.
+P0 does not fix outstanding scrolling or cross-generation Inspector/Query
+consistency. Native import-ready remains blocked (file bytes, semantics and
+lossless native fields unverified); 300-second target metadata policy is local,
+not firmware compatibility or write permission. VERIFIED_FIRMWARES stays empty.
+No auto merge, device writes, tags or releases.
+
+PR #30 final P0 stabilization: final WS enqueue fence and shared Preview UI/JSON
+freshness only. Full P1 snapshot/job/scroll redesign remains deferred.

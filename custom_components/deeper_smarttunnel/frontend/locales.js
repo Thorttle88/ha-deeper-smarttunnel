@@ -1,5 +1,9 @@
 export const translations = {
   en: {
+    target_diagnostic_boundary:
+      "Diagnostic data only. Native AtomOS import is blocked: file format, import semantics and lossless preservation are unverified.",
+    target_refresh_required:
+      "Fresh, complete tunnel metadata is required. Use Refresh to read configuration explicitly.",
     runtime_context_incomplete:
       "Runtime context is incomplete or stale; comparisons are unknown.",
     mixed_targets:
@@ -101,7 +105,7 @@ export const translations = {
       "Parent/subdomain relationship; matching behavior unverified",
     inspector_merge: "Scoped Merge proposal",
     inspector_scope:
-      "Choose the Smart category and explicit tunnel. Blank region/country preserve existing metadata; new rules use optional manual codes, never inferred. Other types are excluded; Direct rules remain untouched. Conflicts require separate review. No Apply, no deletions. Unchanged rows refer only to this resource list.",
+      "Choose the Smart category and one target tunnel. Region/country come only from fresh device metadata. Other types are excluded; Direct rules remain untouched. Conflicts require separate review. No Apply, no deletions. Unchanged rows refer only to this resource list.",
     inspector_preview: "Calculate scoped Merge Preview",
     inspector_excluded: "Resources of another type excluded",
     inspector_conflicts: "Resources requiring review",
@@ -390,6 +394,16 @@ export const translations = {
       reinit_protected_tunnel:
         "Selected or saved target/backup is protected. Choose a noncritical tunnel.",
       reinit_backup_required: "A complete verified local backup is required.",
+      target_metadata_missing:
+        "Target tunnel metadata is incomplete. Refresh configuration explicitly.",
+      target_metadata_stale:
+        "Target tunnel metadata has expired. Refresh configuration explicitly.",
+      target_metadata_ambiguous:
+        "Target tunnel metadata is ambiguous. No assignment was created.",
+      target_metadata_inconsistent:
+        "Target tunnel metadata is inconsistent with the snapshot or supplied fields.",
+      target_metadata_unsupported:
+        "This target or category is not supported for a Smart Merge proposal.",
     },
     sort: "Sort",
     sort_direction: "Sort direction",
@@ -692,6 +706,10 @@ export const translations = {
       "I have separate owner approval and verified firmware evidence for this device",
   },
   ru: {
+    target_diagnostic_boundary:
+      "Только диагностические данные. Импорт в AtomOS заблокирован: формат файла, семантика импорта и сохранность native-полей не подтверждены.",
+    target_refresh_required:
+      "Нужны свежие полные метаданные туннелей. Явно прочитайте конфигурацию кнопкой обновления.",
     runtime_context_incomplete:
       "Контекст состояния неполон или устарел; сравнения неизвестны.",
     mixed_targets:
@@ -792,7 +810,7 @@ export const translations = {
       "Связь домен/поддомен; поведение сопоставления не подтверждено",
     inspector_merge: "Предложение Merge для выбранных ресурсов",
     inspector_scope:
-      "Выберите категорию Smart и конкретный туннель. Пустые регион/страна сохраняют имеющиеся данные; для новых правил коды вводятся вручную, без предположений. Другие типы исключаются; Direct не изменяется. Конфликты требуют отдельного разбора. Без Apply и удалений. Неизменённые строки относятся только к этому списку ресурсов.",
+      "Выберите Smart-категорию и один целевой туннель. Регион и страна берутся только из свежих метаданных устройства. Другие типы исключаются; Direct-правила не затрагиваются. Конфликты требуют отдельного разбора. Без Apply и удалений. Неизменённые строки относятся только к этому списку ресурсов.",
     inspector_preview: "Рассчитать Merge Preview ресурсов",
     inspector_excluded: "Ресурсов другого типа исключено",
     inspector_conflicts: "Ресурсов требуют разбора",
@@ -1083,6 +1101,16 @@ export const translations = {
         "Выбранный, целевой или резервный туннель защищён. Выберите малозначимый туннель.",
       reinit_backup_required:
         "Требуется полная проверенная локальная резервная копия.",
+      target_metadata_missing:
+        "Метаданные целевого туннеля неполны. Явно обновите конфигурацию.",
+      target_metadata_stale:
+        "Метаданные целевого туннеля устарели. Явно обновите конфигурацию.",
+      target_metadata_ambiguous:
+        "Метаданные целевого туннеля неоднозначны. Назначение не создано.",
+      target_metadata_inconsistent:
+        "Метаданные целевого туннеля противоречат снимку или переданным полям.",
+      target_metadata_unsupported:
+        "Эта цель или категория не поддерживается для Smart Merge.",
     },
     sort: "Сортировка",
     sort_direction: "Порядок сортировки",
