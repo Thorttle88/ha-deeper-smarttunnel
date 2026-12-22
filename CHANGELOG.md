@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9-alpha (P1a, unreleased)
+
+- Share diagnostic snapshot IDs and distinguish read time from configuration and runtime changes.
+- Audit up to 100 explicit inputs in sequential batches of 20. Preserve observations on cancellation, drift or timeout. Show batch progress and retain the bounded category sample.
+- Existing read-only limits and native import restrictions remain.
+
 ## 0.1.8-alpha (unreleased)
 
 - Stabilize PR #30 async boundaries: coherent captured inventory metadata and a

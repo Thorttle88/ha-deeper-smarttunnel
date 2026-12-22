@@ -1,7 +1,6 @@
 """Admin-only native HA panel and bounded, authenticated WebSocket operations."""
 
 import asyncio
-import hashlib
 import json
 from dataclasses import asdict
 from pathlib import Path
@@ -250,6 +249,7 @@ async def panel_command(hass, connection, msg):
                 result = await manager.cancel(msg["audit_id"], connection.user.id)
             else:
                 result = await manager.status(msg["audit_id"], connection.user.id)
+                cache_guard = (coordinator.data, metadata(coordinator))
                 if action == "audit_export":
                     result = {
                         "content": await hass.async_add_executor_job(
@@ -263,8 +263,9 @@ async def panel_command(hass, connection, msg):
         elif action in {"inspect", "inspect_preview"}:
             snapshot = coordinator.data
             state = metadata(coordinator)
+            cache_guard = (snapshot, state)
+            stamp = await coordinator.audit.stamp(snapshot, state["last_success"])
             if action == "inspect_preview":
-                cache_guard = (snapshot, state)
                 if state["stale"]:
                     raise InspectorError("stale")
                 result = await hass.async_add_executor_job(
@@ -281,13 +282,7 @@ async def panel_command(hass, connection, msg):
                     "entry_id": entry.entry_id,
                     "snapshot_read_at": state["last_success"],
                     "source": "coordinator_cache",
-                    "snapshot_id": hashlib.sha256(
-                        (
-                            entry.entry_id
-                            + str(state["last_success"])
-                            + result["proposal_context"]
-                        ).encode()
-                    ).hexdigest(),
+                    "snapshot_id": stamp["snapshot_id"],
                 }
             else:
                 result = await hass.async_add_executor_job(
@@ -299,7 +294,7 @@ async def panel_command(hass, connection, msg):
                 if action == "inspect_preview":
                     raise InspectorError("stale")
                 state["stale"] = True
-            result.update(state)
+            result.update(state, diagnostic_snapshot=stamp)
         elif action.startswith("tunnel_"):
             manager = coordinator.reinitialize
             if action == "tunnel_state":
@@ -508,6 +503,9 @@ async def panel_command(hass, connection, msg):
                         {r.country for r in section.records if hasattr(r, "country")}
                     ),
                     **statistics(snapshot),
+                    "diagnostic_snapshot": await coordinator.audit.stamp(
+                        snapshot, state["last_success"]
+                    ),
                     "merge_targets": await hass.async_add_executor_job(
                         target_options, snapshot
                     ),
@@ -551,6 +549,8 @@ async def panel_command(hass, connection, msg):
                 or not metadata_matches(captured_state, coordinator)
             ):
                 raise InspectorError("stale")
+            if action in {"audit_status", "audit_export"}:
+                manager._validate(msg["audit_id"], connection.user.id)
             if action == "inspect_preview" or any(
                 target["available"] for target in result.get("merge_targets", ())
             ):

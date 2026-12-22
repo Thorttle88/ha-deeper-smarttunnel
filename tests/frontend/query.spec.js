@@ -179,3 +179,42 @@ test("Late audit start is cancelled at its original entry after context changes"
     expect(result.cancelled).toBe(true);
   }
 });
+
+test("P1a sequential batches keep input, progress and baseline on export", async ({
+  page,
+}) => {
+  const panel = await open(page);
+  const text = Array.from(
+    { length: 21 },
+    (_, i) => "batch" + i + ".example",
+  ).join("\n");
+  const input = panel.locator('[data-focus="inspector-text"]');
+  await input.fill(text);
+  await panel.locator('[data-action="inspect"]').click();
+  await expect
+    .poll(() =>
+      panel.evaluate((e) => e.inspection?.diagnostic_snapshot?.snapshot_id),
+    )
+    .toBeTruthy();
+  await panel.locator('[data-action="audit_start"]').click();
+  await expect(panel.locator("[data-audit-progress]")).toContainText(
+    "Batch 1/2",
+  );
+  await expect
+    .poll(() => panel.evaluate((e) => e.auditReport?.state), { timeout: 45000 })
+    .toBe("completed");
+  await expect(panel.locator("[data-audit-progress]")).toContainText(
+    "Batch 2/2",
+  );
+  await expect(input).toHaveValue(text);
+  const download = page.waitForEvent("download");
+  await panel.locator('[data-action="audit_export"]').click();
+  const report = JSON.parse(
+    readFileSync(await (await download).path(), "utf8"),
+  );
+  expect(report.batches.map((b) => b.size)).toEqual([20, 1]);
+  expect(report.counts.checked).toBe(21);
+  expect(report.before.snapshot_id).toHaveLength(64);
+  expect(report.before.fingerprint).toBe(report.after.fingerprint);
+  expect(new Set(report.rows.map((r) => r.resource)).size).toBe(21);
+});

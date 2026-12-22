@@ -266,3 +266,12 @@ Issue #27 refresh: upstream HEADs rechecked, eneasz 9454b57d9a044a2a9af484d38e6c
 Refetched upstream heads: eneasz/ha-deeper-connect `9454b57d9a044a2a9af484d38e6c60e622bdaea8` (MIT); lReDragol/deeper-router-api-research `0e13ea9c08257cd63b5576e713e0fcec4e5aecd0` (MIT research, vendor assets excluded). Reviewed current source, relogin tests, location helpers, history/license and issue evidence in Stage A; no new revision since audit. Deeper Tools 4.1 raw SHA256 `32f6cdea057624ee060d5a8586551e9c7fbd9bf4c3c7907e97293fe1a0368ac3`: hardcoded map/active-node choices not copied. Native domain consumer SHA256 `f045d14feb09797b545ef0da86a6ae71822bd21af505409863834aa30f2dbf82`; IP consumer `b2f83cd2be04cde155cf989602b06d3872625d46cb43b04aaeae2bbc9740a61c`. Add/edit consumers send resource+tunnel / old+new tunnel, not proof of four-field CSV import semantics. listTunnels/listTunnelOptions source fields are evidence candidates; only existing listTunnels runtime read used. Native multipart/download endpoints were not invoked. Official domain/IP guides describe UI target choice, not native file bytes or duplicate/update/replace semantics. No proprietary assets copied.
 
 Stage A reports: Issue #29 comments 7806364350 and 7806378682; review7806690145 and full hardware supplement7806944024. Reused #18 offline research/#23 inventory/#27-28 Query boundaries, without importing all PR20 or claiming a Gemini cause. See P0_TARGET_METADATA.md for remaining evidence gaps.
+
+## P1a · 2026-12-22
+
+Rechecked GitHub HEADs for eneasz/ha-deeper-connect and lReDragol/deeper-router-api-research.
+Both match the P0 pins above. Revisited client locking and the native
+assets__index.DstDD4yz.js single-resource routingAddress caller (same SHA256
+as the Issue 27 audit). The local Deeper Tools asset still matches the 4.1
+digest above. No vendor bulk contract inferred. Batching is local orchestration
+of existing validated calls. No vendor files included.

@@ -2,7 +2,7 @@
 
 <img src="assets/icon.png" alt="Deeper SmartTunnel Manager" width="96" height="96">
 
-**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.8-alpha, read-only by default**: no routing writes, reboot, DPN-mode changes or configuration restore. The single-tunnel reinitialization executor/UI is blocked until separate firmware acceptance (no firmware approved in this build) and per-device opt-in. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
+**Local control. Smart routing.** Independent Home Assistant custom integration for local AtomOS inventory. **v0.1.9-alpha, read-only by default**: no routing writes, reboot, DPN-mode changes or configuration restore. The single-tunnel reinitialization executor/UI is blocked until separate firmware acceptance (no firmware approved in this build) and per-device opt-in. Not a Supervisor add-on. No MQTT, additional containers, cloud or CDN required at runtime.
 
 Test baselines: **HA Core 2026.10.4 and 2026.12.0 / Python 3.14**, aiohttp 3.14.5. Tests use synthetic data, including local HTTPS servers. Owner diagnostic scripts in HA Core 2026.12.0 confirmed ThreadedResolver and RSA login with a session cookie, 12 tunnels and whitelist total 1053. Installation and hardware validation **of this new integration version remain pending**; earlier browser pagination still has its documented interceptor caveat. No firmware compatibility is claimed. See [API evidence levels](ATOMOS_API.md).
 
@@ -139,3 +139,5 @@ Unified 0.1.6-alpha acceptance build: [installation and hardware checklist](docs
 Native Query / Route Consistency Checker (0.1.7-alpha): [usage, contracts, limits, installation and acceptance](docs/NATIVE_QUERY.md). Explicit read-only domain/IPv4 audits; no actual traffic or cause claims.
 
 P0 0.1.8-alpha: one evidence-backed target selector and complete assignment tuple; native import stays blocked. See [contract, installation, rollback and acceptance](docs/P0_TARGET_METADATA.md).
+
+P1a — [Native Query](docs/NATIVE_QUERY.md#p1a-acceptance) accepts 100 explicit inputs in sequential batches of up to 20. Partial observations remain provisional.

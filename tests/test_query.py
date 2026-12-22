@@ -450,3 +450,203 @@ def test_unknown_sample_is_not_empty_configuration(status, code):
     with pytest.raises(AuditError) as err:
         selection(snapshot, "", "smart_ip", "")
     assert err.value.category == code
+
+
+@pytest.mark.parametrize("size", [1, 19, 20, 21, 25, 42, 99, 100])
+async def test_p1a_bounded_explicit_job(panel_entry, size):
+    entry, client = panel_entry
+    manager = entry.runtime_data.audit
+    client.query.side_effect = observed
+    values = [f"n{i}.example" for i in range(size)]
+    job = await manager.start("owner", "\n".join(values))
+    await manager.task
+    report = await manager.status(job["id"], "owner")
+    assert report["verification"] == "unchanged"
+    assert report["counts"]["checked"] == size
+    assert report["batch"] == report["batch_count"] == (size + 19) // 20
+    assert [b["size"] for b in report["batches"]] == [
+        min(20, size - i) for i in range(0, size, 20)
+    ]
+    assert all(b["finished"] for b in report["batches"])
+    assert client.read.await_count == report["batch_count"] + 1
+    assert [c.args[0] for c in client.query.await_args_list] == values
+    assert report["before"]["snapshot_id"] != report["after"]["snapshot_id"]
+    assert report["before"]["fingerprint"] == report["after"]["fingerprint"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "\n".join(f"n{i}.example" for i in range(101)),
+        r"escaped\.example",
+        "bad:port",
+        "2001:db8::1",
+    ],
+)
+async def test_p1a_reject_invalid_without_io(panel_entry, text):
+    entry, client = panel_entry
+    with pytest.raises(ValueError):
+        await entry.runtime_data.audit.start("admin", text or "   ")
+    client.read.assert_not_awaited()
+    client.query.assert_not_awaited()
+
+
+async def test_p1a_normalized_duplicate_on_boundary(panel_entry):
+    entry, client = panel_entry
+    manager = entry.runtime_data.audit
+    client.query.side_effect = observed
+    values = [
+        "\ufeff BÜCHER.example. ",
+        *[f"n{i}.example" for i in range(19)],
+        "xn--bcher-kva.example",
+        "192.0.2.1",
+    ]
+    await manager.start("admin", "\n".join(values))
+    await manager.task
+    assert client.query.await_count == 21
+    assert manager.report["rows"][0]["resource"] == "xn--bcher-kva.example"
+
+
+@pytest.mark.parametrize("case", ["cancel", "checkpoint", "transient", "unchanged"])
+async def test_p1a_partial_observations(panel_entry, case):
+    entry, client = panel_entry
+    coordinator = entry.runtime_data
+    manager = coordinator.audit
+    original = coordinator.data
+    changed = replace(
+        original,
+        routes=original.routes
+        + tuple(Route(f"added{i}.example", "EUN", "LV", "US") for i in range(7)),
+    )
+    started = asyncio.Event()
+
+    async def query(value):
+        if value == "n20.example" and case == "cancel":
+            started.set()
+            await asyncio.Event().wait()
+        if value == "n19.example" and case in {"transient", "unchanged"}:
+            coordinator.async_set_updated_data(
+                changed if case == "transient" else replace(original)
+            )
+            coordinator.async_set_updated_data(original)
+        return observed(value)
+
+    client.query.side_effect = query
+    if case == "checkpoint":
+        client.read.side_effect = [original, changed]
+    job = await manager.start("admin", "\n".join(f"n{i}.example" for i in range(42)))
+    if case == "cancel":
+        await asyncio.wait_for(started.wait(), 5)
+        await manager.cancel(job["id"], "admin")
+    else:
+        await manager.task
+    report = await manager.status(job["id"], "admin")
+    if case == "unchanged":
+        assert report["verification"] == "unchanged"
+        assert report["counts"]["checked"] == 42
+        return
+    assert report["stale"] and not report["runtime_verified"]
+    assert report["counts"]["unchecked"] == 22 and report["counts"]["unknown"] == 20
+    assert all(r["query"] for r in report["rows"][:20])
+    assert report["verification"] == (
+        "incomplete" if case == "cancel" else "configuration_changed"
+    )
+    assert client.query.await_count == (21 if case == "cancel" else 20)
+
+
+async def test_p1a_batch_timeout_preserves_first(panel_entry):
+    entry, client = panel_entry
+    manager = entry.runtime_data.audit
+
+    async def query(value):
+        if value == "second.example":
+            await asyncio.Event().wait()
+        return observed(value)
+
+    client.query.side_effect = query
+    with patch("custom_components.deeper_smarttunnel.query.BATCH_TIMEOUT", 0.05):
+        job = await manager.start(
+            "admin", "first.example\nsecond.example\nthird.example"
+        )
+        await manager.task
+    report = await manager.status(job["id"], "admin")
+    assert report["error"] == "timeout"
+    assert report["rows"][0]["query"] and report["counts"]["unchecked"] == 2
+    assert report["stale"] and client.query.await_count == 2
+
+
+async def test_p1a_related_views_share_stamp(hass, panel_entry, hass_ws_client):
+    from test_targets import snapshot
+
+    entry, client = panel_entry
+    ws = await hass_ws_client(hass)
+    entry.runtime_data.async_set_updated_data(snapshot())
+    identifiers = []
+    for action in ("inventory", "inspect", "inspect_preview"):
+        result = (
+            await ws_request(
+                ws, action, entry.entry_id, resources="new.example", tunnel="US"
+            )
+        )["result"]
+        identifiers.append(result["diagnostic_snapshot"]["snapshot_id"])
+        if action == "inspect_preview":
+            assert result["provenance"]["snapshot_id"] == identifiers[-1]
+    assert len(set(identifiers)) == 1
+    client.read.assert_not_awaited()
+
+
+async def test_p1a_known_alias_excludes_second_job(hass, panel_entry):
+    from custom_components.deeper_smarttunnel.query import AuditManager
+
+    entry, client = panel_entry
+    coordinator = entry.runtime_data
+    coordinator.identity.digest = "synthetic-private-binding"
+    other = AuditManager(hass, MagicMock(entry_id="alias"), coordinator)
+    started = asyncio.Event()
+
+    async def query(value):
+        started.set()
+        await asyncio.Event().wait()
+
+    client.query.side_effect = query
+    job = await coordinator.audit.start("owner", "n.example")
+    await asyncio.wait_for(started.wait(), 5)
+    with pytest.raises(AuditError, match="busy"):
+        await other.start("other", "n.example")
+    report = await coordinator.audit.cancel(job["id"], "owner")
+    assert coordinator.identity.digest not in str(report)
+    assert report["finished"]
+    assert not coordinator.identity.registry.query_jobs
+    await other.close()
+
+
+@pytest.mark.parametrize("action", ["inspect", "audit_status", "audit_export"])
+async def test_p1a_serialized_snapshot_replaced(
+    hass, panel_entry, hass_ws_client, action
+):
+    from custom_components.deeper_smarttunnel import panel
+
+    entry, client = panel_entry
+    manager = entry.runtime_data.audit
+    client.query.side_effect = observed
+    ws = await hass_ws_client(hass)
+    job = (
+        await ws_request(ws, "audit_start", entry.entry_id, resources="smart.example")
+    )["result"]
+    await manager.task
+    original = hass.async_add_executor_job
+
+    async def executor(fn, *args):
+        result = await original(fn, *args)
+        if fn is panel.encode_cached_response:
+            entry.runtime_data.async_set_updated_data(
+                replace(entry.runtime_data.data, routes=())
+            )
+        return result
+
+    with patch.object(hass, "async_add_executor_job", side_effect=executor):
+        result = await ws_request(
+            ws, action, entry.entry_id, audit_id=job["id"], resources="smart.example"
+        )
+    assert result["error"]["code"] == "inspector_stale"

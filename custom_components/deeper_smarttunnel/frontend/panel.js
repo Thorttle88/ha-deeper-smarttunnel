@@ -2123,6 +2123,19 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       .map(([field, value]) => `${this.t(field)}: ${value}`)
       .join(" · ");
   }
+  snapshotMismatch(source) {
+    const current = this.data?.diagnostic_snapshot;
+    return (
+      !!source &&
+      (!current ||
+        [
+          "fingerprint",
+          "runtime_fingerprint",
+          "configuration_complete",
+          "runtime_complete",
+        ].some((key) => source[key] !== current[key]))
+    );
+  }
   clearAudit() {
     clearTimeout(this.auditTimer);
     this.auditTimer = null;
@@ -2141,6 +2154,9 @@ class DeeperSmartTunnelPanel extends HTMLElement {
         .catch(() => {});
   }
   async startAudit(resources = this.inspectorText) {
+    if (["preparing", "running", "verifying"].includes(this.auditReport?.state))
+      throw { code: "audit_busy" };
+    if (!resources && arguments.length === 0) throw { code: "audit_invalid" };
     this.clearAudit();
     const context = this.context(),
       entry = this.entry;
@@ -2169,7 +2185,15 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     this.scheduleAudit();
   }
   updateAuditReport(report) {
+    const previous = this.auditReport;
     this.auditReport = report;
+    if (
+      (report.before && !previous?.before) ||
+      (report.after && !previous?.after)
+    ) {
+      // Pull the shared coordinator generation without another AtomOS read.
+      void this.pollCache();
+    }
     const current = this.shadowRoot.querySelector('[data-ui-region="audit"]');
     if (!current || this.auditEntry !== this.entry || this.view !== "inspector")
       return;
@@ -2189,14 +2213,16 @@ class DeeperSmartTunnelPanel extends HTMLElement {
     )
       return;
     this.auditTimer = setTimeout(async () => {
-      const id = this.auditId;
+      const id = this.auditId,
+        previous = this.auditReport;
       try {
         if (this.haConnected === false) return;
         const report = await this.request("audit_status", { audit_id: id });
-        if (this.auditId === id) {
+        if (this.auditId === id && this.auditReport === previous) {
           this.updateAuditReport(report);
         }
       } catch (e) {
+        if (this.auditId !== id || this.auditReport !== previous) return;
         if (e.code === "audit_expired") this.clearAudit();
         if (!e.stale) this.fail(e);
       } finally {
@@ -2244,6 +2270,8 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       this.button("audit_sample", () => this.run(() => this.startAudit(""))),
     );
     main.append(toolbar);
+    if (this.error)
+      main.append(el("p", { class: "error", role: "alert" }, this.error));
     const report = this.auditReport;
     if (!report || this.auditEntry !== this.entry) return;
     const active = ["preparing", "running", "verifying"].includes(report.state);
@@ -2255,18 +2283,36 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           role: "status",
           "data-dom-key": "audit-progress",
         },
-        `${this.t(report.state)} · ${report.counts.checked}/${report.counts.selected} · ${this.t(report.verification)}`,
+        `${this.t(report.state)} · ${report.counts.checked}/${report.counts.selected} · ${this.t("audit_batch")} ${report.batch ?? 0}/${report.batch_count ?? 1} · ${this.t("audit_errors")}: ${report.counts.errors} · ${this.t(report.verification)}`,
       ),
     );
-    if (report.stale || this.data?.stale || this.haConnected === false)
+    if (report.error)
+      main.append(
+        el(
+          "p",
+          { class: "error" },
+          report.error === "timeout"
+            ? this.t("audit_timeout")
+            : translations[this.lang].errors[report.error] || this.t("error"),
+        ),
+      );
+    if (
+      report.stale ||
+      this.data?.stale ||
+      this.haConnected === false ||
+      this.cacheError ||
+      this.snapshotMismatch(report.before)
+    )
       main.append(el("p", { class: "notice" }, this.t("audit_provisional")));
     if (active)
       main.append(
         this.button("audit_cancel", () =>
           this.run(async () => {
-            this.auditReport = await this.request("audit_cancel", {
-              audit_id: this.auditId,
+            const id = this.auditId;
+            const cancelled = await this.request("audit_cancel", {
+              audit_id: id,
             });
+            if (id === this.auditId) this.auditReport = cancelled;
           }),
         ),
       );
@@ -2408,7 +2454,7 @@ class DeeperSmartTunnelPanel extends HTMLElement {
           if (row.assignment_missing)
             details.append(el("p", {}, this.t("audit_assignment_missing")));
           const code = row.query?.tunnel;
-          const known = this.data?.operational?.tunnels?.value?.find(
+          const known = report.before?.tunnels?.observations?.find(
             (t) => t.code === code,
           );
           if (known?.country) details.append(this.countryCell(known.country));
@@ -2509,7 +2555,9 @@ class DeeperSmartTunnelPanel extends HTMLElement {
       if (
         report.stale ||
         this.data?.stale ||
-        report.last_success !== this.data?.last_success
+        this.haConnected === false ||
+        this.cacheError ||
+        this.snapshotMismatch(report.diagnostic_snapshot)
       )
         main.append(el("p", { class: "notice" }, this.t("stale")));
       main.append(el("p", {}, this.t("inspector_unknown")));

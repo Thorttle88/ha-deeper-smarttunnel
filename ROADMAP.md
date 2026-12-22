@@ -121,8 +121,8 @@ This table supersedes all earlier future-version sequencing above (including
 | Target | Scope / gate |
 | --- | --- |
 | 0.1.7-alpha | Merged #26/#28; Native Query, Inspector, identity and consistency checker. |
-| 0.1.8-alpha / P0 | Core owner acceptance passed 2026-12-21 ([scope and limits](docs/P0_TARGET_METADATA.md#hardware-acceptance)) on 61a48a5. Authoritative tuple resolver, one target selector, scoped Merge Preview and diagnostic/native-import boundary. No writes or Inspector redesign. |
-| 0.1.9-alpha / P1a | Immutable diagnostic snapshot context, bounded jobs, sequential batches <=20 up to100; preserve rate limit. Deadline contract reviewed first. |
+| 0.1.8-alpha / P0 | Merged #30 at 27a051c. Core owner acceptance passed 2026-12-21 ([scope and limits](docs/P0_TARGET_METADATA.md#hardware-acceptance)) on 61a48a5. Authoritative tuple resolver, one target selector, scoped Merge Preview and diagnostic/native-import boundary. No writes or Inspector redesign. |
+| 0.1.9-alpha / P1a | [In review](docs/specifications/v0.1.9-alpha-p1a.md). Shared snapshot evidence, ≤100 inputs, ≤20 per batch, 60 s/batch and 300 s total. Owner hardware checks pending. |
 | 0.1.9-alpha / P1b | Unified Inspector, actual scroll stability, conflicts/source evidence, explicit row selection, compact table and local progress. |
 | 0.1.9-alpha / P1c | Diagnostic JSON/CSV/Markdown artifacts and safe redaction. |
 | P2, version TBD | One reusable session comparison model before dependent zone/DNS comparison; bounded storage/expiry design first. |
