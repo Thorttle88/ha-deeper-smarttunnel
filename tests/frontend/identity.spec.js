@@ -69,7 +69,7 @@ test("Unified 0.1.6 keeps Inspector usable while alias writes are quarantined", 
   page,
 }) => {
   const { panel } = await open(page);
-  await expect(panel.locator("header")).toContainText("0.1.8-alpha");
+  await expect(panel.locator("header")).toContainText("0.1.9-alpha");
   await panel.evaluate((e) => e.navigate("settings"));
   await expect(panel.locator("[data-identity]")).toContainText(
     "Duplicate device aliases",

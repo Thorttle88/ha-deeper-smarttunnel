@@ -13,7 +13,7 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .errors import ApiError, AuthenticationError, UnknownResponse
-from .inspector import resources
+from .inspector import MAX_RESOURCES, resources
 from .inventory import Category, firmware_version, record_key
 from .models import normalize_domain
 from .operational import DpnMode, TunnelInfo
@@ -25,7 +25,8 @@ QUERY_PATHS = {
 }
 MAX_BATCH = 20
 QUERY_INTERVAL = 1.0
-AUDIT_TIMEOUT = 180
+AUDIT_TIMEOUT = 300
+BATCH_TIMEOUT = 60
 REPORT_TTL = 600
 
 
@@ -135,22 +136,25 @@ def evidence(snapshot, kind, value, observation=None):
         "actual_route": "not_observed",
         "error": None,
     }
+    row["comparable"] = comparable
     if observation is not None:
-        meaning = query_meaning(observation, snapshot.tunnels)
-        row.update(query=asdict(observation), meaning=meaning, state="unknown")
-        if (
-            comparable
-            and expected in snapshot.tunnels
-            and meaning != "query_unverified"
-        ):
-            row["target_differs"] = expected != observation.tunnel
-            row["assignment_missing"] = not observation.user
-            row["state"] = (
-                "mismatching"
-                if row["target_differs"] or row["assignment_missing"]
-                else "matching"
-            )
+        classify(row, snapshot.tunnels, observation)
     return row
+
+
+def classify(row, tunnels, observation):
+    expected = row["expected"]
+    comparable = row["comparable"]
+    meaning = query_meaning(observation, tunnels)
+    row.update(query=asdict(observation), meaning=meaning, state="unknown")
+    if comparable and expected in tunnels and meaning != "query_unverified":
+        row["target_differs"] = expected != observation.tunnel
+        row["assignment_missing"] = not observation.user
+        row["state"] = (
+            "mismatching"
+            if row["target_differs"] or row["assignment_missing"]
+            else "matching"
+        )
 
 
 def runtime_complete(snapshot):
@@ -294,7 +298,7 @@ def snapshot_context(snapshot):
     }
 
 
-def selection(snapshot, text, category, tunnel):
+def selection(snapshot, text, category, tunnel, *, limit=MAX_BATCH):
     chosen = [Category(category)] if category != "all" else list(Category)
     eligible = {}
     counts = {}
@@ -332,7 +336,7 @@ def selection(snapshot, text, category, tunnel):
             if any(v is None for v in counts.values())
             else "empty"
         )
-    if len(values) > MAX_BATCH:
+    if len(values) > limit:
         raise AuditError("limit")
     return values, {
         "category": category,
@@ -371,6 +375,10 @@ def grouped(rows):
     return {key: summary(value) for key, value in result.items()}
 
 
+def job_selection(snapshot, text, category, tunnel):
+    return selection(snapshot, text, category, tunnel, limit=MAX_RESOURCES)
+
+
 class AuditManager:
     """One in-memory explicit job per entry, never persisted or auto-resumed."""
 
@@ -384,23 +392,66 @@ class AuditManager:
         self.expires = 0
         self.final_snapshot = None
         self.expiry_handle = None
+        self.binding = None
+        self.cached = None
+        self.pending = []
+
+    async def context(self, snapshot, read_at):
+        """One stamped observation shared by inventory, Inspector and Query."""
+        if self.cached and self.cached[0] is snapshot and self.cached[1] == read_at:
+            return self.cached[2]
+        context = await self.hass.async_add_executor_job(snapshot_context, snapshot)
+        context["read_at"] = read_at
+        context["snapshot_id"] = hashlib.sha256(
+            json.dumps(
+                [
+                    self.entry.entry_id,
+                    read_at,
+                    context["fingerprint"],
+                    context["runtime_fingerprint"],
+                ]
+            ).encode()
+        ).hexdigest()
+        if snapshot is self.coordinator.data:
+            self.cached = snapshot, read_at, context
+        return context
+
+    def _binding(self):
+        return self.coordinator.identity.digest
 
     async def start(self, owner, text="", category="all", tunnel=""):
         async with self.lock:
             if self.closed or self.task is not None and not self.task.done():
                 raise AuditError("busy")
             # Validate before scheduling; no query resources in logs/exceptions.
+            deadline = self.hass.loop.time() + AUDIT_TIMEOUT
             snapshot = self.coordinator.data
             values, scope = await self.hass.async_add_executor_job(
-                selection, snapshot, text, category, tunnel
+                job_selection, snapshot, text, category, tunnel
             )
-            if self.expiry_handle:
-                self.expiry_handle.cancel()
-            self.owner = owner
             initial_rows = await self.hass.async_add_executor_job(
                 lambda: [evidence(snapshot, *v) for v in values]
             )
+            if snapshot is not self.coordinator.data:
+                raise AuditError("busy")
+            # Reserve a known physical binding without holding a transport lock.
+            binding = self._binding()
+            registry = self.coordinator.identity.registry
+            if (
+                binding
+                and binding in registry.query_jobs
+                and not registry.query_jobs[binding].done()
+            ):
+                raise AuditError("busy")
+            if self.expiry_handle:
+                self.expiry_handle.cancel()
+            self.binding = binding
+            self.owner = owner
+            self.final_snapshot = None
             self.report = {
+                "batch": 0,
+                "batch_count": (len(values) + MAX_BATCH - 1) // MAX_BATCH,
+                "batches": [],
                 "id": uuid4().hex,
                 "entry_id": self.entry.entry_id,
                 "state": "preparing",
@@ -418,8 +469,16 @@ class AuditManager:
             }
             self.expires = monotonic() + REPORT_TTL + AUDIT_TIMEOUT
             self.task = self.hass.async_create_background_task(
-                self._run(values), "Deeper explicit query audit"
+                self._run(values, deadline, binding), "Deeper explicit query audit"
             )
+            if binding:
+                registry.query_jobs[binding] = self.task
+
+                def release(task):
+                    if registry.query_jobs.get(binding) is task:
+                        registry.query_jobs.pop(binding)
+
+                self.task.add_done_callback(release)
             return self._view()
 
     def _view(self):
@@ -433,11 +492,53 @@ class AuditManager:
         result["groups"] = grouped(result["rows"])
         return result
 
+    async def stamp(self, snapshot, read_at):
+        context = await self.context(snapshot, read_at)
+        return {
+            k: context[k]
+            for k in (
+                "snapshot_id",
+                "read_at",
+                "fingerprint",
+                "runtime_fingerprint",
+                "configuration_complete",
+                "runtime_complete",
+                "category_counts",
+            )
+        }
+
     async def _read(self):
         snapshot = await self.coordinator.client.read()
         self.coordinator.last_success = dt_util.utcnow()
         self.coordinator.async_set_updated_data(snapshot)
         return snapshot
+
+    def _observe_change(self):
+        # Bound retained intermediate generations, including A→B→A.
+        if len(self.pending) < 3:
+            self.pending.append(
+                self.coordinator.data if self.coordinator.last_update_success else None
+            )
+
+    async def _check_changes(self, binding):
+        if self._binding() != binding:
+            return "runtime_context_changed"
+        while self.pending:
+            if len(self.pending) >= 3:
+                return "incomplete"
+            changed = self.pending.pop(0)
+            if changed is None:
+                return "incomplete"
+            if self.cached and self.cached[0] is changed:
+                current = self.cached[2]
+            else:
+                current = await self.hass.async_add_executor_job(
+                    snapshot_context, changed
+                )
+            verification = context_verification(self.report["before"], current)
+            if verification != "unchanged":
+                return verification
+        return None
 
     def _unverified(self):
         self.report["runtime_verified"] = False
@@ -445,12 +546,21 @@ class AuditManager:
             if row["state"] != "unchecked":
                 row["state"] = "unknown"
 
-    async def _run(self, values):
+    async def _run(self, values, deadline, binding):
+        unsubscribe = None
         try:
-            async with asyncio.timeout(AUDIT_TIMEOUT):
+            async with asyncio.timeout_at(deadline):
+                if binding:
+                    ready = self.coordinator.identity.registry.query_ready.get(
+                        binding, 0
+                    )
+                    if ready > monotonic():
+                        await asyncio.sleep(ready - monotonic())
                 before = await self._read()
+                read_at = self.coordinator.last_success.isoformat()
+                unsubscribe = self.coordinator.async_add_listener(self._observe_change)
                 values, scope = await self.hass.async_add_executor_job(
-                    selection,
+                    job_selection,
                     before,
                     "\n".join(v for _, v in values),
                     self.report["scope"]["category"],
@@ -462,44 +572,63 @@ class AuditManager:
                     lambda: [evidence(before, *v) for v in values]
                 )
                 self.report.update(
-                    before=await self.hass.async_add_executor_job(
-                        snapshot_context, before
-                    ),
+                    before=await self.context(before, read_at),
                     scope=scope,
                     rows=initial_rows,
                     state="running",
                 )
-                for index, (kind, resource) in enumerate(values):
+                for offset in range(0, len(values), MAX_BATCH):
+                    if offset:
+                        # A boundary read is shared by the adjacent batches.
+                        boundary = await self._read()
+                        self.report["batches"][-1]["checkpoint"] = await self.context(
+                            boundary, self.coordinator.last_success.isoformat()
+                        )
+                        if drift := await self._check_changes(binding):
+                            self.report.update(
+                                state="completed", verification=drift, stale=True
+                            )
+                            self._unverified()
+                            return
+                    batch = values[offset : offset + MAX_BATCH]
+                    window = {
+                        "size": len(batch),
+                        "started": dt_util.utcnow().isoformat(),
+                        "finished": None,
+                    }
+                    self.report["batches"].append(window)
+                    self.report["batch"] += 1
                     try:
-                        observation = await self.coordinator.client.query(resource)
-                        self.report["rows"][
-                            index
-                        ] = await self.hass.async_add_executor_job(
-                            evidence, before, kind, resource, observation
+                        async with asyncio.timeout(BATCH_TIMEOUT):
+                            drift = await self._batch(before, batch, offset, binding)
+                    finally:
+                        window["finished"] = dt_util.utcnow().isoformat()
+                    if drift:
+                        self.report.update(
+                            state="completed", verification=drift, stale=True
                         )
-                    except AuthenticationError as err:
-                        self.report["rows"][index].update(
-                            state="unknown", error=err.category
-                        )
-                        raise
-                    except ApiError as err:
-                        self.report["rows"][index].update(
-                            state="unknown", error=err.category
-                        )
-                    except Exception:
-                        self.report["rows"][index].update(
-                            state="unknown", error="internal_error"
-                        )
-                        raise
+                        self._unverified()
+                        return
                 self.report["state"] = "verifying"
                 after = await self._read()
+                after_time = self.coordinator.last_success.isoformat()
+                unsubscribe()
+                unsubscribe = None
+                # The last notification is our own final read.
+                if self.pending and self.pending[-1] is after:
+                    self.pending.pop()
+                intermediate = await self._check_changes(binding)
                 self.final_snapshot = after
-                self.report["after"] = await self.hass.async_add_executor_job(
-                    snapshot_context, after
-                )
-                verification = context_verification(
+                self.report["after"] = await self.context(after, after_time)
+                verification = intermediate or context_verification(
                     self.report["before"], self.report["after"]
                 )
+                if (
+                    self.coordinator.data is not after
+                    or not self.coordinator.last_update_success
+                    or binding != self._binding()
+                ):
+                    verification = "incomplete"
                 same = verification == "unchanged"
                 self.report.update(
                     verification=verification,
@@ -527,7 +656,10 @@ class AuditManager:
             self._unverified()
             if isinstance(err, AuthenticationError):
                 self.entry.async_start_reauth(self.hass)
-            self.coordinator.async_set_update_error(UpdateFailed("Audit read failed"))
+            if not isinstance(err, TimeoutError):
+                self.coordinator.async_set_update_error(
+                    UpdateFailed("Audit read failed")
+                )
         except Exception:
             # Never include exception text/tracebacks or raw input in reports.
             self.report.update(
@@ -539,10 +671,46 @@ class AuditManager:
             )
             self._unverified()
         finally:
-            self.report["finished"] = dt_util.utcnow().isoformat()
-            self.expires = monotonic() + REPORT_TTL
-            if not self.closed:
-                self.expiry_handle = self.hass.loop.call_later(REPORT_TTL, self._expire)
+            if unsubscribe:
+                unsubscribe()
+            if binding:
+                # Protect the gap between jobs on different aliases, including
+                # cancellation during the bounded session recovery.
+                registry = self.coordinator.identity.registry
+                now = monotonic()
+                registry.query_ready = {
+                    k: v for k, v in registry.query_ready.items() if v > now
+                }
+                registry.query_ready[binding] = now + QUERY_INTERVAL
+            self.pending.clear()
+            self._finish()
+
+    def _finish(self):
+        self.report["finished"] = dt_util.utcnow().isoformat()
+        self.expires = monotonic() + REPORT_TTL
+        if not self.closed:
+            self.expiry_handle = self.hass.loop.call_later(REPORT_TTL, self._expire)
+
+    async def _batch(self, before, batch, offset, binding):
+        for index, (kind, resource) in enumerate(batch, offset):
+            if drift := await self._check_changes(binding):
+                return drift
+            try:
+                observation = await self.coordinator.client.query(resource)
+                # Commit the observation before any cancellable await.
+                row = self.report["rows"][index]
+                classify(row, before.tunnels, observation)
+            except AuthenticationError as err:
+                self.report["rows"][index].update(state="unknown", error=err.category)
+                raise
+            except ApiError as err:
+                self.report["rows"][index].update(state="unknown", error=err.category)
+            except Exception:
+                self.report["rows"][index].update(
+                    state="unknown", error="internal_error"
+                )
+                raise
+        return await self._check_changes(binding)
 
     def _expire(self):
         if self.expiry_handle:
@@ -567,8 +735,11 @@ class AuditManager:
     async def status(self, job_id, owner):
         async with self.lock:
             self._validate(job_id, owner)
-            if self.report["state"] == "completed":
-                if not self.coordinator.last_update_success:
+            if self.report["state"] == "completed" and self.report["after"] is not None:
+                if (
+                    not self.coordinator.last_update_success
+                    or self.binding != self._binding()
+                ):
                     self.report["stale"] = True
                 elif self.final_snapshot is not self.coordinator.data:
                     snapshot = self.coordinator.data
@@ -580,6 +751,11 @@ class AuditManager:
                         self.report.update(stale=True, verification=verification)
                     # Remember exactly what was hashed, not a newer cache object.
                     self.final_snapshot = snapshot
+                    if (
+                        snapshot is not self.coordinator.data
+                        or not self.coordinator.last_update_success
+                    ):
+                        self.report.update(stale=True, verification="incomplete")
                 if self.report["stale"]:
                     self._unverified()
             return self._view()
@@ -596,6 +772,7 @@ class AuditManager:
                         state="cancelled", verification="incomplete", stale=True
                     )
                     self._unverified()
+                    self._finish()
             return self._view()
 
     async def close(self):
@@ -612,4 +789,5 @@ class AuditManager:
                         state="cancelled", verification="incomplete", stale=True
                     )
                     self._unverified()
+            self.cached = None
             self.report = None

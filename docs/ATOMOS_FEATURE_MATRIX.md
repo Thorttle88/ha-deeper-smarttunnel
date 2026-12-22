@@ -111,3 +111,9 @@ Issue #27 / 0.1.7: explicit Native Query domain/IPv4 plus bounded configuration 
 ## P0 0.1.8-alpha / Issue #29
 
 Authoritative target tuple from existing listTunnels TunnelInfo, fresh <=300s (local policy), validated independently on backend. One selector; malformed optional metadata blocks proposals only. No new endpoint, hardcoded geography, activity inference, native import-ready or hardware certification. Typed backups are not lossless native configuration. P1 scrolling/global snapshot consistency deferred. See P0_TARGET_METADATA.md.
+
+### P1a · #29
+
+Up to 100 explicit inputs in local sequential batches. Sample remains ≤20.
+Synthetic regression coverage only. Owner acceptance of 0.1.8 does not validate
+P1a or establish routing precedence. See [acceptance](NATIVE_QUERY.md#p1a-acceptance).

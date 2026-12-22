@@ -1,7 +1,7 @@
-# Native Query and Route Consistency Checker — 0.1.7-alpha
+# Native Query and Route Consistency Checker — 0.1.9-alpha
 
 The Inspector now includes a compact configuration table and an explicit native
-lookup audit. This builds on the agreed #26 tree, not a main merge. No mutations,
+lookup audit. P1a builds on merged #30. No mutations,
 repair, native logs, monitoring or release. All five sensors, identities, CSV,
 backup/history and scoped Merge Preview remain. Firmware allowlist stays empty.
 
@@ -51,22 +51,25 @@ not change existing CSV, model, backup or inventory schemas.
 
 ## Explicit audit and UI
 
-Inspector → enter up to 20 domain/IPv4 resources, then Audit input resources.
+Inspector → enter up to 100 domain/IPv4 resources, then Audit input resources.
 Per-resource Query buttons audit one resource. Category/tunnel selectors apply to
 **Audit category/tunnel sample**, which takes at most the first 20 configured
 resources. Input lists are explicit and not silently filtered by those selectors.
 No automatic continuation, whole-device scan or hidden requests. To inspect another
 sample, explicitly supply its resources. Existing Inspector accepts up to 100 lines;
-Native Query rejects a run above 20. A 21-domain trial can be represented by two runs.
+Native Query deduplicates normalized resources and schedules sequential batches of up to 20.
 
 One in-memory job per config entry; one Query start/second, serialized by the existing
 client lock. Only one bounded GET auth recovery; no retries of timeouts or schema
 errors. Cache-Control: no-cache, no-store and Pragma: no-cache; no conditional cache.
 HTTP304 without a validated local body is unknown, never a fabricated result.
-Each response ≤16 KiB, existing request timeout 15s, entire audit ≤180s.
+Each response ≤16 KiB, existing request timeout 15s, 60s per Query batch,
+300s for the whole job including reads. Known matching private bindings share
+one job slot and a cooldown within this HA process. Unknown identities retain
+per-client limits. There is no cross-controller lock.
 
 Audit performs explicit ordinary complete inventory reads before and after the
-batch, including DPN/tunnel context. Fingerprints include all four category statuses
+job and once per internal boundary, including DPN/tunnel context. Fingerprints include all four category statuses
 and records, membership, DPN/selection and firmware; runtime fingerprint separately
 tracks tunnel observations without exporting raw exit IP. Incomplete categories,
 configuration/runtime context drift or failed after-read make comparisons unknown.
@@ -118,10 +121,9 @@ WS request/response logging privacy filter applies to every new action too.
 
 ## Install, rollback and hardware acceptance
 
-Use this PR's versioned CI ZIP. It is stacked on #26; neither PR is merged by this
-work. Replace the full integration directory, retain config entry/TLS/credentials,
+Use the push artifact matching the reviewed commit. Check the inner ZIP against SHA256SUMS. Replace the full integration directory, retain config entry/TLS/credentials,
 private bindings/journal/cooldown and all backups/history; restart HA and hard-refresh
-frontend. Header must show 0.1.7-alpha. Roll back to the full agreed #26 0.1.6 archive,
+frontend. Header must show 0.1.9-alpha. Roll back to the complete accepted 0.1.8-alpha archive,
 restart and retain all private storage. No migration or device restore is required.
 
 Owner acceptance, read-only:
@@ -236,3 +238,28 @@ scheduled running/completed ticks, retains actual node references, uses native
 keyboard/pointer interaction and checks cancellation, filters, range, scroll and
 disclosures. Linux headless Chromium automation is synthetic evidence; it does
 not certify Windows Edge, owner hardware or actual packet routing.
+
+## P1a acceptance
+
+Inventory, inspect and inspect_preview include diagnostic_snapshot. Compare
+snapshot_id and read_at with audit before, batch checkpoints and after.
+Fingerprints, completeness and category counts describe the scope. An equal
+refresh changes observation time without proving a configuration change.
+The Query baseline is a fresh coordinator publication. Older Inspector results
+are marked stale on differing cache content. Use Refresh and repeat Inspector
+and the audit explicitly. Historical observations remain attached to their
+own baseline. If intermediate changes cannot be verified, stop provisionally.
+The bounded queue holds two intermediate observations and an overflow marker.
+On cancellation, timeout or drift, check stale, verification, unchecked and
+per-row query timestamps. An incomplete run cannot certify matching rows.
+
+1. Install as above. Verify the five sensors, entry, TLS, previous backup
+   history, Inspector and read-only Merge Preview. Never apply changes.
+2. Try 20, 21, 25, 42 and 100 synthetic lines. For 42 expect 20/20/2,
+   progress and four inventory reads for the job. Check ≥1s between starts.
+3. Cancel during batch two. Export JSON before starting another job.
+   Check timestamps and partial observations, with the rest unchecked.
+4. Refresh unchanged data. Confirm content remains comparable. Use synthetic
+   fixtures for mid-run edits, failures and timeouts. Do not edit AtomOS.
+5. Test disconnect, expiry, unload and restart. No automatic replay. Check
+   owner isolation, existing sample ≤20 and Edge controls. Keep reports local.

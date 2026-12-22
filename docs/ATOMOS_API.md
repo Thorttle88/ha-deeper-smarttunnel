@@ -370,3 +370,10 @@ Issue #27: fixed authenticated GET getRoutingRecord/domain or /ip with routingAd
 ## P0 assignment evidence (0.1.8-alpha)
 
 Existing listTunnels regionCode/countryCode/tunnelCode feed TunnelInfo. Timestamp begins before GET, not after subsequent pagination. Resolver requires one fresh <=300s complete matching observation; legacy region/country arguments cannot override it. No listTunnelOptions or native import/export call added. Typed SmartIP remains IP/tunnel; native extra fields are not lossless. Native import-ready is blocked independently on file bytes/encoding/schema, operation semantics and lossless preservation. See P0_TARGET_METADATA.md and revision spec.
+
+### P1a · #29
+
+No new AtomOS paths. Existing Native Query GETs are serialized, with ordinary
+inventory reads at start, between batches and on completion. The coordinator
+cache supplies Inspector and Preview. Limits and observation identity are local
+[diagnostic policy](NATIVE_QUERY.md#explicit-audit-and-ui).

@@ -33,14 +33,14 @@ jobs:
         if: matrix.requirements == 'requirements-dev.txt'
         run: |
           artifact_sha=$(git rev-parse HEAD)
-          git archive --format=zip --output="deeper-smarttunnel-0.1.8-alpha-${artifact_sha}.zip" HEAD custom_components/deeper_smarttunnel
-          sha256sum deeper-smarttunnel-0.1.8-alpha-*.zip > SHA256SUMS
+          git archive --format=zip --output="deeper-smarttunnel-0.1.9-alpha-${artifact_sha}.zip" HEAD custom_components/deeper_smarttunnel
+          sha256sum deeper-smarttunnel-0.1.9-alpha-*.zip > SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: matrix.requirements == 'requirements-dev.txt'
         with:
-          name: deeper-smarttunnel-0.1.8-alpha
+          name: deeper-smarttunnel-0.1.9-alpha
           path: |
-            deeper-smarttunnel-0.1.8-alpha-*.zip
+            deeper-smarttunnel-0.1.9-alpha-*.zip
             SHA256SUMS
           if-no-files-found: error
   hassfest:

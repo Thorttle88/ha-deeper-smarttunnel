@@ -69,6 +69,8 @@ class Registry:
         self.loaded = False
         self.fault = False
         self.bindings = {}
+        self.query_jobs = {}
+        self.query_ready = {}
         self.reservations = {}
 
     async def _load(self):

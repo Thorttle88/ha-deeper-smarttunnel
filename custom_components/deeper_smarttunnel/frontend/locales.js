@@ -10,9 +10,11 @@ export const translations = {
       "Same-category rules have different targets; inheritance is unproven.",
     runtime_context_changed:
       "Tunnel observations changed; comparisons are confounded.",
+    audit_batch: "Batch",
+    audit_timeout: "Audit timed out. Unfinished rows remain unchecked.",
     audit_title: "Native Query · Route consistency",
     audit_boundary:
-      "Explicit domain/IPv4 lookups only: at most 20 resources, one request/second. Category/tunnel selectors apply to the sample; the entered list is audited explicitly. No packet route is observed. No repairs. IPv6/Direct/blocked interpretations are unverified.",
+      "Explicit domain/IPv4 lookups only: up to 100 resources in batches of 20, one request/second. Category/tunnel selectors apply to the sample; the entered list is audited explicitly. No packet route is observed. No repairs. IPv6/Direct/blocked interpretations are unverified.",
     audit_start: "Audit input resources",
     audit_sample: "Audit category/tunnel sample (up to 20)",
     audit_single: "Query this resource",
@@ -266,7 +268,7 @@ export const translations = {
         "No configured resources in the selected available category/tunnel.",
       audit_busy: "An audit is already running or entry is closing.",
       audit_expired: "Audit expired or belongs to another context.",
-      audit_limit: "Select 1–20 resources per audit.",
+      audit_limit: "Select 1–100 resources per audit.",
       audit_invalid: "Enter valid domains or IPv4, one per line.",
       audit_ipv6_unverified: "IPv6 Query is not verified.",
       reinit_identity_unknown:
@@ -716,9 +718,12 @@ export const translations = {
       "Правила одной категории содержат разные туннели; наследование не доказано.",
     runtime_context_changed:
       "Наблюдения туннелей изменились; сравнение неоднозначно.",
+    audit_batch: "Пакет",
+    audit_timeout:
+      "Время аудита истекло. Незавершённые строки остаются непроверенными.",
     audit_title: "Native Query · Согласованность маршрутов",
     audit_boundary:
-      "Только явные Query доменов/IPv4: до 20 ресурсов, один запрос в секунду. Фильтры категории/туннеля относятся к выборке; введённый список проверяется явно. Фактический маршрут не измеряется. Исправления не выполняются. IPv6, Direct и blocked не подтверждены.",
+      "Только явные Query доменов/IPv4: до 100 ресурсов пакетами по 20, один запрос в секунду. Фильтры категории/туннеля относятся к выборке; введённый список проверяется явно. Фактический маршрут не измеряется. Исправления не выполняются. IPv6, Direct и blocked не подтверждены.",
     audit_start: "Проверить введённые ресурсы",
     audit_sample: "Проверить выборку категории/туннеля (до 20)",
     audit_single: "Query этого ресурса",
@@ -970,7 +975,7 @@ export const translations = {
         "В выбранной доступной категории/туннеле нет настроенных ресурсов.",
       audit_busy: "Аудит уже выполняется или устройство выгружается.",
       audit_expired: "Аудит истёк или принадлежит другому контексту.",
-      audit_limit: "Выберите 1–20 ресурсов на аудит.",
+      audit_limit: "Выберите 1–100 ресурсов на аудит.",
       audit_invalid: "Введите корректные домены или IPv4, по одному в строке.",
       audit_ipv6_unverified: "IPv6 Query не подтверждён.",
       reinit_identity_unknown:

@@ -1,8 +1,8 @@
 {
   "format": 1,
   "modules": {
-    "locales.js": "3af24d78c82fbba7ac311011fb01269203e2361c465fb7d3e69843b3769071c7",
-    "panel.js": "978e6d50427c299a5abd3ea0780cd98547c81e835751ebc443dc48bfe23c35c9",
+    "locales.js": "bd691a9f8ed59114d809ed553db171df16c1a35f10bac5643414169756b6a559",
+    "panel.js": "b2caa5b69904f6f1bfc25ec6b277214c4d2c3ba82f3d46a4aec03fa59548fe4d",
     "ui.js": "9cdb257eff5ad1e2dd69bee63591a6b2c8308c38bc3e82050eaaace1dbd54ffe"
   },
   "resources": {
